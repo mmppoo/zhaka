@@ -1,9 +1,8 @@
-/* 《这卡我炸定了》v4.0 原型 · 2.5D 全仿真物理 × 肉鸽血条融合引擎
- * 核心设计：
- * 1. 每张卡同时具备【真实物理状态】（四边翘角、叠压、井盖凸棱架空、覆膜吸附）和【肉鸽血条 HP】
- * 2. 血条归零 = 卡片失稳直接被掀飞翻面！物理翘角/凸棱/手法精准度直接决定肉鸽暴击倍率与破防！
- * 3. 越残血的卡在物理上也越松动越容易翘边；瞄准预览会在血条上直接闪烁“预计扣血段”与斩杀提示
- * 4. 60fps 实时 2.5D 刚体模拟：腾空翻滚、弹跳、卡撞卡跳伤、撞井沿扣血弹翻、爆燃/感电/借力接力
+/* 《这卡我炸定了》v4.0 · 2.5D 真物理 × 肉鸽血条引擎（继承原版 3.0 顶配视觉表现）
+ * 视觉全面回归原版水准：
+ * - 100% 满屏 board.webp 实景，绝不叠加丑陋 CAD 辅助圆线
+ * - 接入原版 hands.webp 真实拍卡手掌与 effects.webp 冲击特效精灵图 + 漫画风命中大字
+ * - 保留完整 v4.0 2.5D 真物理（四边翘角阴影、进风微光、叠压、外沿凸棱借力、水洼感电）与精致肉鸽血条
  */
 (function (host) {
   'use strict';
@@ -13,57 +12,31 @@
   const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
   const lerp = (a, b, t) => a + (b - a) * t;
   const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+  const easeOut = (x) => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
+  const fonts = '"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif';
 
-  const LID_RADIUS = 168;
-  const GRAVITY = 1950;
+  const LID_RADIUS = 172;
+  const GRAVITY = 1980;
 
   const STYLES = {
-    cup: {
-      id: 'cup',
-      name: '拱掌气拍',
-      short: '风口暴击',
-      color: '#ffd25a',
-      tip: '拍在翘起边外侧半指灌风，触发最高 3.2× 风口暴击！拍卡正中反而压平减伤！'
-    },
-    slice: {
-      id: 'slice',
-      name: '侧手斜切',
-      short: '破膜推撞',
-      color: '#5be8db',
-      tip: '破除覆膜卡真空减伤，把卡高速推上井盖凸棱架空，或撞击邻卡打出台球连伤！'
-    },
-    knuckle: {
-      id: 'knuckle',
-      name: '扣角撬点',
-      short: '砸边破防',
-      color: '#ff8254',
-      tip: '专克贴平厚卡与叠堆！敲击卡边撬出超大翘角（+22°~32°），给下拍铺垫风口暴击！'
-    },
-    throw: {
-      id: 'throw',
-      name: '飞卡砸击',
-      short: '重砸留场',
-      color: '#88ff9c',
-      tip: '把出战卡甩出去按体重硬砸撞散卡堆，且会留在桌上当垫脚石/二段接力！'
-    }
+    cup:     { id: 'cup',     name: '拱掌', short: '灌风', color: '#ffd36a', handIdx: 0, tip: '拍在翘边外侧，高压灌风触发暴击' },
+    slice:   { id: 'slice',   name: '斜切', short: '破膜', color: '#5be1dd', handIdx: 2, tip: '贴地风刃破覆膜，高速推滑连撞' },
+    knuckle: { id: 'knuckle', name: '扣角', short: '撬边', color: '#ff7b45', handIdx: 1, tip: '单点砸边，把贴平厚卡撬起大翘角' },
+    throw:   { id: 'throw',   name: '飞卡', short: '留场', color: '#83f5a5', handIdx: 2, tip: '甩出实卡砸散叠堆，并留场借力' }
   };
 
   function terrainRidgeLift(x, y, hasRidges = true) {
     if (!hasRidges) return 0;
     const r = Math.hypot(x, y);
     let lift = 0;
-    if (r > 132) {
-      lift = Math.max(lift, clamp((r - 132) / 26, 0, 1) * 14);
-    }
-    const d1 = Math.abs(r - 72);
+    if (r > 134) lift = Math.max(lift, clamp((r - 134) / 26, 0, 1) * 14);
+    const d1 = Math.abs(r - 74);
     if (d1 < 8) lift = Math.max(lift, (1 - d1 / 8) * 6.5);
-    const d2 = Math.abs(r - 116);
+    const d2 = Math.abs(r - 118);
     if (d2 < 8) lift = Math.max(lift, (1 - d2 / 8) * 7.5);
     const ang = Math.atan2(y, x);
     const spoke = Math.abs(Math.sin(ang * 4));
-    if (r > 24 && r < 140 && spoke < 0.09) {
-      lift = Math.max(lift, (1 - spoke / 0.09) * 5.2);
-    }
+    if (r > 24 && r < 142 && spoke < 0.09) lift = Math.max(lift, (1 - spoke / 0.09) * 5.2);
     return lift;
   }
 
@@ -103,19 +76,14 @@
     const centerRidge = terrainRidgeLift(c.x, c.y, hasRidges);
     const edgeRidge = terrainRidgeLift(edge.wx, edge.wy, hasRidges);
     lift += Math.max(0, edgeRidge - centerRidge * 0.35) * 1.15;
-    // 血条越残，卡在物理上也越松动
     const looseBonus = c.maxHp > 0 ? (1 - clamp(c.hp / c.maxHp, 0, 1)) * 6 : 0;
     lift += looseBonus;
     for (const other of allCards) {
-      if (other === c || other.flipped || other.removed) continue;
-      if (other.z > 6) continue;
+      if (other === c || other.flipped || other.removed || other.z > 6) continue;
       const dEdge = dist(edge.wx, edge.wy, other.x, other.y);
       const dCenter = dist(c.x, c.y, other.x, other.y);
-      if (c.stackZ > other.stackZ && dEdge < other.w * 0.65 && dCenter > 10) {
-        lift += 11;
-      } else if (other.isPlayerRelay && dEdge < other.w * 0.72) {
-        lift += 13;
-      }
+      if (c.stackZ > other.stackZ && dEdge < other.w * 0.65 && dCenter > 10) lift += 11;
+      else if (other.isPlayerRelay && dEdge < other.w * 0.72) lift += 13;
     }
     return clamp(lift, 0, 42);
   }
@@ -125,20 +93,13 @@
     let bestVal = -1;
     for (let i = 0; i < 4; i++) {
       const v = effectiveEdgeLift(c, i, allCards, hasRidges);
-      if (v > bestVal) {
-        bestVal = v;
-        bestIdx = i;
-      }
+      if (v > bestVal) { bestVal = v; bestIdx = i; }
     }
     return { idx: bestIdx, lift: bestVal, info: cardEdgeInfo(c, bestIdx) };
   }
 
   function defaultHpForMat(matId) {
-    if (matId === 'thin') return 42;
-    if (matId === 'film') return 58;
-    if (matId === 'thick') return 98;
-    if (matId === 'iron') return 145;
-    return 50;
+    return matId === 'thin' ? 42 : matId === 'film' ? 58 : matId === 'thick' ? 98 : 145;
   }
 
   function createBoardCard(spec, idx) {
@@ -155,22 +116,16 @@
       mat,
       maxHp,
       hp: maxHp,
-      displayHp: maxHp, // 缓动血条动画
+      displayHp: maxHp,
       x: spec.x,
       y: spec.y,
       z: 0,
       stackZ: spec.stackZ || 0,
       w,
       h,
-      radius: w * 0.76,
       angle: spec.angle || 0,
-      vx: 0,
-      vy: 0,
-      vz: 0,
-      spin: 0,
-      roll: 0,
-      omega: 0,
-      flipAxis: 0,
+      vx: 0, vy: 0, vz: 0,
+      spin: 0, roll: 0, omega: 0, flipAxis: 0,
       curls: spec.curls ? spec.curls.slice() : [2, 2, 2, 2],
       wet: !!spec.wet,
       flipped: false,
@@ -178,41 +133,34 @@
     };
   }
 
-  /* ============================================================
-   * 核心解算：真实物理状态 × 肉鸽伤害公式
-   * ============================================================ */
   function evaluateShot(world, aim, striker) {
     const { anchor, pull, style } = aim;
     const dx = anchor.x - pull.x;
     const dy = anchor.y - pull.y;
     const pullLen = Math.hypot(dx, dy);
-    const valid = pullLen >= 16 && Math.hypot(anchor.x, anchor.y) <= LID_RADIUS + 18;
+    const valid = pullLen >= 16 && Math.hypot(anchor.x, anchor.y) <= LID_RADIUS + 16;
     const dir = pullLen > 0 ? { x: dx / pullLen, y: dy / pullLen } : { x: 0, y: -1 };
-    const power = clamp(pullLen / 118, 0, 1);
+    const power = clamp(pullLen / 116, 0, 1);
     const angle = Math.atan2(dir.x, -dir.y);
 
     const sDef = striker?.def || host.V4Cards.CARDS[0];
     const sStage = striker?.peelStage ?? 0;
     const sMat = host.V4Cards.MATERIALS[sDef.mat];
     const school = sDef.school;
-    // 出战卡肉鸽攻击基数（伪标卡剥壳后倍率暴涨！）
     const cardAtkMult = sDef.isFake
-      ? [1.02, 1.35, 1.72, 2.45][sStage]
+      ? [1.02, 1.38, 1.76, 2.5][sStage]
       : 1 + host.V4Cards.GRADE_MAP[sDef.grade].idx * 0.08;
 
     const impacts = [];
     const relayHits = [];
-
-    if (!valid) {
-      return { valid, anchor, pull, dir, power, angle, style, impacts, relayHits, striker, sDef, sStage };
-    }
+    if (!valid) return { valid, anchor, pull, dir, power, angle, style, impacts, relayHits, striker, sDef, sStage };
 
     const activeCards = world.cards.filter((c) => !c.flipped && !c.removed);
     const targetCards = activeCards.filter((c) => !c.isPlayerRelay);
     const relayCards = activeCards.filter((c) => c.isPlayerRelay);
 
-    const reachScale = (0.64 + 0.36 * power) * (school === 'wind' ? 1.16 : 1) * (sDef.id === 'fake_erlang' && sStage >= 1 ? 1.2 : 1);
-    const rx = (style === 'cup' ? 88 : style === 'slice' ? 42 : style === 'knuckle' ? 40 : 34) * reachScale;
+    const reachScale = (0.65 + 0.35 * power) * (school === 'wind' ? 1.16 : 1) * (sDef.id === 'fake_erlang' && sStage >= 1 ? 1.2 : 1);
+    const rx = (style === 'cup' ? 88 : style === 'slice' ? 43 : style === 'knuckle' ? 41 : 35) * reachScale;
     const ry = (style === 'cup' ? 88 : style === 'slice' ? 148 : style === 'knuckle' ? 46 : 164) * reachScale;
     const offset = style === 'slice' ? ry * 0.65 : style === 'throw' ? ry * 0.72 : style === 'cup' ? 16 : 8;
 
@@ -256,11 +204,7 @@
         const align = -(eInfo.nx * windVecX + eInfo.ny * windVecY);
         const lift = effectiveEdgeLift(c, ei, activeCards, world.hasRidges);
         const score = align * 0.65 + (lift / 40) * 0.55;
-        if (score > bestEntryAlign) {
-          bestEntryAlign = score;
-          bestEntryEdge = ei;
-          bestEntryLift = lift;
-        }
+        if (score > bestEntryAlign) { bestEntryAlign = score; bestEntryEdge = ei; bestEntryLift = lift; }
       }
 
       const cardMaxGap = bestGapEdge(c, activeCards, world.hasRidges);
@@ -273,118 +217,78 @@
       if (school === 'volt' && onWet) suction *= 0.15;
       if ((sDef.id === 'fake_erlang' && sStage >= 2) || (sDef.id === 'fake_nuwa' && sStage >= 3)) suction = 0;
 
-      // 叠压减伤：上层有人压着时，底层享减伤（要先拆上面或靠扣角撬松）
       const buriedCount = targetCards.filter((o) => o !== c && o.stackZ > c.stackZ && dist(o.x, o.y, c.x, c.y) < c.w * 0.72).length;
       const buryDef = 1 + buriedCount * 0.5;
 
-      // 肉鸽伤害与物理冲量共同解算！
-      let damage = 0;
-      let critTag = '';
-      let vx = 0;
-      let vy = 0;
-      let spin = 0;
-      let curlDelta = [0, 0, 0, 0];
-      let outcome = 'none';
-      let reason = '';
-
-      // 进风暴击倍率：每翘 10° 多 95% 伤害！
+      let damage = 0, critTag = '', vx = 0, vy = 0, spin = 0;
+      let curlDelta = [0, 0, 0, 0], outcome = 'none', reason = '';
       const gapCritMult = 1 + (usedGap / 10) * 0.95;
 
       if (style === 'cup') {
         if (pressedOnBody && dCenter < c.w * 0.36) {
-          // 拍正中压平：伤害极低 + 压平翘角
           damage = Math.round(12 * power * field * cardAtkMult);
           outcome = 'press';
-          reason = '拍在正中压平了！改拍翘边外侧';
+          reason = '正中压平减伤，改拍翘边外侧';
           curlDelta = [-7, -7, -7, -7];
         } else {
           const sweetRing = dCenter >= c.w * 0.42 && dCenter <= c.w * 1.48 ? 1.25 : 0.92;
           const schoolMult = school === 'wind' ? 1.28 : 1.0;
-          const rawDmg = (26 + 34 * power) * field * gapCritMult * sweetRing * schoolMult * cardAtkMult;
-          damage = Math.round(rawDmg / ((1 + suction * 1.35) * buryDef));
-
+          damage = Math.round(((26 + 34 * power) * field * gapCritMult * sweetRing * schoolMult * cardAtkMult) / ((1 + suction * 1.35) * buryDef));
           const pushSpd = (85 + 150 * power) * field / c.mat.mass;
-          vx = windVecX * pushSpd;
-          vy = windVecY * pushSpd;
-          spin = (side * 0.03) / c.mat.mass;
+          vx = windVecX * pushSpd; vy = windVecY * pushSpd; spin = (side * 0.03) / c.mat.mass;
           curlDelta[bestEntryEdge] = clamp(11 * power * field * c.mat.curlEase, 3, 18);
-
-          if (usedGap >= 14) critTag = `风口暴击 ${gapCritMult.toFixed(1)}×`;
-          if (damage >= c.hp) {
-            outcome = 'flip';
-            reason = critTag ? `${critTag}！一掌斩翻` : '气垫掀翻';
-          } else {
-            outcome = 'pry';
-            reason = c.mat.id === 'film' && suction > 0.5 ? '覆膜吸地减伤，换侧手斜切！' : '气浪吹翘边角';
-          }
+          if (usedGap >= 14) critTag = `风口 ${gapCritMult.toFixed(1)}×`;
+          outcome = damage >= c.hp ? 'flip' : 'pry';
+          reason = outcome === 'flip' ? (critTag ? `${critTag} 斩翻` : '气垫掀翻') : (c.mat.id === 'film' && suction > 0.5 ? '覆膜吸地，换斜切' : '吹翘边角');
         }
       } else if (style === 'slice') {
         const filmMult = c.mat.id === 'film' ? 1.75 : 1.0;
         const schoolMult = school === 'impact' ? 1.25 : (school === 'volt' && onWet ? 1.4 : 1.0);
-        const rawDmg = (22 + 28 * power) * field * (0.85 + (usedGap / 14) * 0.85) * filmMult * schoolMult * cardAtkMult;
-        damage = Math.round(rawDmg / ((1 + suction * 0.3) * buryDef));
-
+        damage = Math.round(((22 + 28 * power) * field * (0.85 + (usedGap / 14) * 0.85) * filmMult * schoolMult * cardAtkMult) / ((1 + suction * 0.3) * buryDef));
         const slipBoost = (c.mat.id === 'film' ? 1.78 : 1.0) * (onWet ? 1.48 : 1.0);
         const pushSpd = (230 + 275 * power) * field * slipBoost * (school === 'impact' ? 1.26 : 1) / Math.sqrt(c.mat.mass);
-        vx = dir.x * pushSpd + side * 0.25 * dir.y;
-        vy = dir.y * pushSpd - side * 0.25 * dir.x;
+        vx = dir.x * pushSpd + side * 0.25 * dir.y; vy = dir.y * pushSpd - side * 0.25 * dir.x;
         spin = (2.8 + side * 0.04) / c.mat.mass;
         curlDelta[bestEntryEdge] = clamp(12 * power * field * c.mat.curlEase, 4, 20);
-
-        if (c.mat.id === 'film') critTag = '破膜特攻!';
+        if (c.mat.id === 'film') critTag = '破膜';
         outcome = damage >= c.hp ? 'flip' : 'slide';
-        reason = outcome === 'flip' ? '风刃切穿斩翻！' : '高速推滑撞卡/借凸棱';
+        reason = outcome === 'flip' ? '风刃切翻' : '高速推滑撞卡';
       } else if (style === 'knuckle') {
         const edgeHit = !pressedOnBody && dCenter <= c.w * 1.08;
         const leverMult = edgeHit ? 1.4 : 0.9;
         const schoolMult = school === 'heavy' ? 1.35 : 1.0;
         const oppEdge = (bestEntryEdge + 2) % 4;
         const pryAngle = clamp((18 + 16 * power) * field * leverMult * schoolMult * cardAtkMult * c.mat.curlEase / Math.sqrt(c.mat.mass), 9, 34);
-        curlDelta[oppEdge] = pryAngle;
-        curlDelta[bestEntryEdge] = pryAngle * 0.4;
-
-        // 扣角无视叠压减伤，专砸硬卡破防造缝！
-        const rawDmg = (24 + 28 * power) * field * leverMult * schoolMult * cardAtkMult * (0.9 + usedGap / 26);
-        damage = Math.round(rawDmg / (1 + suction * 0.45));
-
+        curlDelta[oppEdge] = pryAngle; curlDelta[bestEntryEdge] = pryAngle * 0.4;
+        damage = Math.round(((24 + 28 * power) * field * leverMult * schoolMult * cardAtkMult * (0.9 + usedGap / 26)) / (1 + suction * 0.45));
         const pushSpd = (55 + 95 * power) * field / c.mat.mass;
-        vx = windVecX * pushSpd;
-        vy = windVecY * pushSpd;
-        spin = (Math.random() - 0.5) * 1.6;
-
-        critTag = `撬起 +${Math.round(pryAngle)}°`;
+        vx = windVecX * pushSpd; vy = windVecY * pushSpd; spin = (Math.random() - 0.5) * 1.6;
+        critTag = `撬 +${Math.round(pryAngle)}°`;
         outcome = damage >= c.hp ? 'flip' : 'pry';
-        reason = outcome === 'flip' ? '重敲直接崩翻！' : `砸出大翘角 +${Math.round(pryAngle)}°！下拍拱掌暴击`;
-      } else if (style === 'throw') {
+        reason = outcome === 'flip' ? '重敲崩翻' : `撬翘 +${Math.round(pryAngle)}°`;
+      } else {
         const throwMass = sMat.mass * (school === 'heavy' || school === 'impact' ? 1.35 : 1.0) * cardAtkMult;
         const directHit = Math.abs(side) < c.w * 0.72;
-        const hitMult = directHit ? 1.38 : 0.78;
-        const rawDmg = (28 + 36 * power) * field * hitMult * Math.sqrt(throwMass) * (0.9 + usedGap / 24);
-        damage = Math.round(rawDmg / buryDef);
-
+        damage = Math.round(((28 + 36 * power) * field * (directHit ? 1.38 : 0.78) * Math.sqrt(throwMass) * (0.9 + usedGap / 24)) / buryDef);
         const pushSpd = (210 + 285 * power) * field * Math.sqrt(throwMass) / c.mat.mass;
-        vx = dir.x * pushSpd + (c.x - anchor.x) * 0.35;
-        vy = dir.y * pushSpd + (c.y - anchor.y) * 0.35;
+        vx = dir.x * pushSpd + (c.x - anchor.x) * 0.35; vy = dir.y * pushSpd + (c.y - anchor.y) * 0.35;
         spin = (side > 0 ? 1 : -1) * (3.2 + power * 2.5);
         const oppEdge = (bestEntryEdge + 2) % 4;
-        curlDelta[bestEntryEdge] = clamp(16 * power * field, 6, 26);
-        curlDelta[oppEdge] = clamp(12 * power * field, 4, 20);
-
-        critTag = '实体重砸!';
+        curlDelta[bestEntryEdge] = clamp(16 * power * field, 6, 26); curlDelta[oppEdge] = clamp(12 * power * field, 4, 20);
+        critTag = '砸击';
         outcome = damage >= c.hp ? 'flip' : 'slide';
-        reason = outcome === 'flip' ? '重卡砸翻 + 留场接力' : '砸散卡堆并留卡垫脚';
+        reason = outcome === 'flip' ? '砸翻并留场' : '砸散并留场垫脚';
       }
 
-      // 水洼感电联动
       if (school === 'volt' && onWet) {
         damage = Math.round(damage * 1.25);
         curlDelta = curlDelta.map((d) => Math.max(d, 16));
-        critTag = '⚡ 感电破防';
+        critTag = '感电';
         if (outcome === 'none' || outcome === 'press') outcome = 'pry';
       }
       if (sDef.id === 'fake_wukong' && sStage >= 3) {
         damage = Math.round(damage * 1.85);
-        critTag = '大圣真威!';
+        critTag = '大圣真威';
       }
       if (sDef.id === 'fake_nuwa' && sStage >= 1) {
         curlDelta = curlDelta.map((d) => Math.max(d, 10 + sStage * 5));
@@ -393,90 +297,114 @@
       const willFlip = damage >= c.hp;
       if (willFlip) outcome = 'flip';
 
-      impacts.push({
-        card: c,
-        field,
-        usedGap,
-        entryEdge: bestEntryEdge,
-        damage,
-        critTag,
-        willFlip,
-        vx,
-        vy,
-        spin,
-        curlDelta,
-        outcome,
-        reason
-      });
+      impacts.push({ card: c, field, usedGap, entryEdge: bestEntryEdge, damage, critTag, willFlip, vx, vy, spin, curlDelta, outcome, reason });
     }
 
-    // 检查留场己方卡的二段借力弹射
     for (const rc of relayCards) {
-      const rxp = rc.x - anchor.x;
-      const ryp = rc.y - anchor.y;
-      const forward = rxp * dir.x + ryp * dir.y;
-      const side = ryp * dir.x - rxp * dir.y;
+      const rxp = rc.x - anchor.x, ryp = rc.y - anchor.y;
+      const forward = rxp * dir.x + ryp * dir.y, side = ryp * dir.x - rxp * dir.y;
       const hitRelay = style === 'cup'
         ? dist(rc.x, rc.y, anchor.x, anchor.y) < rx * 1.15
         : (forward > -20 && forward < ry * 1.45 && Math.abs(side) < rx * 1.1);
       if (hitRelay && targetCards.length) {
         const nearest = targetCards.slice().sort((a, b) => dist(a.x, a.y, rc.x, rc.y) - dist(b.x, b.y, rc.x, rc.y))[0];
-        relayHits.push({ from: rc, to: nearest, dmg: Math.round(68 * cardAtkMult) });
+        relayHits.push({ from: rc, to: nearest, dmg: Math.round(70 * cardAtkMult) });
       }
     }
 
     return { valid, anchor, pull, dir, power, angle, style, rx, ry, offset, impacts, relayHits, striker, sDef, sStage };
   }
 
-  /* ============================================================
-   * 实时 2.5D 物理世界 + 肉鸽血条与跳字渲染
-   * ============================================================ */
+  // 缓存原版 hands.webp 透明渐隐手掌切片
+  const handCache = {};
+  function getHandSprite(type) {
+    if (handCache[type]) return handCache[type];
+    const im = host.V4Cards.images.hands;
+    if (!im) return null;
+    const cv = document.createElement('canvas');
+    cv.width = im.width / 3;
+    cv.height = im.height;
+    const g = cv.getContext('2d');
+    g.drawImage(im, cv.width * type, 0, cv.width, cv.height, 0, 0, cv.width, cv.height);
+    const fade = g.createLinearGradient(0, cv.height * 0.62, 0, cv.height);
+    fade.addColorStop(0, '#000');
+    fade.addColorStop(1, '#0000');
+    g.globalCompositeOperation = 'destination-in';
+    g.fillStyle = fade;
+    g.fillRect(0, 0, cv.width, cv.height);
+    handCache[type] = cv;
+    return cv;
+  }
+
   class TableSim {
     constructor(canvas, callbacks = {}) {
       this.canvas = canvas;
-      this.g = canvas.getContext('2d');
+      this.g = canvas.getContext('2d', { alpha: false });
       this.callbacks = callbacks;
       this.cards = [];
       this.puddles = [];
       this.hasRidges = true;
       this.particles = [];
+      this.fxSprites = [];
       this.rings = [];
       this.floatTexts = [];
-      this.flyingStriker = null;
+      this.headline = null;
+      this.strikeAnim = null;
       this.mythGhost = null;
       this.simulating = false;
       this.simTime = 0;
       this.shake = 0;
       this.shotStats = null;
       this.preview = null;
-      this.dpr = Math.min(2.5, window.devicePixelRatio || 1.5);
-      this.W = 390;
-      this.H = 440;
-      this.cx = 195;
-      this.cy = 220;
+      this.floor = null;
       this.resize();
     }
 
     resize() {
-      const rect = this.canvas.getBoundingClientRect();
-      const cw = rect.width || 390;
-      const ch = rect.height || 430;
-      this.W = cw;
-      this.H = ch;
-      this.dpr = Math.min(2.5, window.devicePixelRatio || 1.5);
-      this.canvas.width = Math.round(cw * this.dpr);
-      this.canvas.height = Math.round(ch * this.dpr);
-      this.scale = Math.min(cw / 390, ch / 420);
-      this.cx = cw * 0.5;
-      this.cy = ch * 0.5;
+      const w = 390;
+      const h = host.V4Size?.H || 844;
+      const cy = host.V4Size?.cy || Math.round(h * 0.44 + 10);
+      this.W = w;
+      this.H = h;
+      this.cx = 195;
+      this.cy = cy;
+      this.dpr = clamp((window.devicePixelRatio || 1.5) * (host.V4Size?.scale || 1), 1.5, 3);
+      this.canvas.width = Math.round(w * this.dpr);
+      this.canvas.height = Math.round(h * this.dpr);
+      this._buildFloor();
+    }
+
+    _buildFloor() {
+      const floor = document.createElement('canvas');
+      floor.width = this.canvas.width;
+      floor.height = this.canvas.height;
+      const g = floor.getContext('2d', { alpha: false });
+      g.scale(this.dpr, this.dpr);
+      g.fillStyle = '#09121e';
+      g.fillRect(0, 0, 391, this.H + 1);
+      const bg = host.V4Cards.images.board;
+      if (bg) {
+        g.drawImage(bg, -1, this.cy - 348.5, 392, 697);
+      }
+      // 完全沿用原版 3.0 顶部与底部深蓝暗渐隐（与 UI 无缝衔接！）
+      const shade = g.createLinearGradient(0, 0, 0, this.H);
+      const zero = Math.max(0, this.cy - 348.5) / this.H;
+      shade.addColorStop(zero, '#09121e');
+      shade.addColorStop(Math.max(zero + 0.01, 68 / this.H), '#09121ec4');
+      shade.addColorStop(132 / this.H, '#09121e48');
+      shade.addColorStop(180 / this.H, '#09121e00');
+      shade.addColorStop(0.65, '#09121e00');
+      shade.addColorStop(Math.min(0.88, (this.cy + 346) / this.H), '#09121e');
+      g.fillStyle = shade;
+      g.fillRect(0, 0, 391, this.H + 1);
+      this.floor = floor;
     }
 
     screenToTable(clientX, clientY) {
       const rect = this.canvas.getBoundingClientRect();
-      return {
-        x: (clientX - rect.left - this.cx) / this.scale,
-        y: (clientY - rect.top - this.cy) / this.scale
-      };
+      const sx = ((clientX - rect.left) / rect.width) * 390;
+      const sy = ((clientY - rect.top) / rect.height) * this.H;
+      return { x: sx - this.cx, y: sy - this.cy };
     }
 
     loadLevel(level) {
@@ -484,39 +412,36 @@
       this.puddles = (level.puddles || []).map((p) => ({ ...p }));
       this.hasRidges = level.hasRidges !== false;
       this.particles = [];
+      this.fxSprites = [];
       this.rings = [];
       this.floatTexts = [];
-      this.flyingStriker = null;
+      this.headline = null;
+      this.strikeAnim = null;
       this.mythGhost = null;
       this.simulating = false;
       this.preview = null;
     }
 
-    spawnDust(x, y, color, count = 12, speed = 130) {
+    spawnDust(x, y, color, count = 14, speed = 155) {
       for (let i = 0; i < count; i++) {
         const a = Math.random() * TAU;
         const v = (0.3 + Math.random() * 0.9) * speed;
-        this.particles.push({
-          x, y,
-          vx: Math.cos(a) * v,
-          vy: Math.sin(a) * v,
-          r: 1.8 + Math.random() * 3.2,
-          color,
-          life: 0.28 + Math.random() * 0.34,
-          age: 0
-        });
+        this.particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, size: 1.4 + Math.random() * 2.8, color, life: 0.28 + Math.random() * 0.34, age: 0, theta: a });
       }
     }
 
-    spawnRing(x, y, maxR, color, lineWidth = 3.5) {
-      this.rings.push({ x, y, r: 8, maxR, color, lineWidth, age: 0, life: 0.36 });
+    spawnSprite(index, x, y, size, life = 0.32) {
+      this.fxSprites.push({ index, x, y, size, age: 0, life, rot: Math.random() * TAU });
+    }
+
+    spawnRing(x, y, maxR, color, lw = 3.6) {
+      this.rings.push({ x, y, r: 8, maxR, color, lw, age: 0, life: 0.34 });
     }
 
     spawnText(x, y, text, color = '#ffe585', size = 15) {
-      this.floatTexts.push({ x, y, text, color, size, age: 0, life: 1.0 });
+      this.floatTexts.push({ x, y, text, color, size, age: 0, life: 0.95 });
     }
 
-    // 统一给卡片施加肉鸽伤害，血条归零即触发 2.5D 翻面腾空！
     applyDamage(c, amount, axisAngle, tag = '', isChain = false) {
       if (c.flipped || c.removed || c.isPlayerRelay || amount <= 0) return false;
       const dmg = Math.max(1, Math.round(amount));
@@ -524,18 +449,17 @@
       if (this.shotStats) this.shotStats.totalDamage += dmg;
 
       const isBig = dmg >= 60 || !!tag;
-      const dmgText = tag ? `${tag} -${dmg}` : `-${dmg}`;
       this.spawnText(
         c.x + (Math.random() - 0.5) * 14,
         c.y - 22 - (isChain ? 14 : 0),
-        dmgText,
-        c.hp === 0 ? '#ffe56e' : isBig ? '#ff9d5c' : '#ffffff',
-        c.hp === 0 ? 17 : isBig ? 15 : 13
+        tag ? `${tag} -${dmg}` : `-${dmg}`,
+        c.hp === 0 ? '#ffdf6b' : isBig ? '#ff9d5c' : '#fffce7',
+        c.hp === 0 ? 18 : isBig ? 15 : 13
       );
 
       if (c.hp <= 0) {
         if (isChain && this.shotStats) this.shotStats.chainFlips++;
-        this._launchCard(c, 1.3, axisAngle, true);
+        this._launchCard(c, 1.32, axisAngle, true);
         return true;
       }
       return false;
@@ -549,25 +473,28 @@
       this.simulating = true;
       this.simTime = 0;
       this.shotStats = {
-        flippedCount: 0,
-        priedCount: 0,
-        collisions: 0,
-        chainFlips: 0,
-        totalDamage: 0,
-        relayTriggered: false,
-        triggeredMyth: false,
-        usedCard: striker
+        flippedCount: 0, priedCount: 0, collisions: 0, chainFlips: 0,
+        totalDamage: 0, relayTriggered: false, triggeredMyth: false, usedCard: striker
       };
 
       const { anchor, dir, power, angle, style, sDef, sStage } = ev;
       const sch = host.V4Cards.SCHOOLS[sDef.school];
+      const spriteIdx = sDef.school === 'volt' ? 8 : sDef.school === 'wind' || style === 'slice' ? 4 : 1;
 
-      host.V4SFX.slap(style, 0.75 + power * 0.55);
+      host.V4SFX.slap(style, 0.78 + power * 0.55);
       host.V4SFX.vibrate(style === 'knuckle' ? 28 : 18);
 
       this.shake = style === 'knuckle' ? 7 : style === 'cup' ? 5.5 : 4;
-      this.spawnRing(anchor.x, anchor.y, style === 'cup' ? ev.rx * 1.1 : 66, STYLES[style].color, 4);
-      this.spawnDust(anchor.x, anchor.y, STYLES[style].color, 16, 150);
+      this.spawnRing(anchor.x, anchor.y, style === 'cup' ? ev.rx * 1.05 : 64, STYLES[style].color, 4.2);
+      this.spawnSprite(spriteIdx, anchor.x, anchor.y, 130 + 60 * power, 0.3);
+      this.spawnDust(anchor.x, anchor.y, sch.color, 20, 175);
+
+      // 原版真实手掌拍击动画！
+      this.strikeAnim = {
+        anchor, dir, angle, style, card: sDef, peelStage: sStage,
+        pullLen: Math.min(120, dist(anchor.x, anchor.y, aim.pull.x, aim.pull.y)),
+        age: 0, life: 0.28
+      };
 
       if (style === 'throw') {
         const flyDist = clamp(120 + power * 120, 90, 220);
@@ -577,44 +504,23 @@
         if (existingRelays.length >= 2) existingRelays[0].removed = true;
 
         const relayCard = createBoardCard({
-          cardId: sDef.id,
-          peelStage: sStage,
-          x: anchor.x - dir.x * 20,
-          y: anchor.y - dir.y * 20,
-          angle,
-          w: 50,
-          curls: [9, 6, 9, 6],
-          isPlayerRelay: true
+          cardId: sDef.id, peelStage: sStage,
+          x: anchor.x - dir.x * 20, y: anchor.y - dir.y * 20,
+          angle, w: 48, curls: [9, 6, 9, 6], isPlayerRelay: true
         }, 900 + Math.floor(Math.random() * 900));
         relayCard.vx = (destX - relayCard.x) * 3.9;
         relayCard.vy = (destY - relayCard.y) * 3.9;
-        relayCard.vz = 155;
-        relayCard.spin = 7.5;
+        relayCard.vz = 155; relayCard.spin = 7.5;
         this.cards.push(relayCard);
-      } else {
-        this.flyingStriker = {
-          card: sDef,
-          peelStage: sStage,
-          x: anchor.x - dir.x * 65,
-          y: anchor.y - dir.y * 65,
-          tx: anchor.x,
-          ty: anchor.y,
-          angle,
-          style,
-          age: 0,
-          life: 0.24
-        };
       }
 
+      // 神明虚影（仅在觉醒伪标或高阶多翻时震撼闪现）
       const bigFlip = ev.impacts.filter((x) => x.willFlip).length >= 2;
       if ((sDef.isFake && sStage >= 1) || sDef.grade === 'SSR' || (bigFlip && ['UR', 'SP', 'MR', 'SSR'].includes(sDef.grade))) {
         this.shotStats.triggeredMyth = true;
         this.mythGhost = {
-          card: sDef,
-          peelStage: Math.max(1, sStage),
-          age: 0,
-          life: 0.75,
-          color: sch.color,
+          card: sDef, peelStage: Math.max(1, sStage),
+          age: 0, life: 0.78, color: sch.color,
           title: sDef.isFake ? sDef.stages[sStage].title : sDef.name
         };
         if (sDef.isFake && sStage >= 2) host.V4SFX.reveal(sStage >= 3 ? 9 : 6);
@@ -622,56 +528,56 @@
 
       for (const imp of ev.impacts) {
         const c = imp.card;
-        for (let i = 0; i < 4; i++) {
-          c.curls[i] = clamp(c.curls[i] + imp.curlDelta[i], 0, 36);
-        }
-        c.vx += imp.vx;
-        c.vy += imp.vy;
-        c.spin += imp.spin;
+        for (let i = 0; i < 4; i++) c.curls[i] = clamp(c.curls[i] + imp.curlDelta[i], 0, 36);
+        c.vx += imp.vx; c.vy += imp.vy; c.spin += imp.spin;
 
         const flipped = this.applyDamage(c, imp.damage, angle, imp.critTag, false);
         if (!flipped) {
-          if (imp.outcome === 'press') {
-            this.spawnText(c.x, c.y - 36, '压平减伤！改拍边缘', '#c4c7d0', 12);
-          } else if (imp.outcome === 'pry') {
+          if (imp.outcome === 'press') this.spawnText(c.x, c.y - 36, '压平减伤', '#bcc6d4', 12);
+          else if (imp.outcome === 'pry') {
             this.shotStats.priedCount++;
             c.vz = Math.max(c.vz, 130 + 60 * imp.field);
             c.omega = (Math.random() > 0.5 ? 1 : -1) * 2.1;
             c.flipAxis = angle;
-          } else if (imp.outcome === 'slide') {
-            c.vz = Math.max(c.vz, 60);
-          }
+          } else if (imp.outcome === 'slide') c.vz = Math.max(c.vz, 60);
         }
 
-        // 水洼感电联动：同水洼内所有卡同步吃感电伤害 + 集体震翘！
         if ((sDef.school === 'volt' || sDef.id === 'fake_nuwa') && (c.wet || inPuddle(c.x, c.y, this.puddles))) {
           for (const other of this.cards) {
             if (other === c || other.flipped || other.isPlayerRelay || other.removed) continue;
             if (other.wet || inPuddle(other.x, other.y, this.puddles)) {
               other.curls = other.curls.map((v) => clamp(v + 16, 0, 34));
               other.vz = Math.max(other.vz, 125);
-              this.spawnRing(other.x, other.y, 44, '#c78cff', 2.4);
-              this.applyDamage(other, 24, angle, '⚡ 感电', true);
+              this.spawnSprite(8, other.x, other.y, 92, 0.3);
+              this.applyDamage(other, 24, angle, '感电', true);
             }
           }
         }
       }
 
-      // 己方留场卡二段借力弹射！
       for (const rel of ev.relayHits) {
         this.shotStats.relayTriggered = true;
-        const from = rel.from;
-        const to = rel.to;
+        const from = rel.from, to = rel.to;
         const ang = Math.atan2(to.x - from.x, -(to.y - from.y));
         const d = dist(from.x, from.y, to.x, to.y) || 1;
-        from.vx = ((to.x - from.x) / d) * 340;
-        from.vy = ((to.y - from.y) / d) * 340;
-        from.vz = 150;
-        from.spin = 11;
-        this.spawnRing(from.x, from.y, 58, '#85ff9e', 3);
+        from.vx = ((to.x - from.x) / d) * 340; from.vy = ((to.y - from.y) / d) * 340;
+        from.vz = 150; from.spin = 11;
+        this.spawnSprite(4, to.x, to.y, 110, 0.3);
         to.curls = to.curls.map((v) => clamp(v + 18, 0, 36));
-        this.applyDamage(to, rel.dmg, ang, '借力弹射!', true);
+        this.applyDamage(to, rel.dmg, ang, '借力弹射', true);
         from.removed = true;
+      }
+
+      // 原版漫画风大标题反馈
+      const fc = this.shotStats.flippedCount;
+      const headLabel = this.shotStats.relayTriggered ? '借力弹射！'
+        : fc >= 3 ? `一拍 ${fc} 翻！`
+        : fc === 2 ? '双翻！'
+        : fc === 1 ? '翻面！'
+        : this.shotStats.priedCount > 0 ? '撬出风口'
+        : '';
+      if (headLabel) {
+        this.headline = { text: headLabel, sub: `总伤 ${this.shotStats.totalDamage}`, gold: fc > 0, age: 0, life: 0.72 };
       }
 
       return ev;
@@ -690,14 +596,13 @@
         this.shotStats.flippedCount++;
         host.V4SFX.flip(this.shotStats.flippedCount);
         this.spawnDust(c.x, c.y, '#ffe178', 14, 175);
-        this.spawnRing(c.x, c.y, 58, '#ffd966', 2.8);
+        this.spawnSprite(1, c.x, c.y, 108, 0.28);
 
-        // 真实尾流 + 爆燃流范围伤害连锁！
         const isEmber = this.shotStats.usedCard?.def?.school === 'ember';
         const wakeRadius = isEmber ? 118 : 92;
         if (isEmber) {
-          this.spawnRing(c.x, c.y, wakeRadius, '#ff683b', 4);
-          this.spawnDust(c.x, c.y, '#ff7d47', 18, 220);
+          this.spawnSprite(0, c.x, c.y, wakeRadius * 1.6, 0.34);
+          this.spawnDust(c.x, c.y, '#ff7d47', 16, 210);
         }
         for (const other of this.cards) {
           if (other === c || other.flipped || other.isPlayerRelay || other.removed) continue;
@@ -706,21 +611,14 @@
             const gap = bestGapEdge(other, this.cards, this.hasRidges).lift;
             const wakePower = (1 - d / wakeRadius) * (isEmber ? 1.45 : 0.95);
             other.curls = other.curls.map((v) => clamp(v + 12 * wakePower, 0, 36));
-            const nx = (other.x - c.x) / (d || 1);
-            const ny = (other.y - c.y) / (d || 1);
+            const nx = (other.x - c.x) / (d || 1), ny = (other.y - c.y) / (d || 1);
             other.vx += (nx * 130 * wakePower) / other.mat.mass;
             other.vy += (ny * 130 * wakePower) / other.mat.mass;
             other.vz = Math.max(other.vz, 110 * wakePower);
 
             const wakeDmg = Math.round((isEmber ? 54 : 24) * wakePower * (1 + gap / 22));
             if (wakeDmg >= 8) {
-              this.applyDamage(
-                other,
-                wakeDmg,
-                Math.atan2(nx, -ny),
-                isEmber ? '💥 爆燃' : '💨 尾流',
-                true
-              );
+              this.applyDamage(other, wakeDmg, Math.atan2(nx, -ny), isEmber ? '爆燃' : '尾流', true);
             }
           }
         }
@@ -728,54 +626,36 @@
     }
 
     step(dt) {
-      const clampedDt = Math.min(0.033, dt);
-      if (this.shake > 0) this.shake = Math.max(0, this.shake - clampedDt * 24);
-
-      // 血条丝滑跟随动画
+      const cdt = Math.min(0.033, dt);
+      if (this.shake > 0) this.shake = Math.max(0, this.shake - cdt * 24);
       for (const c of this.cards) {
-        if (c.displayHp > c.hp) {
-          c.displayHp = Math.max(c.hp, c.displayHp - clampedDt * Math.max(90, (c.displayHp - c.hp) * 6));
-        }
+        if (c.displayHp > c.hp) c.displayHp = Math.max(c.hp, c.displayHp - cdt * Math.max(90, (c.displayHp - c.hp) * 6));
       }
-
-      if (this.flyingStriker) {
-        this.flyingStriker.age += clampedDt;
-        if (this.flyingStriker.age >= this.flyingStriker.life) this.flyingStriker = null;
-      }
-      if (this.mythGhost) {
-        this.mythGhost.age += clampedDt;
-        if (this.mythGhost.age >= this.mythGhost.life) this.mythGhost = null;
-      }
+      if (this.strikeAnim) { this.strikeAnim.age += cdt; if (this.strikeAnim.age >= this.strikeAnim.life) this.strikeAnim = null; }
+      if (this.mythGhost) { this.mythGhost.age += cdt; if (this.mythGhost.age >= this.mythGhost.life) this.mythGhost = null; }
+      if (this.headline) { this.headline.age += cdt; if (this.headline.age >= this.headline.life) this.headline = null; }
 
       for (let i = this.particles.length - 1; i >= 0; i--) {
-        const p = this.particles[i];
-        p.age += clampedDt;
-        p.x += p.vx * clampedDt;
-        p.y += p.vy * clampedDt;
-        p.vx *= 0.92;
-        p.vy *= 0.92;
+        const p = this.particles[i]; p.age += cdt; p.x += p.vx * cdt; p.y += p.vy * cdt; p.vx *= 0.92; p.vy *= 0.92;
         if (p.age >= p.life) this.particles.splice(i, 1);
       }
+      for (let i = this.fxSprites.length - 1; i >= 0; i--) {
+        const f = this.fxSprites[i]; f.age += cdt; if (f.age >= f.life) this.fxSprites.splice(i, 1);
+      }
       for (let i = this.rings.length - 1; i >= 0; i--) {
-        const r = this.rings[i];
-        r.age += clampedDt;
-        r.r = lerp(8, r.maxR, 1 - Math.pow(1 - r.age / r.life, 3));
+        const r = this.rings[i]; r.age += cdt; r.r = lerp(8, r.maxR, easeOut(r.age / r.life));
         if (r.age >= r.life) this.rings.splice(i, 1);
       }
       for (let i = this.floatTexts.length - 1; i >= 0; i--) {
-        const f = this.floatTexts[i];
-        f.age += clampedDt;
-        f.y -= 28 * clampedDt;
+        const f = this.floatTexts[i]; f.age += cdt; f.y -= 28 * cdt;
         if (f.age >= f.life) this.floatTexts.splice(i, 1);
       }
 
       if (!this.simulating) return;
-      this.simTime += clampedDt;
+      this.simTime += cdt;
 
-      const subSteps = 3;
-      const h = clampedDt / subSteps;
+      const subSteps = 3, h = cdt / subSteps;
       let anyMoving = false;
-
       for (let s = 0; s < subSteps; s++) {
         const live = this.cards.filter((c) => !c.removed);
         for (const c of live) {
@@ -784,56 +664,35 @@
           const drag = inAir ? 1.5 : c.mat.friction * (onWet ? 0.36 : 1.0);
           const damp = Math.exp(-drag * h);
 
-          c.vx *= damp;
-          c.vy *= damp;
-          c.spin *= Math.exp(-(inAir ? 1.8 : 6.2) * h);
-          c.x += c.vx * h;
-          c.y += c.vy * h;
-          c.angle += c.spin * h;
+          c.vx *= damp; c.vy *= damp; c.spin *= Math.exp(-(inAir ? 1.8 : 6.2) * h);
+          c.x += c.vx * h; c.y += c.vy * h; c.angle += c.spin * h;
 
           if (inAir) {
-            c.vz -= GRAVITY * h;
-            c.z += c.vz * h;
-            c.roll += c.omega * h;
+            c.vz -= GRAVITY * h; c.z += c.vz * h; c.roll += c.omega * h;
             if (c.z <= 0 && c.vz < 0) {
               c.z = 0;
               if (!c.flipped && Math.abs(c.vz) > 120) {
-                c.vz = -c.vz * 0.24;
-                c.vx *= 0.58;
-                c.vy *= 0.58;
+                c.vz = -c.vz * 0.24; c.vx *= 0.58; c.vy *= 0.58;
                 host.V4SFX.clack(c.mat.id === 'iron', 0.35);
               } else {
-                c.vz = 0;
-                c.omega = 0;
-                c.roll = c.flipped ? PI : 0;
-                if (c.flipped) {
-                  c.vx *= 0.35;
-                  c.vy *= 0.35;
-                }
+                c.vz = 0; c.omega = 0; c.roll = c.flipped ? PI : 0;
+                if (c.flipped) { c.vx *= 0.35; c.vy *= 0.35; }
                 const rLift = terrainRidgeLift(c.x, c.y, this.hasRidges);
-                if (!c.flipped && rLift > 4) {
-                  c.curls[0] = clamp(c.curls[0] + rLift * 0.6, 0, 36);
-                }
+                if (!c.flipped && rLift > 4) c.curls[0] = clamp(c.curls[0] + rLift * 0.6, 0, 36);
               }
             }
           } else {
-            const goalRoll = c.flipped ? PI : 0;
-            c.roll = lerp(c.roll, goalRoll, 0.28);
+            c.roll = lerp(c.roll, c.flipped ? PI : 0, 0.28);
           }
 
-          // 撞井沿铸铁框反弹 + 撞墙肉鸽伤害！
-          const r = Math.hypot(c.x, c.y);
-          const maxR = LID_RADIUS - c.w * 0.48;
+          const r = Math.hypot(c.x, c.y), maxR = LID_RADIUS - c.w * 0.48;
           if (r > maxR) {
-            const nx = c.x / r;
-            const ny = c.y / r;
-            c.x = nx * maxR;
-            c.y = ny * maxR;
+            const nx = c.x / r, ny = c.y / r;
+            c.x = nx * maxR; c.y = ny * maxR;
             const vn = c.vx * nx + c.vy * ny;
             if (vn > 0) {
               const bounce = c.def.school === 'impact' ? 1.15 : 0.72;
-              c.vx -= (1 + bounce) * vn * nx;
-              c.vy -= (1 + bounce) * vn * ny;
+              c.vx -= (1 + bounce) * vn * nx; c.vy -= (1 + bounce) * vn * ny;
               c.spin += (ny * c.vx - nx * c.vy) * 0.015;
               if (vn > 72) {
                 host.V4SFX.clack(true, clamp(vn / 240, 0.3, 0.85));
@@ -841,64 +700,41 @@
                 c.curls = c.curls.map((v) => clamp(v + vn * 0.075, 0, 36));
                 if (!c.flipped && !c.isPlayerRelay) {
                   const bankDmg = Math.round(vn * 0.22 * (this.shotStats?.usedCard?.def?.school === 'impact' ? 1.4 : 1));
-                  this.applyDamage(c, bankDmg, Math.atan2(-nx, ny), '撞沿!', true);
+                  this.applyDamage(c, bankDmg, Math.atan2(-nx, ny), '撞沿', true);
                 }
               }
             }
           }
-
-          if (Math.hypot(c.vx, c.vy) > 22 || c.z > 0.6 || Math.abs(c.vz) > 20) {
-            anyMoving = true;
-          }
+          if (Math.hypot(c.vx, c.vy) > 22 || c.z > 0.6 || Math.abs(c.vz) > 20) anyMoving = true;
         }
 
-        // 卡撞卡台球物理 + 实时碰撞伤害！
         for (let i = 0; i < live.length; i++) {
-          const a = live[i];
-          if (a.flipped) continue;
+          const a = live[i]; if (a.flipped) continue;
           for (let j = i + 1; j < live.length; j++) {
-            const b = live[j];
-            if (b.flipped) continue;
-            if (Math.abs(a.z - b.z) > 22) continue;
-            const dx = b.x - a.x;
-            const dy = b.y - a.y;
-            const d = Math.hypot(dx, dy);
-            const minD = (a.w + b.w) * 0.48;
+            const b = live[j]; if (b.flipped || Math.abs(a.z - b.z) > 22) continue;
+            const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), minD = (a.w + b.w) * 0.48;
             if (d < minD && d > 0.01) {
-              const nx = dx / d;
-              const ny = dy / d;
-              const rel = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+              const nx = dx / d, ny = dy / d, rel = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
               if (Math.abs(rel) < 25 && a.stackZ !== b.stackZ) continue;
-
               if (rel < -18) {
-                const impactSpd = -rel;
-                const invA = 1 / a.mat.mass;
-                const invB = 1 / b.mat.mass;
+                const impactSpd = -rel, invA = 1 / a.mat.mass, invB = 1 / b.mat.mass;
                 const boost = this.shotStats?.usedCard?.def?.school === 'impact' ? 1.35 : 1.0;
                 const jImp = (-(1 + 0.72) * rel * boost) / (invA + invB);
-
-                a.vx -= jImp * invA * nx;
-                a.vy -= jImp * invA * ny;
-                b.vx += jImp * invB * nx;
-                b.vy += jImp * invB * ny;
-                a.spin -= 1.8;
-                b.spin += 1.8;
-
+                a.vx -= jImp * invA * nx; a.vy -= jImp * invA * ny;
+                b.vx += jImp * invB * nx; b.vy += jImp * invB * ny;
+                a.spin -= 1.8; b.spin += 1.8;
                 const sep = (minD - d) * 0.35;
-                a.x -= nx * sep * (invA / (invA + invB));
-                a.y -= ny * sep * (invA / (invA + invB));
-                b.x += nx * sep * (invB / (invA + invB));
-                b.y += ny * sep * (invB / (invA + invB));
-
+                a.x -= nx * sep * (invA / (invA + invB)); a.y -= ny * sep * (invA / (invA + invB));
+                b.x += nx * sep * (invB / (invA + invB)); b.y += ny * sep * (invB / (invA + invB));
                 if (impactSpd > 65) {
                   this.shotStats.collisions++;
                   host.V4SFX.clack(a.mat.id === 'iron' || b.mat.id === 'iron', clamp(impactSpd / 250, 0.3, 0.85));
-                  this.spawnDust((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, '#fff0b3', 7, 110);
+                  this.spawnDust((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, '#fff0b3', 8, 120);
                   for (const [target, other] of [[a, b], [b, a]]) {
                     if (target.isPlayerRelay || target.flipped) continue;
                     target.curls = target.curls.map((v) => clamp(v + impactSpd * 0.085, 0, 36));
                     const hitDmg = Math.round(impactSpd * 0.24 * Math.sqrt(other.mat.mass) * boost);
-                    const killed = this.applyDamage(target, hitDmg, Math.atan2(nx, -ny), '💥 撞击', true);
+                    const killed = this.applyDamage(target, hitDmg, Math.atan2(nx, -ny), '撞击', true);
                     if (!killed) target.vz = Math.max(target.vz, 95);
                   }
                 }
@@ -914,65 +750,35 @@
           c.vx = 0; c.vy = 0; c.vz = 0; c.z = 0; c.spin = 0; c.omega = 0;
           if (c.flipped) c.removed = true;
         }
-        if (this.callbacks.onShotSettled) {
-          this.callbacks.onShotSettled(this.shotStats);
-        }
+        if (this.callbacks.onShotSettled) this.callbacks.onShotSettled(this.shotStats);
       }
     }
 
-    /* ============================================================
-     * 2.5D 高质感渲染 + 肉鸽预估血条
-     * ============================================================ */
     draw(now) {
       const g = this.g;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      if (this.floor) g.drawImage(this.floor, 0, 0);
       g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-      g.clearRect(0, 0, this.W, this.H);
-
-      const bg = host.V4Cards.images.board;
-      if (bg) {
-        const sc = Math.max(this.W / bg.width, this.H / bg.height);
-        const bw = bg.width * sc;
-        const bh = bg.height * sc;
-        g.drawImage(bg, (this.W - bw) * 0.5, (this.H - bh) * 0.5, bw, bh);
-      } else {
-        g.fillStyle = '#2a241f';
-        g.fillRect(0, 0, this.W, this.H);
-      }
-
-      const vig = g.createRadialGradient(this.cx, this.cy, 80 * this.scale, this.cx, this.cy, 250 * this.scale);
-      vig.addColorStop(0, 'rgba(0,0,0,0)');
-      vig.addColorStop(0.75, 'rgba(18,12,10,0.22)');
-      vig.addColorStop(1, 'rgba(12,8,8,0.68)');
-      g.fillStyle = vig;
-      g.fillRect(0, 0, this.W, this.H);
 
       g.save();
       const sx = this.shake ? (Math.random() - 0.5) * this.shake : 0;
       const sy = this.shake ? (Math.random() - 0.5) * this.shake : 0;
       g.translate(this.cx + sx, this.cy + sy);
-      g.scale(this.scale, this.scale);
 
-      this._drawManholeLid(g);
-
+      // 井盖上的浅水洼（极其通透自然，不抢原画质感）
       for (const p of this.puddles) {
         g.save();
         g.translate(p.x, p.y);
         g.beginPath();
         g.ellipse(0, 0, p.rx, p.ry, p.rot || 0, 0, TAU);
-        const pg = g.createRadialGradient(-p.rx * 0.25, -p.ry * 0.25, 4, 0, 0, p.rx);
-        pg.addColorStop(0, 'rgba(165,245,255,0.44)');
-        pg.addColorStop(0.7, 'rgba(65,180,220,0.34)');
-        pg.addColorStop(1, 'rgba(40,120,175,0.16)');
+        const pg = g.createRadialGradient(-p.rx * 0.2, -p.ry * 0.2, 6, 0, 0, p.rx);
+        pg.addColorStop(0, 'rgba(155, 240, 255, 0.34)');
+        pg.addColorStop(0.7, 'rgba(55, 160, 210, 0.24)');
+        pg.addColorStop(1, 'rgba(30, 95, 145, 0.04)');
         g.fillStyle = pg;
         g.fill();
-        g.strokeStyle = 'rgba(195,250,255,0.52)';
-        g.lineWidth = 1.6;
-        g.stroke();
-        const wave = Math.sin(now * 0.003) * 3;
-        g.strokeStyle = 'rgba(255,255,255,0.35)';
+        g.strokeStyle = 'rgba(195, 248, 255, 0.38)';
         g.lineWidth = 1.2;
-        g.beginPath();
-        g.arc(-p.rx * 0.2, -p.ry * 0.15, 10 + wave, 0.2, 1.9);
         g.stroke();
         g.restore();
       }
@@ -994,12 +800,13 @@
         this._drawCard25D(g, c, visible, now, impactMap.get(c));
       }
 
+      // 借力虚线
       if (this.preview && this.preview.relayHits.length && !this.simulating) {
         for (const rel of this.preview.relayHits) {
           g.save();
-          g.strokeStyle = '#85ff9e';
-          g.lineWidth = 2.6;
-          g.setLineDash([6, 5]);
+          g.strokeStyle = '#82ffec';
+          g.lineWidth = 2.5;
+          g.setLineDash([5, 5]);
           g.lineDashOffset = -now * 0.03;
           g.beginPath();
           g.moveTo(rel.from.x, rel.from.y);
@@ -1009,23 +816,39 @@
         }
       }
 
+      // 瞄准准星与原版真实手掌！
       if (this.preview && this.preview.valid && !this.simulating) {
-        this._drawAimHandle(g, this.preview);
+        this._drawAimStriker(g, this.preview);
       }
 
-      if (this.flyingStriker) {
-        const fs = this.flyingStriker;
-        const t = clamp(fs.age / fs.life, 0, 1);
-        const k = 1 - Math.pow(1 - t, 3);
-        const x = lerp(fs.x, fs.tx, k);
-        const y = lerp(fs.y, fs.ty, k);
+      // 出拍瞬间的手掌与卡飞掠
+      if (this.strikeAnim) {
+        const sa = this.strikeAnim;
+        const t = clamp(sa.age / sa.life, 0, 1);
+        const k = 1 - Math.pow(t, 2);
+        const x = sa.anchor.x - k * sa.dir.x * sa.pullLen * 0.7;
+        const y = sa.anchor.y - k * sa.dir.y * sa.pullLen * 0.7;
         g.save();
-        g.globalAlpha = 1 - Math.max(0, (t - 0.55) / 0.45);
-        g.translate(x, y);
-        g.rotate(fs.angle);
-        const tex = host.V4Cards.renderCardTexture(fs.card, { peelStage: fs.peelStage });
-        g.drawImage(tex, -22, -31, 44, 62);
+        g.globalAlpha = 1 - t;
+        this._drawHand(g, STYLES[sa.style].handIdx, x, y, sa.angle, t);
         g.restore();
+      }
+
+      // 原版 effects.webp 炫酷屏风特效精灵
+      const eff = host.V4Cards.images.effects;
+      if (eff) {
+        const cw = eff.width / 3, ch = eff.height / 3;
+        for (const f of this.fxSprites) {
+          const u = clamp(f.age / f.life, 0, 1);
+          const sz = f.size * (0.45 + 0.7 * easeOut(u * 1.6));
+          g.save();
+          g.globalCompositeOperation = 'screen';
+          g.globalAlpha = (1 - u) * 0.92;
+          g.translate(f.x, f.y);
+          g.rotate(f.rot + u * 0.6);
+          g.drawImage(eff, cw * (f.index % 3) + 8, ch * Math.floor(f.index / 3) + 8, cw - 16, ch - 16, -sz * 0.5, -sz * 0.5, sz, sz);
+          g.restore();
+        }
       }
 
       for (const r of this.rings) {
@@ -1033,36 +856,42 @@
         g.save();
         g.globalAlpha = a * 0.85;
         g.strokeStyle = r.color;
-        g.lineWidth = r.lineWidth * a + 0.8;
+        g.lineWidth = r.lw * a + 1;
         g.beginPath();
         g.arc(r.x, r.y, r.r, 0, TAU);
         g.stroke();
         g.restore();
       }
+
       for (const p of this.particles) {
         const a = 1 - p.age / p.life;
         g.save();
         g.globalAlpha = a;
+        g.translate(p.x, p.y);
+        g.rotate(p.theta);
         g.fillStyle = p.color;
         g.beginPath();
-        g.arc(p.x, p.y, p.r * a, 0, TAU);
+        g.moveTo(-p.size * 3, 0);
+        g.lineTo(0, -p.size * 0.5);
+        g.lineTo(p.size * 1.4, 0);
+        g.lineTo(0, p.size * 0.5);
+        g.closePath();
         g.fill();
         g.restore();
       }
 
-      if (this.mythGhost) {
-        this._drawMythGhost(g, this.mythGhost);
-      }
+      if (this.mythGhost) this._drawMythGhost(g, this.mythGhost);
+      if (this.headline) this._drawHeadline(g, this.headline);
 
       for (const f of this.floatTexts) {
         const a = 1 - Math.max(0, (f.age - 0.45) / (f.life - 0.45));
         g.save();
         g.globalAlpha = a;
-        g.font = `900 ${f.size}px "PingFang SC","Microsoft YaHei",sans-serif`;
+        g.font = `1000 ${f.size}px ${fonts}`;
         g.textAlign = 'center';
         g.textBaseline = 'middle';
-        g.lineWidth = 4;
-        g.strokeStyle = '#140c0a';
+        g.lineWidth = 4.5;
+        g.strokeStyle = '#120a0d';
         g.strokeText(f.text, f.x, f.y);
         g.fillStyle = f.color;
         g.fillText(f.text, f.x, f.y);
@@ -1072,41 +901,17 @@
       g.restore();
     }
 
-    _drawManholeLid(g) {
+    _drawHand(g, type, x, y, angle, back = 0) {
+      const hand = getHandSprite(type);
+      if (!hand) return;
+      const w = [104, 110, 108][type], h = w * 2;
+      const ax = [0.53, 0.49, 0.16][type], ay = [0.03, 0.055, 0.042][type];
+      const wrist = angle + [0.075, -0.045, 0.025][type] + (type === 2 ? back * 0.65 : 0);
       g.save();
-      g.beginPath();
-      g.arc(0, 0, LID_RADIUS + 4, 0, TAU);
-      g.fillStyle = 'rgba(18, 22, 30, 0.34)';
-      g.fill();
-
-      g.beginPath();
-      g.arc(0, 0, LID_RADIUS, 0, TAU);
-      g.lineWidth = 10;
-      g.strokeStyle = 'rgba(130, 148, 170, 0.24)';
-      g.stroke();
-
-      g.beginPath();
-      g.arc(0, 0, LID_RADIUS, 0, TAU);
-      g.lineWidth = 2.5;
-      g.strokeStyle = 'rgba(255, 220, 165, 0.34)';
-      g.stroke();
-
-      if (this.hasRidges) {
-        g.strokeStyle = 'rgba(220, 232, 248, 0.16)';
-        g.lineWidth = 4;
-        [72, 116].forEach((rr) => {
-          g.beginPath();
-          g.arc(0, 0, rr, 0, TAU);
-          g.stroke();
-        });
-        for (let k = 0; k < 8; k++) {
-          const a = (k * PI) / 4;
-          g.beginPath();
-          g.moveTo(Math.cos(a) * 28, Math.sin(a) * 28);
-          g.lineTo(Math.cos(a) * 140, Math.sin(a) * 140);
-          g.stroke();
-        }
-      }
+      g.translate(x, y);
+      g.rotate(wrist);
+      g.translate(back * (type === 2 ? 64 : 6), back * back * 125);
+      g.drawImage(hand, -w * ax, -h * ay, w, h);
       g.restore();
     }
 
@@ -1116,21 +921,19 @@
       const flutter = c.z < 1 && maxLift >= 8 ? Math.sin(now * 0.008 + c.uid) * (maxLift * 0.05) : 0;
       const totalLift = maxLift + flutter;
 
-      const cosR = Math.cos(c.roll);
-      const sinR = Math.sin(c.roll);
-      const showBack = cosR < 0;
+      const cosR = Math.cos(c.roll), sinR = Math.sin(c.roll), showBack = cosR < 0;
       const perspective = 1 + c.z / 290 + c.stackZ * 0.035;
 
-      // 1. 真实 2.5D 翘边阴影
+      // 1. 真实 2.5D 翘边深影
       g.save();
       const shadowDx = 2.5 + c.z * 0.22 + gapInfo.info.nx * totalLift * 0.28;
-      const shadowDy = 3.5 + c.z * 0.34 + gapInfo.info.ny * totalLift * 0.28 + c.stackZ * 3.5;
+      const shadowDy = 4 + c.z * 0.34 + gapInfo.info.ny * totalLift * 0.28 + c.stackZ * 3.5;
       g.translate(c.x + shadowDx, c.y + shadowDy);
       g.rotate(c.angle);
       g.scale(perspective * 0.98, perspective * Math.max(0.24, Math.abs(cosR)));
-      g.fillStyle = `rgba(6, 8, 16, ${clamp(0.55 - c.z / 320 + totalLift * 0.008, 0.14, 0.72)})`;
+      g.fillStyle = `rgba(3, 8, 22, ${clamp(0.58 - c.z / 320 + totalLift * 0.008, 0.14, 0.74)})`;
       g.beginPath();
-      g.roundRect(-c.w * 0.5, -c.h * 0.5, c.w, c.h, 5);
+      g.roundRect(-c.w * 0.5, -c.h * 0.5, c.w, c.h, 4);
       g.fill();
       g.restore();
 
@@ -1139,7 +942,7 @@
       g.translate(c.x, c.y - c.z * 0.85 - c.stackZ * 2.5 - totalLift * 0.16);
       if (c.z > 1 || Math.abs(c.roll) > 0.05) {
         g.rotate(c.flipAxis);
-        g.transform(1, 0, sinR * 0.12, Math.sign(cosR || 1) * Math.max(0.04, Math.abs(cosR)), 0, 0);
+        g.transform(1, 0, sinR * 0.11, Math.sign(cosR || 1) * Math.max(0.03, Math.abs(cosR)), 0, 0);
         g.rotate(c.angle - c.flipAxis);
       } else {
         g.rotate(c.angle);
@@ -1150,173 +953,128 @@
       g.scale(perspective, perspective);
       if (showBack) g.scale(-1, 1);
 
-      const thickness = c.mat.id === 'iron' ? 4.2 : c.mat.id === 'thick' ? 3.2 : 1.2;
-      if (!showBack && c.z < 2) {
-        g.fillStyle = c.mat.id === 'iron' ? '#7a5a30' : '#d6cab0';
+      const thickness = c.mat.id === 'iron' ? 4 : c.mat.id === 'thick' ? 3 : 1;
+      if (!showBack && c.z < 2 && thickness > 1) {
+        g.fillStyle = c.mat.id === 'iron' ? '#7a5824' : '#9dc7db';
         g.beginPath();
         g.roundRect(-c.w * 0.5, -c.h * 0.5 + thickness, c.w, c.h, 4);
         g.fill();
       }
 
+      // 原版同款炫光瞄准描边（金=斩翻，青=撬/滑，暗=压平）
       if (previewImpact && !this.simulating) {
-        const ringColor = previewImpact.willFlip
-          ? '#ffd54a'
-          : previewImpact.outcome === 'press'
-          ? '#98a0b0'
-          : '#5ef2e6';
+        const ringColor = previewImpact.willFlip ? '#ffd53c' : previewImpact.outcome === 'press' ? '#8694a8' : '#73eeff';
         g.save();
         g.shadowColor = ringColor;
-        g.shadowBlur = previewImpact.willFlip ? 16 : 9;
+        g.shadowBlur = previewImpact.willFlip ? 15 : 9;
         g.strokeStyle = ringColor;
-        g.lineWidth = previewImpact.willFlip ? 3.4 : 2.4;
+        g.lineWidth = previewImpact.willFlip ? 3 : 2.1;
         g.beginPath();
-        g.roundRect(-c.w * 0.5 - 2.5, -c.h * 0.5 - 2.5, c.w + 5, c.h + 5, 6);
+        g.roundRect(-c.w * 0.5 - 2, -c.h * 0.5 - 2, c.w + 4, c.h + 4, 5);
         g.stroke();
         g.restore();
       }
 
-      const tex = host.V4Cards.renderCardTexture(c.def, {
-        peelStage: c.peelStage,
-        back: showBack,
-        showAnomaly: true
-      });
+      const tex = host.V4Cards.renderCardTexture(c.def, { peelStage: c.peelStage, back: showBack, showAnomaly: true });
       g.drawImage(tex, -c.w * 0.5, -c.h * 0.5, c.w, c.h);
 
       if (!showBack && c.mat.id === 'film') {
-        g.fillStyle = 'rgba(185, 252, 255, 0.28)';
+        g.fillStyle = '#c3faff45';
         g.beginPath();
-        g.moveTo(-c.w * 0.48, -c.h * 0.1);
-        g.lineTo(c.w * 0.15, -c.h * 0.48);
-        g.lineTo(c.w * 0.44, -c.h * 0.48);
-        g.lineTo(-c.w * 0.48, c.h * 0.16);
-        g.closePath();
-        g.fill();
+        g.moveTo(-c.w * 0.49, 0); g.lineTo(c.w * 0.18, -c.h * 0.49);
+        g.lineTo(c.w * 0.48, -c.h * 0.49); g.lineTo(-c.w * 0.49, c.h * 0.24);
+        g.closePath(); g.fill();
+      }
+
+      // 原版同款右上小材质角标（厚/膜/铁，极精致！）
+      if (!showBack && !c.isPlayerRelay && c.mat.id !== 'thin' && c.z < 2) {
+        g.fillStyle = c.mat.color;
+        g.strokeStyle = '#140f12';
+        g.lineWidth = 1.6;
+        g.beginPath();
+        g.roundRect(c.w * 0.5 - 15, -c.h * 0.5 - 5, 19, 17, 3);
+        g.fill(); g.stroke();
+        g.font = `1000 11px ${fonts}`;
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillStyle = '#140f12';
+        g.fillText(c.mat.tag, c.w * 0.5 - 5.5, -c.h * 0.5 + 4);
       }
 
       if (c.isPlayerRelay && !showBack) {
-        g.fillStyle = '#18a359';
-        g.beginPath();
-        g.roundRect(-22, 6, 44, 16, 4);
-        g.fill();
-        g.font = '900 10px "PingFang SC","Microsoft YaHei",sans-serif';
-        g.textAlign = 'center';
-        g.textBaseline = 'middle';
-        g.fillStyle = '#fffce8';
-        g.fillText('垫脚接力', 0, 14.5);
+        g.fillStyle = '#14afab';
+        g.strokeStyle = '#10141c'; g.lineWidth = 1.6;
+        g.beginPath(); g.roundRect(-22, 6, 44, 17, 3); g.fill(); g.stroke();
+        g.font = `900 10.5px ${fonts}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillStyle = '#fff9db'; g.fillText('借力', 0, 15);
       }
       g.restore();
 
-      // 3. 肉鸽血条（稳固度 HP）+ 瞄准预估扣血闪烁段！
-      if (!c.flipped && !c.isPlayerRelay && c.z < 5) {
-        const bw = c.w + 4;
-        const bh = 9;
-        const bx = c.x - bw * 0.5;
-        const by = c.y + c.h * 0.5 + 4 - c.stackZ * 2;
+      // 3. 精致克制的肉鸽血条（贴合原版深藏青金属美感！）
+      if (!c.flipped && !c.isPlayerRelay && c.z < 4) {
+        const bw = c.w * 0.96, bh = 7;
+        const bx = c.x - bw * 0.5, by = c.y + c.h * 0.5 + 3 - c.stackZ * 2;
         const hpRatio = clamp(c.hp / c.maxHp, 0, 1);
         const dispRatio = clamp(c.displayHp / c.maxHp, 0, 1);
 
         g.save();
-        // 血条底槽
-        g.fillStyle = 'rgba(15, 11, 14, 0.88)';
-        g.beginPath();
-        g.roundRect(bx, by, bw, bh, 4);
-        g.fill();
-        g.strokeStyle = 'rgba(255,255,255,0.22)';
-        g.lineWidth = 1;
-        g.stroke();
+        g.fillStyle = '#0d1421';
+        g.beginPath(); g.roundRect(bx, by, bw, bh, 3); g.fill();
+        g.strokeStyle = '#ffffff2a'; g.lineWidth = 0.8; g.stroke();
 
-        // 掉血白缓动条
         if (dispRatio > hpRatio) {
-          g.fillStyle = '#fff4c2';
-          g.beginPath();
-          g.roundRect(bx + 1.5, by + 1.5, Math.max(0, (bw - 3) * dispRatio), bh - 3, 2.5);
-          g.fill();
+          g.fillStyle = '#fff2c2';
+          g.beginPath(); g.roundRect(bx + 1, by + 1, Math.max(0, (bw - 2) * dispRatio), bh - 2, 2); g.fill();
         }
+        const barCol = hpRatio < 0.35 ? '#ff5c42' : c.mat.color;
+        g.fillStyle = barCol;
+        g.beginPath(); g.roundRect(bx + 1, by + 1, Math.max(0, (bw - 2) * hpRatio), bh - 2, 2); g.fill();
 
-        // 当前血条主体（按材质区分色调，更直观）
-        const barColor = hpRatio < 0.35 ? '#ff5f4a' : c.mat.id === 'iron' ? '#f5b849' : c.mat.id === 'film' ? '#58e8df' : c.mat.id === 'thick' ? '#7acbff' : '#6de38b';
-        g.fillStyle = barColor;
-        g.beginPath();
-        g.roundRect(bx + 1.5, by + 1.5, Math.max(0, (bw - 3) * hpRatio), bh - 3, 2.5);
-        g.fill();
-
-        // 瞄准预演：在血条上直接闪烁“预计扣除血段”！
         if (previewImpact && !this.simulating && previewImpact.damage > 0) {
-          const afterHp = Math.max(0, c.hp - previewImpact.damage);
-          const afterRatio = clamp(afterHp / c.maxHp, 0, 1);
-          const flash = 0.48 + 0.52 * Math.abs(Math.sin(now * 0.01));
-          const cutX = bx + 1.5 + (bw - 3) * afterRatio;
-          const cutW = (bw - 3) * (hpRatio - afterRatio);
-          g.fillStyle = previewImpact.willFlip ? `rgba(255, 244, 140, ${flash})` : `rgba(255, 92, 66, ${flash})`;
-          g.beginPath();
-          g.roundRect(cutX, by + 1.5, Math.max(2, cutW), bh - 3, 2);
-          g.fill();
+          const afterRatio = clamp(Math.max(0, c.hp - previewImpact.damage) / c.maxHp, 0, 1);
+          const flash = 0.52 + 0.48 * Math.abs(Math.sin(now * 0.011));
+          g.fillStyle = previewImpact.willFlip ? `rgba(255,244,142,${flash})` : `rgba(255,86,58,${flash})`;
+          g.beginPath(); g.roundRect(bx + 1 + (bw - 2) * afterRatio, by + 1, Math.max(2, (bw - 2) * (hpRatio - afterRatio)), bh - 2, 1.5); g.fill();
         }
-
-        // 清晰小号血量数字
-        g.font = '800 8.5px "PingFang SC","Microsoft YaHei",sans-serif';
-        g.textAlign = 'center';
-        g.textBaseline = 'middle';
-        g.lineWidth = 2.4;
-        g.strokeStyle = '#0f0a0c';
-        g.strokeText(`${Math.ceil(c.hp)}/${c.maxHp}`, c.x, by + bh * 0.5 + 0.4);
-        g.fillStyle = '#fffdf2';
-        g.fillText(`${Math.ceil(c.hp)}/${c.maxHp}`, c.x, by + bh * 0.5 + 0.4);
         g.restore();
       }
 
-      // 4. 翘起边进风口指示（物理×肉鸽双核心提示）
-      if (!c.flipped && !c.isPlayerRelay && c.z < 2 && maxLift >= 8) {
+      // 4. 纤细进风微光弧线（只在翘起足够高时浮现，高级不突兀）
+      if (!c.flipped && !c.isPlayerRelay && c.z < 2 && maxLift >= 9) {
         const e = gapInfo.info;
-        const pulse = 0.65 + 0.35 * Math.sin(now * 0.008 + c.uid);
-        const isBigGap = maxLift >= 16;
-        const gapColor = isBigGap ? '#ffd95e' : '#6af0e2';
+        const pulse = 0.58 + 0.42 * Math.sin(now * 0.008 + c.uid);
+        const col = maxLift >= 16 ? '#ffdf6b' : '#73f0e5';
         g.save();
         g.translate(e.wx, e.wy);
         g.rotate(Math.atan2(e.ny, e.nx));
-        g.strokeStyle = gapColor;
-        g.globalAlpha = 0.75 * pulse;
-        g.lineWidth = isBigGap ? 3.2 : 2.2;
+        g.strokeStyle = col;
+        g.globalAlpha = 0.72 * pulse;
+        g.lineWidth = maxLift >= 16 ? 2.6 : 1.8;
         g.beginPath();
-        g.moveTo(2, -14);
-        g.quadraticCurveTo(6 + maxLift * 0.2, 0, 2, 14);
+        g.moveTo(2, -13); g.quadraticCurveTo(5 + maxLift * 0.16, 0, 2, 13);
         g.stroke();
-        const shift = (now * 0.025) % 8;
-        g.globalAlpha = (isBigGap ? 0.95 : 0.7) * pulse;
-        g.fillStyle = gapColor;
+        const shift = (now * 0.022) % 7;
+        g.fillStyle = col;
         g.beginPath();
-        g.moveTo(10 - shift, 0);
-        g.lineTo(17 - shift, -4.5);
-        g.lineTo(17 - shift, 4.5);
-        g.closePath();
-        g.fill();
+        g.moveTo(9 - shift, 0); g.lineTo(15 - shift, -3.6); g.lineTo(15 - shift, 3.6);
+        g.closePath(); g.fill();
         g.restore();
       }
 
-      // 5. 瞄准预演顶部标签（斩翻 -128 / 撬翘 -36 / 压平 -8）
+      // 5. 原版同款左上圆形预演角标（✓ 斩翻 / 撬 / 压）
       if (previewImpact && !this.simulating) {
-        const badgeText = previewImpact.willFlip
-          ? `斩翻 -${previewImpact.damage}`
-          : previewImpact.outcome === 'press'
-          ? `压平 -${previewImpact.damage}`
-          : previewImpact.outcome === 'pry'
-          ? `撬边 -${previewImpact.damage}`
-          : `推撞 -${previewImpact.damage}`;
-        const bgCol = previewImpact.willFlip ? '#f5b82e' : previewImpact.outcome === 'press' ? '#636a78' : '#2bc4ba';
+        const col = previewImpact.willFlip ? '#ffd53c' : previewImpact.outcome === 'press' ? '#95a3b5' : '#73eeff';
         g.save();
-        g.translate(c.x, c.y - c.h * 0.5 - 12);
-        g.fillStyle = bgCol;
-        g.beginPath();
-        g.roundRect(-31, -10, 62, 19, 6);
-        g.fill();
-        g.lineWidth = 1.5;
-        g.strokeStyle = '#141016';
-        g.stroke();
-        g.font = '900 10.5px "PingFang SC","Microsoft YaHei",sans-serif';
-        g.textAlign = 'center';
-        g.textBaseline = 'middle';
-        g.fillStyle = previewImpact.outcome === 'press' ? '#eef0f5' : '#1b1108';
-        g.fillText(badgeText, 0, 0);
+        g.translate(c.x - c.w * 0.5 + 4, c.y - c.h * 0.5 + 4);
+        g.fillStyle = col; g.strokeStyle = '#140f12'; g.lineWidth = 1.8;
+        g.beginPath(); g.arc(0, 0, 9.5, 0, TAU); g.fill(); g.stroke();
+        if (previewImpact.willFlip) {
+          g.strokeStyle = '#140f12'; g.lineWidth = 2.4;
+          g.beginPath(); g.moveTo(-4, 0); g.lineTo(-1, 3.2); g.lineTo(4.5, -3); g.stroke();
+        } else {
+          g.font = `1000 10px ${fonts}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.fillStyle = '#140f12';
+          g.fillText(previewImpact.outcome === 'press' ? '压' : previewImpact.outcome === 'pry' ? '撬' : '滑', 0, 0.5);
+        }
         g.restore();
       }
     }
@@ -1327,123 +1085,89 @@
       g.save();
       g.translate(anchor.x, anchor.y);
       g.rotate(angle);
-      g.strokeStyle = col;
-      g.fillStyle = col + '24';
-      g.lineWidth = 2.2;
-      g.setLineDash([7, 5]);
-      g.lineDashOffset = -now * 0.032;
+      g.setLineDash([8, 5]); g.lineDashOffset = -now * 0.028;
       g.beginPath();
-      if (style === 'cup') {
-        g.arc(0, -offset * 0.4, rx, 0, TAU);
-      } else if (style === 'knuckle') {
-        g.arc(0, 0, rx * 1.1, 0, TAU);
-      } else {
-        g.roundRect(-rx, -ry * 1.4, rx * 2, ry * 1.45, 16);
-      }
-      g.fill();
-      g.stroke();
-
-      g.setLineDash([]);
-      g.globalAlpha = 0.85;
-      g.fillStyle = col;
-      const tipY = style === 'cup' ? -rx * 0.75 : style === 'knuckle' ? -24 : -ry * 1.25;
+      if (style === 'cup') g.arc(0, -offset * 0.4, rx, 0, TAU);
+      else if (style === 'knuckle') g.arc(0, 0, rx * 1.1, 0, TAU);
+      else g.roundRect(-rx, -ry * 1.4, rx * 2, ry * 1.45, 16);
+      g.strokeStyle = col; g.lineWidth = 2.4; g.stroke();
+      g.fillStyle = col + '22'; g.fill();
+      g.setLineDash([]); g.globalAlpha = 0.82; g.fillStyle = col;
+      const tipY = style === 'cup' ? -rx * 0.72 : style === 'knuckle' ? -24 : -ry * 1.24;
       g.beginPath();
-      g.moveTo(0, tipY - 12);
-      g.lineTo(-8, tipY + 2);
-      g.lineTo(8, tipY + 2);
-      g.closePath();
-      g.fill();
+      g.moveTo(-3, -10); g.lineTo(-3, tipY + 6); g.lineTo(-9, tipY + 8);
+      g.lineTo(0, tipY - 8); g.lineTo(9, tipY + 8); g.lineTo(3, tipY + 6); g.lineTo(3, -10);
+      g.closePath(); g.fill();
       g.restore();
     }
 
-    _drawAimHandle(g, pv) {
-      const { anchor, pull, style, power } = pv;
+    _drawAimStriker(g, pv) {
+      const { anchor, pull, dir, angle, style, sDef, sStage } = pv;
       const col = STYLES[style].color;
+      const len = Math.min(dist(anchor.x, anchor.y, pull.x, pull.y), 120);
+
+      // 准星
       g.save();
-      g.strokeStyle = 'rgba(15,12,18,0.65)';
-      g.lineWidth = 6;
-      g.lineCap = 'round';
-      g.beginPath();
-      g.moveTo(anchor.x, anchor.y);
-      g.lineTo(pull.x, pull.y);
-      g.stroke();
-
-      g.strokeStyle = col;
-      g.lineWidth = 3;
-      g.beginPath();
-      g.moveTo(anchor.x, anchor.y);
-      g.lineTo(pull.x, pull.y);
-      g.stroke();
-
       g.translate(anchor.x, anchor.y);
-      g.fillStyle = 'rgba(14,12,18,0.6)';
-      g.beginPath();
-      g.arc(0, 0, 12, 0, TAU);
-      g.fill();
-      g.strokeStyle = col;
-      g.lineWidth = 2.4;
-      g.stroke();
-      g.fillStyle = '#fffce6';
-      g.beginPath();
-      g.arc(0, 0, 3.5, 0, TAU);
-      g.fill();
+      g.fillStyle = '#0b16348a'; g.strokeStyle = '#140f12'; g.lineWidth = 4;
+      g.beginPath(); g.arc(0, 0, 13, 0, TAU); g.fill(); g.stroke();
+      g.strokeStyle = col; g.lineWidth = 2;
+      g.beginPath(); g.arc(0, 0, 13, 0, TAU); g.stroke();
+      for (let i = 0; i < 4; i++) { g.fillStyle = col; g.fillRect(-1.4, -20, 2.8, 11); g.rotate(PI / 2); }
       g.restore();
 
+      // 拉力引导线 + 真实实体卡 + 原版真实拍卡手掌！
+      const hx = anchor.x - len * dir.x, hy = anchor.y - len * dir.y;
       g.save();
-      g.translate(pull.x, pull.y + 20);
-      g.fillStyle = 'rgba(18,14,18,0.82)';
-      g.beginPath();
-      g.roundRect(-36, -10, 72, 20, 8);
-      g.fill();
-      g.font = '800 11px "PingFang SC","Microsoft YaHei",sans-serif';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillStyle = col;
-      g.fillText(`${STYLES[style].name.slice(0, 2)} ${Math.round(power * 100)}%`, 0, 0.5);
+      g.globalAlpha = 0.92;
+      const tex = host.V4Cards.renderCardTexture(sDef, { peelStage: sStage });
+      g.save();
+      g.translate(hx, hy - 8);
+      g.rotate(angle - 0.12);
+      g.drawImage(tex, -22, -31, 44, 62);
+      g.restore();
+      if (len > 30) this._drawHand(g, STYLES[style].handIdx, hx, hy - 2, angle, 0);
       g.restore();
     }
 
     _drawMythGhost(g, ghost) {
       const u = clamp(ghost.age / ghost.life, 0, 1);
-      const alpha = u < 0.2 ? u / 0.2 : 1 - (u - 0.2) / 0.8;
-      const scale = 0.85 + u * 0.35;
+      const alpha = u < 0.18 ? u / 0.18 : 1 - (u - 0.18) / 0.82;
       const sheet = host.V4Cards.images[ghost.card.sheet];
       g.save();
-      g.globalAlpha = alpha * 0.72;
+      g.globalAlpha = alpha * 0.78;
       g.globalCompositeOperation = 'screen';
-      g.translate(0, -18 - u * 24);
-      g.scale(scale, scale);
+      g.translate(0, -16 - u * 26);
+      g.scale(0.88 + u * 0.34, 0.88 + u * 0.34);
       if (sheet) {
-        const cw = sheet.width / 3;
-        const ch = sheet.height / 3;
-        const tx = (ghost.card.tile % 3) * cw;
-        const ty = Math.floor(ghost.card.tile / 3) * ch;
-        g.beginPath();
-        g.arc(0, 0, 128, 0, TAU);
-        g.clip();
-        g.drawImage(sheet, tx, ty, cw, ch, -135, -165, 270, 330);
+        const cw = sheet.width / 3, ch = sheet.height / 3;
+        g.beginPath(); g.arc(0, 0, 132, 0, TAU); g.clip();
+        g.drawImage(sheet, (ghost.card.tile % 3) * cw, Math.floor(ghost.card.tile / 3) * ch, cw, ch, -138, -168, 276, 336);
       }
       g.restore();
+    }
 
+    _drawHeadline(g, hl) {
+      const u = clamp(hl.age / hl.life, 0, 1);
+      const fade = 1 - Math.max(0, (u - 0.72) / 0.28);
+      const sc = 0.72 + 0.28 * easeOut(u * 4) + 0.1 * Math.sin(Math.min(1, u / 0.28) * PI);
       g.save();
-      g.globalAlpha = alpha;
-      g.font = '900 22px "PingFang SC","Microsoft YaHei",sans-serif';
-      g.textAlign = 'center';
-      g.lineWidth = 6;
-      g.strokeStyle = '#1d0d06';
-      g.strokeText(`✦ ${ghost.title} 显威 ✦`, 0, -126 - u * 12);
-      g.fillStyle = '#ffe994';
-      g.fillText(`✦ ${ghost.title} 显威 ✦`, 0, -126 - u * 12);
+      g.globalAlpha = fade;
+      g.translate(0, -120 - 22 * u);
+      g.rotate(-0.08);
+      g.scale(sc, sc);
+      g.transform(1, 0, -0.13, 1, 0, 0);
+      g.fillStyle = '#200e0ac9';
+      g.beginPath();
+      g.moveTo(-90, -14); g.lineTo(84, -17); g.lineTo(92, 13); g.lineTo(-84, 15); g.closePath(); g.fill();
+      g.font = `1000 30px ${fonts}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = 7; g.strokeStyle = '#140f12'; g.strokeText(hl.text, 0, 0);
+      g.fillStyle = hl.gold ? '#ffde81' : '#fffce7'; g.fillText(hl.text, 0, -1);
+      g.font = `1000 16px ${fonts}`; g.lineWidth = 4;
+      g.strokeText(hl.sub, 0, 27); g.fillStyle = '#ffe990'; g.fillText(hl.sub, 0, 27);
       g.restore();
     }
   }
 
-  host.V4Physics = {
-    STYLES,
-    LID_RADIUS,
-    evaluateShot,
-    bestGapEdge,
-    terrainRidgeLift,
-    TableSim
-  };
+  host.V4Physics = { STYLES, LID_RADIUS, evaluateShot, bestGapEdge, terrainRidgeLift, TableSim };
 })(globalThis);

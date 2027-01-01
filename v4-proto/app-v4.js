@@ -1,4 +1,4 @@
-/* 《这卡我炸定了》v4.0 原型主控 · 串联 2.5D 物理拍卡台、发小日常氛围、拆包搓卡、散卡淘货与亲手擦漆 */
+/* 《这卡我炸定了》v4.0 · 主控（全屏原版质感布局 + 2.5D真物理肉鸽血条 + 满屏小卖部慢搓与揭漆） */
 (function () {
   'use strict';
 
@@ -6,39 +6,25 @@
   const Phys = window.V4Physics;
   const Packs = window.V4Packs;
   const SFX = window.V4SFX;
-
   const $ = (id) => document.getElementById(id);
 
-  // 5 个精心编排的物理手感靶场局（展示纯真小区氛围 + 各种真实物理状态）
   const LEVELS = [
     {
-      id: 'l1',
-      chip: '1. 翘边灌风',
-      kid: '阿满',
-      avatarIdx: 0,
-      rewardMao: 5,
-      intro: '“刚放学！我摆了三张边角微翘的卡，拍在翘边外侧吹进去试试！”',
-      winLine: '“我靠！你这掌风怎么直接往缝里钻啊！拿去，五毛归你！”',
-      tip: '试着对比：拍在卡正中会压平减伤，拍在亮着金/青箭头的翘边外侧会触发风口暴击！',
-      defaultStyle: 'cup',
-      puddles: [],
+      id: 'l1', name: '翘边灌风', place: '梧桐巷 · 旧井盖', kid: '阿满', avatarIdx: 0, rewardMao: 5,
+      intro: '阿满：「拍在翘起边外侧，把风灌进去试试！」',
+      winLine: '阿满服气了，把口袋里的五毛硬币拍在了井盖上。',
+      defaultStyle: 'cup', puddles: [],
       cards: [
-        { cardId: 'n_fish', x: -64, y: -34, angle: -0.18, curls: [4, 20, 3, 2], hp: 42 },
-        { cardId: 'n_wind', x: 66, y: -26, angle: 0.22, curls: [2, 3, 5, 22], hp: 44 },
-        { cardId: 'r_horse', x: 0, y: 58, angle: 0.06, curls: [20, 3, 2, 4], hp: 52 }
+        { cardId: 'n_fish',  x: -66, y: -34, angle: -0.18, curls: [4, 20, 3, 2], hp: 42 },
+        { cardId: 'n_wind',  x: 68,  y: -26, angle: 0.22,  curls: [2, 3, 5, 22], hp: 44 },
+        { cardId: 'r_horse', x: 0,   y: 58,  angle: 0.06,  curls: [20, 3, 2, 4], hp: 52 }
       ]
     },
     {
-      id: 'l2',
-      chip: '2. 叠卡撬边',
-      kid: '石头',
-      avatarIdx: 1,
-      rewardMao: 5,
-      intro: '“我这几张全是贴了两层硬纸板的厚卡，还叠在一起，你平拍根本吹不动！”',
-      winLine: '“嘶——先敲翘再灌风？你从哪儿学来的阴招啊！”',
-      tip: '完全贴平的厚卡/叠卡先用【扣角撬点】砸边撬出 +24° 翘角，下一拍换【拱掌气拍】暴击收割！',
-      defaultStyle: 'knuckle',
-      puddles: [],
+      id: 'l2', name: '叠卡撬边', place: '三号楼 · 树荫下', kid: '石头', avatarIdx: 1, rewardMao: 5,
+      intro: '石头：「贴了两层硬纸板还叠一起，先扣角撬翘再吹！」',
+      winLine: '石头捂着他的厚纸卡直呼你手劲太邪门。',
+      defaultStyle: 'knuckle', puddles: [],
       cards: [
         { cardId: 'n_bear', x: -58, y: -12, angle: -0.1, stackZ: 0, curls: [1, 1, 1, 1], hp: 96 },
         { cardId: 'r_pig',  x: -44, y: 2,   angle: 0.26, stackZ: 1, curls: [3, 2, 12, 2], hp: 90 },
@@ -46,112 +32,79 @@
       ]
     },
     {
-      id: 'l3',
-      chip: '3. 覆膜雨洼',
-      kid: '雨桐',
-      avatarIdx: 3,
-      rewardMao: 8,
-      intro: '“刚下过雨，我的卡都套了透明塑料膜，贴地吸得死紧，你平拍试试看？”',
-      winLine: '“哎呀全滑进水洼撞一块儿去了！你怎么这么会切风呀！”',
-      tip: '覆膜卡平拍减伤极大！换【侧手斜切】破膜推滑撞卡/借井盖外铁沿架空，或派霜电卡触发水洼感电！',
+      id: 'l3', name: '覆膜雨洼', place: '小卖部门口 · 雨地', kid: '雨桐', avatarIdx: 3, rewardMao: 8,
+      intro: '雨桐：「套了塑料膜吸得死紧，平拍不动，试试斜切！」',
+      winLine: '覆膜卡滑进水洼撞成一团，雨桐笑着认输了。',
       defaultStyle: 'slice',
-      puddles: [
-        { x: 0, y: 12, rx: 95, ry: 66, rot: 0.2 }
-      ],
+      puddles: [{ x: 0, y: 10, rx: 94, ry: 64, rot: 0.2 }],
       cards: [
-        { cardId: 'nr_rain', x: -56, y: 18, angle: 0.12, curls: [1, 2, 1, 1], wet: true, hp: 58 },
-        { cardId: 'n_bug',   x: 10,  y: 4,  angle: -0.15, curls: [1, 1, 2, 1], wet: true, hp: 56 },
-        { cardId: 'r_flash', x: 74,  y: -12, angle: 0.2, curls: [2, 1, 1, 1], wet: true, hp: 62 },
-        { cardId: 'r_horse', x: 4,   y: -86, angle: 0.04, curls: [10, 2, 2, 2], hp: 54 }
+        { cardId: 'nr_rain', x: -56, y: 18,  angle: 0.12,  curls: [1, 2, 1, 1], wet: true, hp: 58 },
+        { cardId: 'n_bug',   x: 10,  y: 4,   angle: -0.15, curls: [1, 1, 2, 1], wet: true, hp: 56 },
+        { cardId: 'r_flash', x: 74,  y: -12, angle: 0.2,   curls: [2, 1, 1, 1], wet: true, hp: 62 },
+        { cardId: 'r_horse', x: 4,   y: -86, angle: 0.04,  curls: [10, 2, 2, 2], hp: 54 }
       ]
     },
     {
-      id: 'l4',
-      chip: '4. 飞卡借力',
-      kid: '飞仔',
-      avatarIdx: 4,
-      rewardMao: 10,
-      intro: '“卡摆这么散，我看你光靠掌风怎么够得着？敢不敢直接甩重卡砸？”',
-      winLine: '“好家伙！自己卡垫在地上还能借力二次弹射，服了服了！”',
-      tip: '切换【飞卡砸击】把出战卡甩过去砸撞卡堆并留在场上，下一拍气浪扫过己方留场卡可触发借力二段弹射！',
-      defaultStyle: 'throw',
-      puddles: [],
+      id: 'l4', name: '飞卡借力', place: '车棚外 · 空地', kid: '飞仔', avatarIdx: 4, rewardMao: 10,
+      intro: '飞仔：「摆这么散，直接甩卡砸散再借留场卡弹射！」',
+      winLine: '飞仔围着你留在地上的垫脚卡研究了半天。',
+      defaultStyle: 'throw', puddles: [],
       cards: [
-        { cardId: 'sr_bull', x: -78, y: -74, angle: 0.28, curls: [4, 6, 3, 2], hp: 118 },
+        { cardId: 'sr_bull', x: -78, y: -74, angle: 0.28,  curls: [4, 6, 3, 2], hp: 118 },
         { cardId: 'r_pig',   x: 78,  y: -62, angle: -0.22, curls: [2, 4, 8, 2], hp: 92 },
-        { cardId: 'n_bear',  x: -16, y: 42,  angle: 0.1, curls: [3, 12, 2, 3], hp: 82 },
-        { cardId: 'nr_fire', x: 58,  y: 66,  angle: -0.3, curls: [14, 3, 2, 3], hp: 55 }
+        { cardId: 'n_bear',  x: -16, y: 42,  angle: 0.1,   curls: [3, 12, 2, 3], hp: 82 },
+        { cardId: 'nr_fire', x: 58,  y: 66,  angle: -0.3,  curls: [14, 3, 2, 3], hp: 55 }
       ]
     },
     {
-      id: 'l5',
-      chip: '5. 伪标炸全场',
-      kid: '夏燃',
-      avatarIdx: 2,
-      rewardMao: 15,
-      intro: '“听说你在小卖部捡了张一毛钱的破石头？来，敢用它炸我这桌八张大阵吗？”',
-      winLine: '“卧槽！！刚才卡面上闪过去的是什么金影？！这绝对不是 N 卡！！”',
-      tip: '先去【书包卡册】给「路边野石」亲手擦漆觉醒，再带进这局体验一拍神明显威 + 满屏肉鸽连锁！',
+      id: 'l5', name: '伪标炸场', place: '篮球场 · 傍晚擂台', kid: '夏燃', avatarIdx: 2, rewardMao: 15,
+      intro: '夏燃：「带那张一毛破石头来？擦完漆敢不敢炸我八张阵！」',
+      winLine: '刚才从破卡里一闪而过的金影，让全场小孩彻底静了下来。',
       defaultStyle: 'cup',
-      puddles: [
-        { x: -46, y: 44, rx: 64, ry: 48, rot: -0.25 }
-      ],
+      puddles: [{ x: -46, y: 44, rx: 64, ry: 48, rot: -0.25 }],
       cards: [
-        { cardId: 'n_wind',  x: -88, y: -64, angle: -0.2, curls: [2, 18, 4, 2], hp: 45 },
-        { cardId: 'nr_fire', x: 0,   y: -76, angle: 0.08, curls: [4, 4, 18, 4], hp: 56 },
-        { cardId: 'sr_fan',  x: 86,  y: -58, angle: 0.25, curls: [3, 2, 4, 18], hp: 62 },
-        { cardId: 'n_bear',  x: -14, y: -4,  angle: -0.1, stackZ: 0, curls: [2, 2, 2, 2], hp: 98 },
-        { cardId: 'sr_bull', x: 4,   y: 6,   angle: 0.22, stackZ: 1, curls: [4, 12, 4, 4], hp: 112 },
-        { cardId: 'nr_rain', x: -64, y: 48,  angle: 0.14, curls: [2, 2, 2, 2], wet: true, hp: 60 },
-        { cardId: 'r_thunder', x: -24, y: 78, angle: -0.15, curls: [14, 2, 2, 2], wet: true, hp: 52 },
-        { cardId: 'ur_axe',  x: 78,  y: 52,  angle: -0.28, curls: [16, 4, 4, 2], hp: 138 }
+        { cardId: 'n_wind',    x: -88, y: -64, angle: -0.2,  curls: [2, 18, 4, 2], hp: 45 },
+        { cardId: 'nr_fire',   x: 0,   y: -76, angle: 0.08,  curls: [4, 4, 18, 4], hp: 56 },
+        { cardId: 'sr_fan',    x: 86,  y: -58, angle: 0.25,  curls: [3, 2, 4, 18], hp: 62 },
+        { cardId: 'n_bear',    x: -14, y: -4,  angle: -0.1,  stackZ: 0, curls: [2, 2, 2, 2], hp: 98 },
+        { cardId: 'sr_bull',   x: 4,   y: 6,   angle: 0.22,  stackZ: 1, curls: [4, 12, 4, 4], hp: 112 },
+        { cardId: 'nr_rain',   x: -64, y: 48,  angle: 0.14,  curls: [2, 2, 2, 2], wet: true, hp: 60 },
+        { cardId: 'r_thunder', x: -24, y: 78,  angle: -0.15, curls: [14, 2, 2, 2], wet: true, hp: 52 },
+        { cardId: 'ur_axe',    x: 78,  y: 52,  angle: -0.28, curls: [16, 4, 4, 2], hp: 138 }
       ]
     }
   ];
 
-  // 应用状态（零花钱以“毛”为单位，35 = 3元5毛）
   const state = {
-    tab: 'table',
+    view: 'battle',
     moneyMao: 35,
     levelIdx: 0,
     style: 'cup',
     activeSlot: 0,
     shotsUsed: 0,
     wonCurrent: false,
-    // 玩家书包收藏：{ cardId, peelStage }
+    packIdx: 0,
+    lastFoundFakeId: null,
     collection: [
-      { cardId: 'r_horse', peelStage: 0 },
+      { cardId: 'fake_wukong', peelStage: 0 },
       { cardId: 'r_thunder', peelStage: 0 },
       { cardId: 'nr_fire', peelStage: 0 },
-      { cardId: 'nr_axe', peelStage: 0 },
-      { cardId: 'fake_wukong', peelStage: 0 } // 开局自带一张刚从1毛筐捡到的 N? 路边野石，方便直接体验！
+      { cardId: 'r_horse', peelStage: 0 },
+      { cardId: 'nr_axe', peelStage: 0 }
     ],
-    // 当前带去井盖的三张出战手牌（指向 collection 索引）
     handIds: ['fake_wukong', 'r_thunder', 'nr_fire'],
-    // 散卡筐状态
     binCards: [],
-    binSelectedIdx: -1,
-    // 当前拆包刚翻出的伪标卡
-    lastFoundFakeId: null,
-    // 当前正在揭漆的卡
-    peelTargetId: null
+    binSelected: -1
   };
 
-  let sim = null;
-  let packExp = null;
-  let peelRitual = null;
-  let toastTimer = null;
-  let dragAim = null;
+  let sim = null, packExp = null, peelRitual = null, dragAim = null, toastTimer = null;
 
   function formatMoney(mao) {
-    const yuan = Math.floor(mao / 10);
-    const rem = mao % 10;
-    if (yuan && rem) return `${yuan}元${rem}毛`;
-    if (yuan) return `${yuan}元`;
-    return `${rem}毛`;
+    const y = Math.floor(mao / 10), m = mao % 10;
+    return y && m ? `${y}元${m}毛` : y ? `${y}元` : `${m}毛`;
   }
 
-  function toast(msg, ms = 2200) {
+  function toast(msg, ms = 2100) {
     clearTimeout(toastTimer);
     const el = $('toast');
     el.textContent = msg;
@@ -159,91 +112,94 @@
     toastTimer = setTimeout(() => el.classList.remove('show'), ms);
   }
 
-  function getEntry(cardId) {
-    return state.collection.find((e) => e.cardId === cardId);
+  function resizeStage() {
+    const safe = $('safe');
+    const w = safe.clientWidth || 390, h = safe.clientHeight || 844;
+    const scale = Math.min(w / 390, h / 660);
+    const H = Math.min(920, h / scale);
+    const cy = Math.round(H * 0.435 + 12);
+    window.V4Size = { scale, H, cy };
+    const st = $('stage');
+    st.style.setProperty('--unit', scale);
+    st.style.setProperty('--H', H + 'px');
+    st.style.setProperty('--cy', cy + 'px');
+    if (sim) sim.resize();
+    if (packExp) packExp.resize();
   }
 
-  function addOrUpgradeCard(cardId, peelStage = 0) {
-    const exist = getEntry(cardId);
-    if (!exist) {
-      state.collection.push({ cardId, peelStage });
-      return true;
-    }
+  const getEntry = (id) => state.collection.find((e) => e.cardId === id);
+  function addCard(cardId) {
+    if (!getEntry(cardId)) { state.collection.push({ cardId, peelStage: 0 }); return true; }
     return false;
   }
-
   function getActiveStriker() {
     const id = state.handIds[state.activeSlot] || state.handIds[0];
     const entry = getEntry(id) || state.collection[0];
-    return {
-      cardId: entry.cardId,
-      def: Cards.CARD_MAP[entry.cardId],
-      peelStage: entry.peelStage
-    };
+    return { cardId: entry.cardId, def: Cards.CARD_MAP[entry.cardId], peelStage: entry.peelStage };
   }
 
-  function updateWalletUI() {
-    $('walletPill').textContent = `🪙 零花钱 ${formatMoney(state.moneyMao)}`;
-    const unpeeledCount = state.collection.filter((e) => Cards.CARD_MAP[e.cardId]?.isFake && e.peelStage < 3).length;
-    const dot = $('fakeBadge');
-    dot.textContent = String(unpeeledCount);
-    dot.classList.toggle('hidden', unpeeledCount === 0);
+  function syncCounters() {
+    const moneyStr = formatMoney(state.moneyMao);
+    $('walletNum').textContent = moneyStr;
+    const canBuy = Math.floor(state.moneyMao / 5);
+    $('walletBadge').textContent = canBuy > 0 ? String(canBuy) : '0';
+    $('walletBadge').classList.toggle('hidden', canBuy === 0);
+    $('shopWallet').textContent = moneyStr;
+    const unpeeled = state.collection.filter((e) => Cards.CARD_MAP[e.cardId]?.isFake && e.peelStage < 3).length;
+    $('fakeDot').textContent = String(unpeeled);
+    $('fakeDot').classList.toggle('hidden', unpeeled === 0);
+    $('ownedNum').textContent = String(state.collection.length);
   }
 
-  function switchTab(tab) {
-    state.tab = tab;
-    document.querySelectorAll('.mode-tab').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.tab === tab);
-    });
-    document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
-    $('view-' + tab).classList.add('active');
-    if (tab === 'table') {
+  function switchView(v) {
+    state.view = v;
+    document.querySelectorAll('.view').forEach((el) => el.classList.remove('active'));
+    $('view-' + v).classList.add('active');
+    $('edge').style.backgroundImage = v === 'shop' ? 'var(--kiosk)' : 'var(--board)';
+    if (v === 'battle') {
       requestAnimationFrame(() => sim && sim.resize());
       renderHand();
-    } else if (tab === 'bag') {
-      renderBag();
+    } else if (v === 'shop') {
+      renderShopShelf();
+      requestAnimationFrame(() => {
+        packExp.resize();
+        packExp.showShelfPreview(Packs.PACK_TYPES[state.packIdx]);
+      });
+    } else if (v === 'album') {
+      renderAlbum();
     }
   }
 
   /* ==================== 井盖拍卡台 ==================== */
-  function renderLevelStrip() {
-    const wrap = $('levelStrip');
-    wrap.innerHTML = LEVELS.map((lv, idx) =>
-      `<button type="button" class="lvl-chip ${idx === state.levelIdx ? 'active' : ''}" data-lvl="${idx}">${lv.chip}</button>`
-    ).join('');
-    wrap.querySelectorAll('.lvl-chip').forEach((btn) => {
-      btn.addEventListener('click', () => loadLevel(Number(btn.dataset.lvl)));
-    });
-  }
-
-  function renderStyleRow() {
-    const wrap = $('styleRow');
+  function renderStyleTabs() {
     const order = ['cup', 'slice', 'knuckle', 'throw'];
-    wrap.innerHTML = order.map((k) => {
+    $('styleTabs').innerHTML = order.map((k) => {
       const s = Phys.STYLES[k];
-      return `<button type="button" class="style-btn ${state.style === k ? 'active' : ''}" data-style="${k}" style="--st-color:${s.color}">
-        <strong>${s.name}</strong><small>${s.short}</small>
+      return `<button type="button" class="tab ${state.style === k ? 'active' : ''}" data-style="${k}">
+        <i class="gesture g-${k}"></i><b>${s.name}</b><small>${s.short}</small>
       </button>`;
     }).join('');
-    wrap.querySelectorAll('.style-btn').forEach((btn) => {
+    $('styleTabs').querySelectorAll('.tab').forEach((btn) => {
       btn.addEventListener('click', () => {
         state.style = btn.dataset.style;
         SFX.clack(false, 0.35);
-        renderStyleRow();
-        $('aimBanner').textContent = Phys.STYLES[state.style].tip;
+        renderStyleTabs();
+        $('hintSpan').textContent = Phys.STYLES[state.style].tip;
       });
     });
   }
 
   function renderHand() {
-    const wrap = $('handCards');
+    const wrap = $('hand');
     wrap.innerHTML = '';
     state.handIds.forEach((id, idx) => {
       const entry = getEntry(id) || state.collection[0];
       const def = Cards.CARD_MAP[entry.cardId];
+      const sch = Cards.SCHOOLS[def.school];
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'hand-slot' + (idx === state.activeSlot ? ' active' : '');
+      btn.className = 'hand-card' + (idx === state.activeSlot ? ' chosen' : '');
+      btn.style.setProperty('--tone', sch.color);
       const cv = document.createElement('canvas');
       Cards.paintPreview(cv, def, { peelStage: entry.peelStage });
       btn.appendChild(cv);
@@ -254,22 +210,31 @@
       });
       wrap.appendChild(btn);
     });
+
     const st = getActiveStriker();
     const info = Cards.displayInfo(st.def, st.peelStage);
-    const mat = Cards.MATERIALS[st.def.mat];
     const sch = Cards.SCHOOLS[st.def.school];
-    $('handPerk').innerHTML = `<b>${info.title}</b>（${info.grade} · ${mat.name} · ${sch.name}流）<br>${
-      st.def.isFake ? st.def.stages[st.peelStage].desc : st.def.perk
-    }`;
+    $('activeSchool').textContent = sch.key;
+    $('activeSchool').style.setProperty('--tone', sch.color);
+    $('activeName').textContent = info.title;
+    $('activePerk').textContent = st.def.isFake ? st.def.stages[st.peelStage].desc : st.def.perk;
+
+    const peelBtn = $('quickPeelBtn');
+    if (st.def.isFake && st.peelStage < 3) {
+      peelBtn.classList.add('ready');
+      $('boostText').textContent = '擦漆';
+      $('boostSub').textContent = `破壳 ${st.peelStage}/3`;
+    } else {
+      peelBtn.classList.remove('ready');
+      $('boostText').textContent = '拆包';
+      $('boostSub').textContent = '去小卖部';
+    }
   }
 
-  function setKidSpeech(text) {
-    $('kidBubble').textContent = text;
-  }
-
-  function updateStageCounter() {
+  function updateStageHUD() {
     const left = sim.cards.filter((c) => !c.flipped && !c.removed && !c.isPlayerRelay).length;
-    $('stageGoal').textContent = left > 0 ? `剩 ${left} 张 · 第 ${state.shotsUsed + 1} 拍` : '全盘翻完！';
+    $('remainNum').textContent = String(left);
+    $('shotNum').textContent = String(state.shotsUsed + 1);
   }
 
   function loadLevel(idx) {
@@ -279,21 +244,23 @@
     const lv = LEVELS[idx];
     state.style = lv.defaultStyle || 'cup';
     sim.loadLevel(lv);
-    $('winBanner').classList.add('hidden');
     $('kidName').textContent = lv.kid;
-    const av = $('kidAvatar');
-    const col = lv.avatarIdx % 3;
-    const row = Math.floor(lv.avatarIdx / 3);
-    av.style.backgroundPosition = `${col * 50}% ${row * 50}%`;
-    setKidSpeech(lv.intro);
-    $('aimBanner').textContent = lv.tip;
-    renderLevelStrip();
-    renderStyleRow();
-    updateStageCounter();
+    $('stageBadge').textContent = `${lv.name} ▾`;
+    $('stagePlace').textContent = lv.place;
+    $('kidAvatar').style.backgroundPosition = `${(lv.avatarIdx % 3) * 50}% ${Math.floor(lv.avatarIdx / 3) * 50}%`;
+    $('kidBubble').textContent = lv.intro;
+    $('hintSpan').textContent = Phys.STYLES[state.style].tip;
+    renderStyleTabs();
+    updateStageHUD();
+  }
+
+  function setGaugeVisible(on) {
+    $('hintSpan').classList.toggle('hidden', on);
+    $('aimGauge').classList.toggle('hidden', !on);
   }
 
   function bindTableInput() {
-    const cv = $('tableCanvas');
+    const cv = $('field');
     cv.addEventListener('pointerdown', (e) => {
       if (sim.simulating || state.wonCurrent) return;
       cv.setPointerCapture(e.pointerId);
@@ -308,21 +275,30 @@
       const pv = Phys.evaluateShot(sim, { ...dragAim, style: state.style }, getActiveStriker());
       sim.preview = pv;
       if (!pv.valid) {
-        $('aimBanner').textContent = '继续往后拉调整方向与力道，拖回原点松手可取消';
-      } else if (pv.impacts.length === 0 && pv.relayHits.length === 0) {
-        $('aimBanner').textContent = '这一拍没打到卡，把准星移到卡边再拉！';
+        setGaugeVisible(false);
+        $('hintSpan').textContent = '往后拉蓄力 · 拖回起点可取消';
+        return;
+      }
+      setGaugeVisible(true);
+      const pct = Math.round(pv.power * 100);
+      $('gaugeFill').style.width = pct + '%';
+      $('gaugePin').style.left = `calc(${pct}% - 2px)`;
+      $('gaugeLeft').textContent = `${Phys.STYLES[state.style].name} ${pct}%`;
+
+      const flips = pv.impacts.filter((x) => x.willFlip);
+      const totalDmg = pv.impacts.reduce((s, x) => s + x.damage, 0);
+      if (flips.length > 0) {
+        $('gaugeMid').textContent = flips[0].critTag || flips[0].reason;
+        $('gaugeRight').textContent = `斩翻 ${flips.length} 张 (-${totalDmg})`;
+      } else if (pv.relayHits.length > 0) {
+        $('gaugeMid').textContent = '借力弹射';
+        $('gaugeRight').textContent = `二段伤害 -${pv.relayHits[0].dmg}`;
+      } else if (pv.impacts.length > 0) {
+        $('gaugeMid').textContent = pv.impacts[0].reason;
+        $('gaugeRight').textContent = `预计 -${totalDmg}`;
       } else {
-        const flips = pv.impacts.filter((x) => x.willFlip);
-        const totalDmg = pv.impacts.reduce((s, x) => s + x.damage, 0);
-        if (flips.length > 0) {
-          const top = flips[0];
-          $('aimBanner').textContent = `🎯 预计斩翻 ${flips.length} 张（总伤 ${totalDmg}）· ${top.reason}`;
-        } else if (pv.relayHits.length > 0) {
-          $('aimBanner').textContent = `⚡ 扫过留场垫脚卡！触发二段借力弹射 -${pv.relayHits[0].dmg}`;
-        } else {
-          const top = pv.impacts[0];
-          $('aimBanner').textContent = `总伤 ${totalDmg} · ${top.reason}`;
-        }
+        $('gaugeMid').textContent = '移至卡边';
+        $('gaugeRight').textContent = '未命中';
       }
     });
 
@@ -330,13 +306,10 @@
       if (!dragAim) return;
       const aim = { ...dragAim, style: state.style };
       dragAim = null;
+      setGaugeVisible(false);
       const ev = sim.executeShot(aim, getActiveStriker());
-      if (ev) {
-        state.shotsUsed++;
-        updateStageCounter();
-      } else {
-        sim.preview = null;
-      }
+      if (ev) { state.shotsUsed++; updateStageHUD(); }
+      else sim.preview = null;
     };
     cv.addEventListener('pointerup', release);
     cv.addEventListener('pointercancel', release);
@@ -344,442 +317,423 @@
 
   function handleShotSettled(stats) {
     const lv = LEVELS[state.levelIdx];
-    const left = sim.cards.filter((c) => !c.removed && !c.isPlayerRelay).length;
-    updateStageCounter();
+    const left = sim.cards.filter((c) => !c.flipped && !c.removed && !c.isPlayerRelay).length;
+    updateStageHUD();
 
     if (left === 0) {
       state.wonCurrent = true;
       state.moneyMao += lv.rewardMao;
-      updateWalletUI();
+      syncCounters();
       SFX.awaken();
-      setKidSpeech(lv.winLine);
-      $('winTitle').textContent = `炸穿了！（共 ${state.shotsUsed} 拍）`;
-      $('winSub').textContent = `${lv.kid}服气了，赢到 ${formatMoney(lv.rewardMao)} 零花钱，快去沈婆婆小卖部拆包！`;
-      $('winBanner').classList.remove('hidden');
+      openWinOverlay(lv);
       return;
     }
 
-    // 发小实时鲜活反应嘴炮！
-    if (stats.triggeredMyth) {
-      setKidSpeech('“等等！！你那张破卡刚才闪出金光了？！这绝对不是普通卡吧！！”');
-    } else if (stats.flippedCount >= 2) {
-      setKidSpeech(`“卧槽！一拍连翻 ${stats.flippedCount} 张，打了 ${stats.totalDamage} 点伤害，你手劲太邪门了！”`);
-    } else if (stats.relayTriggered) {
-      setKidSpeech('“还能借自己留在地上的卡二段弹射？！太赖皮了！”');
-    } else if (stats.collisions >= 2) {
-      setKidSpeech('“哐当哐当打台球呢这是！撞飞一片！”');
-    } else if (stats.priedCount > 0) {
-      setKidSpeech('“切，没翻过来嘛……咦，我这张卡边怎么被你震翘这么高？！”');
-    } else if (stats.flippedCount === 0) {
-      setKidSpeech('“哈哈没翻！看看亮箭头的翘起边，或者先敲撬边再灌风！”');
-    } else {
-      setKidSpeech(`“翻了一张！还剩 ${left} 张，看你下一拍怎么打！”`);
-    }
+    if (stats.triggeredMyth) $('kidBubble').textContent = `${lv.kid}：「刚才那道金影是什么？！这绝不是普通 N 卡！」`;
+    else if (stats.flippedCount >= 2) $('kidBubble').textContent = `${lv.kid}：「一拍连翻 ${stats.flippedCount} 张，你手劲太邪门了！」`;
+    else if (stats.relayTriggered) $('kidBubble').textContent = `${lv.kid}：「还能借自己垫在地上的卡二段弹射？！」`;
+    else if (stats.priedCount > 0) $('kidBubble').textContent = `${lv.kid}：「咦，我的厚卡怎么被你震翘这么高？」`;
+    else if (stats.flippedCount === 0) $('kidBubble').textContent = `${lv.kid}：「没翻！瞄准翘起边外侧，或者先扣角撬边！」`;
+    else $('kidBubble').textContent = `${lv.kid}：「翻了一张，还剩 ${left} 张！」`;
   }
 
   /* ==================== 沈婆婆小卖部 ==================== */
-  function renderShop() {
-    const shelf = $('packShelf');
-    shelf.innerHTML = Packs.PACK_TYPES.map((p) => `
-      <article class="pack-item">
-        <div class="pack-thumb" style="background-image:url('../web/assets/${p.art}.webp')"></div>
-        <div class="pack-info">
-          <h3>${p.name} <span class="pack-tag">${p.tag}</span></h3>
-          <p>${p.desc}</p>
-          <button type="button" class="primary-btn buy-pack-btn" data-pack="${p.id}">花 ${p.priceText} ${p.id === 'bin1' ? '翻散卡筐' : '买一包拆'}</button>
-        </div>
-      </article>
-    `).join('');
-
-    shelf.querySelectorAll('.buy-pack-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const pk = Packs.PACK_TYPES.find((x) => x.id === btn.dataset.pack);
-        if (pk.id === 'bin1') {
-          openScatterBin();
-          return;
-        }
-        if (state.moneyMao < pk.price) {
-          toast('零花钱不够啦！回井盖赢一把或点右上角补试玩币');
-          return;
-        }
-        state.moneyMao -= pk.price;
-        updateWalletUI();
-        openPackModal(pk);
-      });
-    });
-
-    // 10 级金字塔色卡
-    $('gradePills').innerHTML = Cards.GRADES.map((g) =>
-      `<span class="g-pill" style="background:${g.bg};color:${g.text};border-color:${g.rim}">${g.label} ${g.title}</span>`
-    ).join('');
+  function renderShopShelf() {
+    const pk = Packs.PACK_TYPES[state.packIdx];
+    $('packSeriesSub').textContent = pk.sub;
+    $('packTitleH1').textContent = pk.name;
+    $('packEventText').textContent = pk.note;
+    $('packActionBtn').textContent = `花 ${pk.priceText} 拆一包`;
+    $('packActionBtn').classList.remove('hidden');
+    $('packPeelShortcut').classList.add('hidden');
+    $('fakePulseTag').classList.add('hidden');
   }
 
-  function openPackModal(packType) {
+  function buyAndTearCurrentPack() {
+    const pk = Packs.PACK_TYPES[state.packIdx];
+    if (state.moneyMao < pk.price) {
+      toast('零花钱不够，点上方补试玩币或回井盖赢一把');
+      return;
+    }
+    state.moneyMao -= pk.price;
+    syncCounters();
     state.lastFoundFakeId = null;
-    $('packModal').classList.remove('hidden');
-    $('fakeAlertBanner').classList.add('hidden');
-    $('packPeelNowBtn').classList.add('hidden');
-    $('packModalTitle').textContent = packType.name;
-    requestAnimationFrame(() => {
-      packExp.resize();
-      packExp.startPack(packType);
-    });
+    packExp.startPack(pk);
   }
 
-  function updatePackModalUI(snap) {
-    if (snap.phase === 'tear') {
-      $('packModalSub').textContent = '按住虚线向右撕开铝箔封口';
-      $('packCardDesc').textContent = '左右搓撕听清脆铝箔声，也可以点下方一键撕开';
-      $('packQuickBtn').textContent = '一键撕开';
-      $('packQuickBtn').classList.remove('hidden');
-      $('fakeAlertBanner').classList.add('hidden');
+  function onPackStateChange(snap) {
+    if (snap.phase === 'preview') {
+      renderShopShelf();
+    } else if (snap.phase === 'tear') {
+      $('packEventText').textContent = '沿锯齿虚线向右撕开封口';
+      $('packActionBtn').textContent = '直接撕开';
+      $('packPeelShortcut').classList.add('hidden');
+      $('fakePulseTag').classList.add('hidden');
     } else if (snap.phase === 'rub') {
       const cur = snap.current;
-      $('packModalSub').textContent = `第 ${snap.cardIdx + 1} / ${snap.total} 张 · ${snap.revealed ? '已揭晓' : '按住卡面往右下慢搓偷瞄角标！'}`;
-      if (snap.pulsedFake && !snap.revealed) {
-        $('fakeAlertBanner').classList.remove('hidden');
-      }
+      if (snap.pulsedFake && !snap.revealed) $('fakePulseTag').classList.remove('hidden');
       if (!snap.revealed) {
-        $('packCardDesc').textContent = '像拆真盲盒一样慢慢搓开左上角，先看等级色与反光工艺！';
-        $('packQuickBtn').textContent = '直接翻开这张';
-        $('packPeelNowBtn').classList.add('hidden');
+        $('packEventText').textContent = `第 ${snap.cardIdx + 1} / ${snap.total} 张 · 按住卡面向右下慢搓角标`;
+        $('packActionBtn').textContent = '直接揭晓';
+        $('packPeelShortcut').classList.add('hidden');
       } else {
         const def = cur.card;
         const info = Cards.displayInfo(def, cur.peelStage);
         if (def.isFake) {
           state.lastFoundFakeId = def.id;
-          $('fakeAlertBanner').classList.remove('hidden');
-          $('packCardDesc').innerHTML = `<strong style="color:#ffd86b">【伪标异常！】</strong>${def.fakeHint}`;
-          $('packPeelNowBtn').classList.remove('hidden');
+          $('fakePulseTag').classList.remove('hidden');
+          $('packEventText').textContent = `异样残卡「${def.fakeName}」· ${def.fakeHint}`;
+          $('packPeelShortcut').classList.remove('hidden');
         } else {
-          $('fakeAlertBanner').classList.add('hidden');
-          $('packPeelNowBtn').classList.add('hidden');
-          $('packCardDesc').textContent = `【${info.grade} · ${info.title}】${def.flavor}`;
+          $('fakePulseTag').classList.add('hidden');
+          $('packPeelShortcut').classList.add('hidden');
+          $('packEventText').textContent = `${info.grade} · ${info.title} · ${def.flavor}`;
         }
-        $('packQuickBtn').textContent = snap.cardIdx + 1 < snap.total ? '搓下一张 »' : '全部收入书包';
+        $('packActionBtn').textContent = snap.cardIdx + 1 < snap.total ? '下一张' : '全部收进书包';
       }
-    } else if (snap.phase === 'done') {
-      $('packModal').classList.add('hidden');
-      toast('新卡全部装进书包啦！可在卡册装配上井盖');
     }
   }
 
-  /* ==================== 一毛散卡筐淘货 ==================== */
-  function generateBin() {
-    const fakes = Cards.CARDS.filter((c) => c.isFake);
-    const commons = Cards.CARDS.filter((c) => !c.isFake && ['N', 'R'].includes(c.grade));
-    const hiddenFake = fakes[Math.floor(Math.random() * fakes.length)];
-    const list = [];
-    for (let i = 0; i < 7; i++) {
-      const c = commons[i % commons.length];
-      list.push({
-        card: c,
-        weight: (2.8 + Math.random() * 0.9).toFixed(1),
-        x: 16 + (i % 4) * 74 + (Math.random() * 18 - 9),
-        y: 22 + Math.floor(i / 4) * 124 + (Math.random() * 24 - 12),
-        rot: Math.random() * 34 - 17,
-        bought: false
-      });
-    }
-    // 把伪标残卡混进纸箱中间某处
-    const insertAt = Math.floor(Math.random() * 8);
-    list.splice(insertAt, 0, {
-      card: hiddenFake,
-      weight: (11.4 + Math.random() * 2.2).toFixed(1),
-      x: 56 + Math.random() * 170,
-      y: 54 + Math.random() * 115,
-      rot: Math.random() * 36 - 18,
-      bought: false
-    });
-    state.binCards = list;
-    state.binSelectedIdx = -1;
-    renderBin();
-  }
-
-  function openScatterBin() {
-    $('binModal').classList.remove('hidden');
-    generateBin();
-  }
-
-  function renderBin() {
-    const box = $('binBox');
-    box.innerHTML = '';
-    state.binCards.forEach((item, idx) => {
-      if (item.bought) return;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'bin-card' +
-        (idx === state.binSelectedIdx ? ' selected' : '') +
-        (item.card.isFake ? ' is-fake-glow' : '');
-      btn.style.left = `${item.x}px`;
-      btn.style.top = `${item.y}px`;
-      btn.style.zIndex = String(idx + 1);
-      btn.style.transform = `rotate(${item.rot}deg)${idx === state.binSelectedIdx ? ' scale(1.12)' : ''}`;
-      const cv = document.createElement('canvas');
-      Cards.paintPreview(cv, item.card, { peelStage: 0, showAnomaly: true });
-      btn.appendChild(cv);
-      btn.addEventListener('click', () => {
-        state.binSelectedIdx = idx;
-        if (item.card.isFake) {
-          SFX.pulseFake();
-          SFX.vibrate([20, 50, 30]);
-        } else {
-          SFX.clack(false, 0.35);
-        }
-        renderBin();
-      });
-      box.appendChild(btn);
-    });
-
-    const sel = state.binCards[state.binSelectedIdx];
-    const buyBtn = $('buyBinCardBtn');
-    if (!sel || sel.bought) {
-      $('inspectTitle').textContent = '点筐里的旧卡掂一下';
-      $('inspectDesc').textContent = '普通纸卡轻飘飘大约 3 克；伪标神卡被误印成 N 废卡，却会重得反常、边缘透出暗金裂纹！';
-      buyBtn.disabled = true;
-      buyBtn.textContent = '花 1 毛淘走';
-    } else if (sel.card.isFake) {
-      $('inspectTitle').innerHTML = `💓 ${sel.card.fakeName}（${sel.weight}g · 异常沉重微烫！）`;
-      $('inspectDesc').textContent = `主角直觉：${sel.card.fakeHint}`;
-      buyBtn.disabled = false;
-      buyBtn.textContent = '捡漏！花 1 毛淘走';
-    } else {
-      $('inspectTitle').textContent = `${sel.card.name}（${sel.weight}g · 普通纸片）`;
-      $('inspectDesc').textContent = `平平无奇的 ${sel.card.grade} 级旧卡，手感轻飘飘，没什么异样。`;
-      buyBtn.disabled = false;
-      buyBtn.textContent = '花 1 毛买下';
-    }
-  }
-
-  /* ==================== 书包卡册 & 亲手搓拭揭漆 ==================== */
-  function renderBag() {
-    const grid = $('bagGrid');
-    $('bagCount').textContent = `已收 ${state.collection.length} 张 · 绿色边框为当前井盖出战手牌`;
+  /* ==================== 书包卡册 ==================== */
+  function renderAlbum() {
+    const grid = $('albumGrid');
     grid.innerHTML = '';
-
-    // 伪标卡排在最前面方便测试
     const sorted = state.collection.slice().sort((a, b) => {
-      const ca = Cards.CARD_MAP[a.cardId];
-      const cb = Cards.CARD_MAP[b.cardId];
+      const ca = Cards.CARD_MAP[a.cardId], cb = Cards.CARD_MAP[b.cardId];
       if (!!ca.isFake !== !!cb.isFake) return ca.isFake ? -1 : 1;
-      return Cards.GRADE_MAP[Cards.displayInfo(cb, b.peelStage).grade].idx -
-        Cards.GRADE_MAP[Cards.displayInfo(ca, a.peelStage).grade].idx;
+      return Cards.GRADE_MAP[Cards.displayInfo(cb, b.peelStage).grade].idx - Cards.GRADE_MAP[Cards.displayInfo(ca, a.peelStage).grade].idx;
     });
 
     sorted.forEach((entry) => {
       const def = Cards.CARD_MAP[entry.cardId];
       const equipped = state.handIds.includes(entry.cardId);
-      const wrap = document.createElement('div');
-      wrap.className = 'bag-card' + (equipped ? ' equipped' : '') + (def.isFake ? ' is-fake' : '');
-
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'album-card';
       const cv = document.createElement('canvas');
       Cards.paintPreview(cv, def, { peelStage: entry.peelStage, showAnomaly: true });
-      wrap.appendChild(cv);
-
-      const acts = document.createElement('div');
-      acts.className = 'bag-card-actions';
-
-      const eqBtn = document.createElement('button');
-      eqBtn.type = 'button';
-      eqBtn.className = 'btn-equip' + (equipped ? ' on' : '');
-      eqBtn.textContent = equipped ? '已上井盖 ✓' : '装进手牌';
-      eqBtn.addEventListener('click', () => {
-        if (!equipped) {
-          state.handIds[state.activeSlot] = entry.cardId;
-          SFX.clack(false, 0.45);
-          toast(`已把「${Cards.displayInfo(def, entry.peelStage).title}」装进井盖手牌！`);
-          renderBag();
-          renderHand();
-        } else {
-          switchTab('table');
-        }
-      });
-      acts.appendChild(eqBtn);
-
-      if (def.isFake) {
-        const pBtn = document.createElement('button');
-        pBtn.type = 'button';
-        pBtn.className = 'btn-peel';
-        pBtn.textContent = entry.peelStage < 3
-          ? `✨ 擦漆破壳 (${entry.peelStage}/3)`
-          : '🌟 SSR 真身(重温)';
-        pBtn.addEventListener('click', () => openPeelModal(entry.cardId));
-        acts.appendChild(pBtn);
+      btn.appendChild(cv);
+      if (def.isFake && entry.peelStage < 3) {
+        const tag = document.createElement('em');
+        tag.className = 'fake-tag';
+        tag.textContent = '异样';
+        btn.appendChild(tag);
+      } else if (equipped) {
+        const tag = document.createElement('em');
+        tag.textContent = '首发';
+        btn.appendChild(tag);
       }
+      btn.addEventListener('click', () => openCardDetail(entry.cardId));
+      grid.appendChild(btn);
+    });
 
-      wrap.appendChild(acts);
-      grid.appendChild(wrap);
+    const crew = $('tinyCrew');
+    crew.innerHTML = '';
+    state.handIds.forEach((id) => {
+      const entry = getEntry(id) || state.collection[0];
+      const cv = document.createElement('canvas');
+      Cards.paintPreview(cv, Cards.CARD_MAP[entry.cardId], { peelStage: entry.peelStage });
+      crew.appendChild(cv);
     });
   }
 
-  function openPeelModal(cardId) {
+  /* ==================== 原版风格弹层：切关 / 胜利 / 卡详 / 散卡筐 / 擦漆 ==================== */
+  function closeOverlay() {
+    $('overlay').innerHTML = '';
+    peelRitual = null;
+  }
+
+  function openStagePicker() {
+    const rows = LEVELS.map((lv, idx) => `
+      <button type="button" class="stage-row ${idx === state.levelIdx ? 'chosen' : ''}" data-pick="${idx}">
+        <i class="portrait" style="background-position:${(lv.avatarIdx % 3) * 50}% ${Math.floor(lv.avatarIdx / 3) * 50}%"></i>
+        <span><b>${idx + 1}. ${lv.kid} · ${lv.name}</b><small>${lv.place} · 赢局赏 ${formatMoney(lv.rewardMao)}</small></span>
+        <svg><use href="#next"></use></svg>
+      </button>
+    `).join('');
+    $('overlay').innerHTML = `<div class="layer"><section class="panel">
+      <h1>梧桐小区 · 切磋</h1>
+      <button type="button" class="dismiss" id="ovClose"><svg><use href="#close"></use></svg></button>
+      <div class="stage-list">${rows}</div>
+    </section></div>`;
+    $('ovClose').addEventListener('click', closeOverlay);
+    $('overlay').querySelectorAll('[data-pick]').forEach((b) => {
+      b.addEventListener('click', () => { closeOverlay(); loadLevel(Number(b.dataset.pick)); });
+    });
+  }
+
+  function openWinOverlay(lv) {
+    $('overlay').innerHTML = `<div class="layer"><section class="panel">
+      <h1>炸穿了！</h1>
+      <p class="card-desc">${lv.winLine}</p>
+      <div class="card-callout">共出 <b>${state.shotsUsed}</b> 拍 · 赢得 <b>${formatMoney(lv.rewardMao)}</b> 零花钱，可去沈婆婆小卖部撕包搓卡。</div>
+      <button type="button" class="simple-btn sun wide" id="winNext">迎战下一位发小</button>
+      <button type="button" class="simple-btn wide" id="winShop">去小卖部拆包</button>
+    </section></div>`;
+    $('winNext').addEventListener('click', () => { closeOverlay(); loadLevel((state.levelIdx + 1) % LEVELS.length); });
+    $('winShop').addEventListener('click', () => { closeOverlay(); switchView('shop'); });
+  }
+
+  function openCardDetail(cardId) {
     const entry = getEntry(cardId);
     if (!entry) return;
     const def = Cards.CARD_MAP[cardId];
-    state.peelTargetId = cardId;
+    const info = Cards.displayInfo(def, entry.peelStage);
+    const gr = info.gradeObj;
+    const sch = Cards.SCHOOLS[def.school];
+    const mat = Cards.MATERIALS[def.mat];
+    const equipped = state.handIds.includes(cardId);
+
+    $('overlay').innerHTML = `<div class="layer"><section class="panel">
+      <h1>${info.title}</h1>
+      <button type="button" class="dismiss" id="ovClose"><svg><use href="#close"></use></svg></button>
+      <div class="card-big"><canvas id="detailCanvas"></canvas></div>
+      <div class="card-meta-line">
+        <em class="badge" style="--g-col:${gr.glow};--g-ink:${gr.ink}">${info.grade}</em>
+        <strong class="faction" style="--tone:${sch.color}">${sch.key}</strong>
+        <span>${mat.name} · ${info.tag}</span>
+      </div>
+      <p class="card-desc">${def.isFake ? def.stages[entry.peelStage].desc : def.flavor}</p>
+      <div class="card-callout">${def.perk}</div>
+      ${def.isFake ? `<button type="button" class="simple-btn sun wide" id="detailPeel">${entry.peelStage < 3 ? `亲手搓拭揭漆（${entry.peelStage}/3）` : '重温 SSR 破壳觉醒'}</button>` : ''}
+      <button type="button" class="simple-btn ${def.isFake ? '' : 'sun'} wide" id="detailEquip">${equipped ? '已在井盖首发 · 去实拍' : '换入当前井盖手牌'}</button>
+    </section></div>`;
+
+    Cards.paintPreview($('detailCanvas'), def, { peelStage: entry.peelStage, showAnomaly: true });
+    $('ovClose').addEventListener('click', closeOverlay);
+    $('detailEquip').addEventListener('click', () => {
+      if (!equipped) {
+        state.handIds[state.activeSlot] = cardId;
+        SFX.clack(false, 0.45);
+        toast(`已换上「${info.title}」`);
+      }
+      closeOverlay();
+      switchView('battle');
+    });
+    if (def.isFake) {
+      $('detailPeel').addEventListener('click', () => openPeelShowcase(cardId));
+    }
+  }
+
+  function openScatterBin() {
+    const fakes = Cards.CARDS.filter((c) => c.isFake);
+    const commons = Cards.CARDS.filter((c) => !c.isFake && ['N', 'R'].includes(c.grade));
+    const hiddenFake = fakes[Math.floor(Math.random() * fakes.length)];
+    const list = [];
+    for (let i = 0; i < 7; i++) {
+      list.push({
+        card: commons[i % commons.length],
+        weight: (2.8 + Math.random() * 0.9).toFixed(1),
+        x: 12 + (i % 4) * 72 + (Math.random() * 14 - 7),
+        y: 16 + Math.floor(i / 4) * 122 + (Math.random() * 18 - 9),
+        rot: Math.random() * 30 - 15,
+        bought: false
+      });
+    }
+    list.splice(Math.floor(Math.random() * 8), 0, {
+      card: hiddenFake,
+      weight: (11.6 + Math.random() * 2.1).toFixed(1),
+      x: 54 + Math.random() * 155,
+      y: 44 + Math.random() * 108,
+      rot: Math.random() * 32 - 16,
+      bought: false
+    });
+    state.binCards = list;
+    state.binSelected = -1;
+    renderBinOverlay();
+  }
+
+  function renderBinOverlay() {
+    const sel = state.binCards[state.binSelected];
+    const title = !sel ? '点筐里的旧卡掂一掂'
+      : sel.card.isFake ? `${sel.card.fakeName} · ${sel.weight}g（沉得反常）`
+      : `${sel.card.name} · ${sel.weight}g（普通纸卡）`;
+    const desc = !sel ? '普通旧卡轻飘飘约 3 克；混进来的伪标残卡掂着发沉，边缝透出微弱暗金裂纹。'
+      : sel.card.isFake ? sel.card.fakeHint : `平平无奇的 ${sel.card.grade} 级旧卡，没有异样。`;
+
+    $('overlay').innerHTML = `<div class="layer"><section class="panel">
+      <h1>一毛散卡筐</h1>
+      <button type="button" class="dismiss" id="ovClose"><svg><use href="#close"></use></svg></button>
+      <div class="bin-tray" id="binTray"></div>
+      <div class="bin-note"><b>${title}</b><p>${desc}</p></div>
+      <div style="display:flex;gap:10px">
+        <button type="button" class="simple-btn sun" style="flex:1" id="binBuy" ${!sel ? 'disabled' : ''}>${sel?.card.isFake ? '1 毛捡漏淘走' : '花 1 毛买下'}</button>
+        <button type="button" class="simple-btn" id="binRefresh">换一筐</button>
+      </div>
+    </section></div>`;
+
+    const tray = $('binTray');
+    state.binCards.forEach((item, idx) => {
+      if (item.bought) return;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'bin-item' + (idx === state.binSelected ? ' selected' : '') + (item.card.isFake ? ' is-fake-item' : '');
+      b.style.left = item.x + 'px';
+      b.style.top = item.y + 'px';
+      b.style.zIndex = String(idx + 1);
+      b.style.transform = `rotate(${item.rot}deg)${idx === state.binSelected ? ' scale(1.12)' : ''}`;
+      const cv = document.createElement('canvas');
+      Cards.paintPreview(cv, item.card, { peelStage: 0, showAnomaly: true });
+      b.appendChild(cv);
+      b.addEventListener('click', () => {
+        state.binSelected = idx;
+        if (item.card.isFake) { SFX.pulseFake(); SFX.vibrate([20, 50, 30]); }
+        else SFX.clack(false, 0.35);
+        renderBinOverlay();
+      });
+      tray.appendChild(b);
+    });
+
+    $('ovClose').addEventListener('click', closeOverlay);
+    $('binRefresh').addEventListener('click', openScatterBin);
+    $('binBuy').addEventListener('click', () => {
+      if (!sel) return;
+      if (state.moneyMao < 1) { toast('零花钱不足 1 毛'); return; }
+      state.moneyMao -= 1;
+      sel.bought = true;
+      addCard(sel.card.id);
+      syncCounters();
+      if (sel.card.isFake) {
+        SFX.awaken();
+        openPeelShowcase(sel.card.id);
+      } else {
+        SFX.clack(false, 0.5);
+        state.binSelected = -1;
+        renderBinOverlay();
+      }
+    });
+  }
+
+  function openPeelShowcase(cardId) {
+    const entry = getEntry(cardId);
+    if (!entry) return;
+    const def = Cards.CARD_MAP[cardId];
     const fromSt = entry.peelStage >= 3 ? 0 : entry.peelStage;
     const toSt = Math.min(3, fromSt + 1);
 
-    $('peelModal').classList.remove('hidden');
-    $('peelTitle').textContent = `亲手搓拭揭漆 · ${def.stages[fromSt].tag} → ${def.stages[toSt].tag}`;
-    $('peelSub').textContent = '用手指在假漆表面来回搓擦，亲手抹掉伪装涂层！';
-    $('peelDesc').textContent = `即将揭露：${def.stages[toSt].grade} · ${def.stages[toSt].title}`;
-    $('peelBarFill').style.width = '0%';
-    $('peelAutoBtn').classList.remove('hidden');
-    $('peelNextStageBtn').classList.add('hidden');
-    $('peelUseBtn').classList.add('hidden');
+    $('overlay').innerHTML = `<div class="showcase">
+      <div class="radiant"></div>
+      <button type="button" class="dismiss" id="ovClose" style="top:16px;right:16px;z-index:5"><svg><use href="#close"></use></svg></button>
+      <div class="peel-top">
+        <small id="peelSub">${def.stages[fromSt].tag}  ·  用手指在卡面来回搓拭</small>
+        <h1 id="peelHead">抹去假漆涂层</h1>
+      </div>
+      <div class="peel-host"><canvas id="peelCanvas"></canvas></div>
+      <div class="peel-bar"><i id="peelFill"></i></div>
+      <p class="peel-msg" id="peelMsg">即将显现：${def.stages[toSt].grade} · ${def.stages[toSt].title}</p>
+      <div class="peel-actions">
+        <button type="button" class="simple-btn" id="peelQuick">快速擦净</button>
+        <button type="button" class="simple-btn sun hidden" id="peelNext">继续破壳</button>
+        <button type="button" class="simple-btn hidden" id="peelGoBattle">带上井盖</button>
+      </div>
+    </div>`;
 
-    requestAnimationFrame(() => {
-      peelRitual.open(def, fromSt, toSt);
+    peelRitual = new Packs.PeelRitual($('peelCanvas'), {
+      onProgress: (prog, finished) => {
+        const bar = $('peelFill');
+        if (bar) bar.style.width = Math.round(prog * 100) + '%';
+        if (finished) {
+          entry.peelStage = Math.max(entry.peelStage, toSt);
+          const st = def.stages[toSt];
+          $('peelHead').textContent = `${st.grade} · ${st.title}`;
+          $('peelSub').textContent = st.tag + '  ·  破壳显现';
+          $('peelMsg').textContent = st.desc;
+          $('peelQuick').classList.add('hidden');
+          $('peelGoBattle').classList.remove('hidden');
+          if (toSt < 3) {
+            const nxt = def.stages[toSt + 1];
+            $('peelNext').textContent = `再擦一阶 · ${nxt.grade}`;
+            $('peelNext').classList.remove('hidden');
+          }
+          syncCounters();
+          renderHand();
+          if (state.view === 'album') renderAlbum();
+        }
+      }
+    });
+
+    requestAnimationFrame(() => peelRitual && peelRitual.open(def, fromSt, toSt));
+    $('ovClose').addEventListener('click', closeOverlay);
+    $('peelQuick').addEventListener('click', () => peelRitual && peelRitual.instantComplete());
+    $('peelNext').addEventListener('click', () => openPeelShowcase(cardId));
+    $('peelGoBattle').addEventListener('click', () => {
+      if (!state.handIds.includes(cardId)) state.handIds[0] = cardId;
+      state.activeSlot = state.handIds.indexOf(cardId);
+      closeOverlay();
+      switchView('battle');
+      toast('破壳卡已装入首发，快往井盖上拍一掌试试！');
     });
   }
 
-  /* ==================== 主循环与初始化 ==================== */
+  /* ==================== 主循环与启动 ==================== */
   function startLoop() {
     let last = performance.now();
-    function frame(now) {
+    function tick(now) {
       const dt = (now - last) / 1000;
       last = now;
-      if (state.tab === 'table' && sim) {
-        sim.step(dt);
-        sim.draw(now);
-      }
-      if (!$('packModal').classList.contains('hidden') && packExp) {
-        packExp.step(dt);
-        packExp.draw(now);
-      }
-      if (!$('peelModal').classList.contains('hidden') && peelRitual) {
-        peelRitual.step(dt);
-        peelRitual.draw(now);
-      }
-      requestAnimationFrame(frame);
+      if (state.view === 'battle' && sim) { sim.step(dt); sim.draw(now); }
+      if (state.view === 'shop' && packExp) { packExp.step(dt); packExp.draw(now); }
+      if (peelRitual) { peelRitual.step(dt); peelRitual.draw(now); }
+      requestAnimationFrame(tick);
     }
-    requestAnimationFrame(frame);
+    requestAnimationFrame(tick);
   }
 
   async function boot() {
+    resizeStage();
     await Cards.loadImages('../web/assets/');
     SFX.load('../web/assets/');
 
-    sim = new Phys.TableSim($('tableCanvas'), { onShotSettled: handleShotSettled });
+    sim = new Phys.TableSim($('field'), { onShotSettled: handleShotSettled });
     packExp = new Packs.PackExperience($('packCanvas'), {
-      onStateChange: updatePackModalUI,
-      onCardRevealed: (item) => {
-        addOrUpgradeCard(item.card.id, item.peelStage);
-        updateWalletUI();
-      }
-    });
-    peelRitual = new Packs.PeelRitual($('peelCanvas'), {
-      onProgress: (prog, finished) => {
-        $('peelBarFill').style.width = `${Math.round(prog * 100)}%`;
-        if (finished && state.peelTargetId) {
-          const entry = getEntry(state.peelTargetId);
-          const def = Cards.CARD_MAP[state.peelTargetId];
-          entry.peelStage = Math.max(entry.peelStage, peelRitual.toStage);
-          const st = def.stages[peelRitual.toStage];
-          $('peelTitle').textContent = `✦ 破壳成功！${st.grade} · ${st.title} ✦`;
-          $('peelSub').textContent = peelRitual.toStage < 3
-            ? '假漆已剥落！可立刻带去井盖实拍，或继续体验下一阶擦漆觉醒'
-            : '传说级国运真身已彻底觉醒！快带上井盖一掌试威！';
-          $('peelDesc').textContent = st.desc;
-          $('peelAutoBtn').classList.add('hidden');
-          $('peelUseBtn').classList.remove('hidden');
-          if (peelRitual.toStage < 3) {
-            const nextSt = def.stages[peelRitual.toStage + 1];
-            $('peelNextStageBtn').textContent = `继续体验擦漆 → ${nextSt.grade} ${nextSt.tag}`;
-            $('peelNextStageBtn').classList.remove('hidden');
-          } else {
-            $('peelNextStageBtn').classList.add('hidden');
-          }
-          updateWalletUI();
-          renderHand();
-          renderBag();
-        }
-      }
+      onStateChange: onPackStateChange,
+      onRequestBuy: buyAndTearCurrentPack,
+      onCardRevealed: (item) => { addCard(item.card.id); syncCounters(); }
     });
 
-    // 绑定所有按钮事件
-    document.querySelectorAll('.mode-tab').forEach((btn) => {
-      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-    });
-    $('sfxBtn').addEventListener('click', () => {
-      SFX.setEnabled(!SFX.isEnabled());
-      $('sfxBtn').textContent = SFX.isEnabled() ? '🔊 有声' : '🔇 静音';
-    });
-    $('resetStageBtn').addEventListener('click', () => loadLevel(state.levelIdx));
-    $('goBagPickBtn').addEventListener('click', () => switchTab('bag'));
-    $('winNextBtn').addEventListener('click', () => loadLevel((state.levelIdx + 1) % LEVELS.length));
-    $('winShopBtn').addEventListener('click', () => switchTab('shop'));
-    $('refillCoinBtn').addEventListener('click', () => {
-      state.moneyMao += 20;
-      updateWalletUI();
-      SFX.reveal(3);
-      toast('补了 2 元试玩零花钱！尽情撕包吧');
+    $('rivalPickerBtn').addEventListener('click', openStagePicker);
+    $('openShopBtn').addEventListener('click', () => switchView('shop'));
+    $('openBagBtn').addEventListener('click', () => switchView('album'));
+    $('resetBtn').addEventListener('click', () => loadLevel(state.levelIdx));
+    $('swapBtn').addEventListener('click', () => switchView('album'));
+    $('activeCardInfo').addEventListener('click', () => openCardDetail(getActiveStriker().cardId));
+    $('quickPeelBtn').addEventListener('click', () => {
+      const st = getActiveStriker();
+      if (st.def.isFake && st.peelStage < 3) openPeelShowcase(st.cardId);
+      else switchView('shop');
     });
 
-    $('closePackBtn').addEventListener('click', () => $('packModal').classList.add('hidden'));
-    $('packQuickBtn').addEventListener('click', () => packExp.quickAction());
-    $('packPeelNowBtn').addEventListener('click', () => {
-      if (state.lastFoundFakeId) {
-        $('packModal').classList.add('hidden');
-        openPeelModal(state.lastFoundFakeId);
-      }
+    $('shopBackBtn').addEventListener('click', () => switchView('battle'));
+    $('openBinBtn').addEventListener('click', openScatterBin);
+    $('refillBtn').addEventListener('click', () => {
+      state.moneyMao += 20; syncCounters(); SFX.reveal(3); toast('补了 2 元试玩零花钱');
+    });
+    $('prevPackBtn').addEventListener('click', () => {
+      if (packExp.phase !== 'preview') return;
+      state.packIdx = (state.packIdx + Packs.PACK_TYPES.length - 1) % Packs.PACK_TYPES.length;
+      renderShopShelf(); packExp.showShelfPreview(Packs.PACK_TYPES[state.packIdx]);
+    });
+    $('nextPackBtn').addEventListener('click', () => {
+      if (packExp.phase !== 'preview') return;
+      state.packIdx = (state.packIdx + 1) % Packs.PACK_TYPES.length;
+      renderShopShelf(); packExp.showShelfPreview(Packs.PACK_TYPES[state.packIdx]);
+    });
+    $('packActionBtn').addEventListener('click', () => {
+      if (packExp.phase === 'preview') buyAndTearCurrentPack();
+      else packExp.quickAction();
+    });
+    $('packPeelShortcut').addEventListener('click', () => {
+      if (state.lastFoundFakeId) openPeelShowcase(state.lastFoundFakeId);
     });
 
-    $('closeBinBtn').addEventListener('click', () => $('binModal').classList.add('hidden'));
-    $('shuffleBinBtn').addEventListener('click', () => generateBin());
-    $('buyBinCardBtn').addEventListener('click', () => {
-      const sel = state.binCards[state.binSelectedIdx];
-      if (!sel || sel.bought) return;
-      if (state.moneyMao < 1) {
-        toast('零花钱连 1 毛都没了！先补点试玩币吧');
-        return;
-      }
-      state.moneyMao -= 1;
-      sel.bought = true;
-      addOrUpgradeCard(sel.card.id, 0);
-      updateWalletUI();
-      if (sel.card.isFake) {
-        SFX.awaken();
-        toast(`捡到大漏！「${sel.card.fakeName}」收入书包，快去亲手擦漆！`, 2800);
-        $('binModal').classList.add('hidden');
-        openPeelModal(sel.card.id);
-      } else {
-        SFX.clack(false, 0.5);
-        toast(`花 1 毛买下「${sel.card.name}」`);
-        state.binSelectedIdx = -1;
-        renderBin();
-      }
-    });
+    $('albumBackBtn').addEventListener('click', () => switchView('battle'));
+    $('albumGoBattleBtn').addEventListener('click', () => switchView('battle'));
+    $('albumShopBtn').addEventListener('click', () => switchView('shop'));
 
-    $('closePeelBtn').addEventListener('click', () => $('peelModal').classList.add('hidden'));
-    $('peelAutoBtn').addEventListener('click', () => peelRitual.instantComplete());
-    $('peelNextStageBtn').addEventListener('click', () => {
-      if (state.peelTargetId) openPeelModal(state.peelTargetId);
-    });
-    $('peelUseBtn').addEventListener('click', () => {
-      if (state.peelTargetId) {
-        if (!state.handIds.includes(state.peelTargetId)) {
-          state.handIds[0] = state.peelTargetId;
-        }
-        state.activeSlot = state.handIds.indexOf(state.peelTargetId);
-        $('peelModal').classList.add('hidden');
-        switchTab('table');
-        renderHand();
-        toast('已把破壳卡装进首发手牌！快往井盖上拍一掌试试！', 2500);
-      }
-    });
-
-    window.addEventListener('resize', () => {
-      if (sim) sim.resize();
-      if (packExp) packExp.resize();
-    });
-
+    window.addEventListener('resize', resizeStage);
     bindTableInput();
-    updateWalletUI();
-    renderShop();
+    syncCounters();
     renderHand();
-    renderBag();
     loadLevel(0);
     startLoop();
   }

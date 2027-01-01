@@ -48,7 +48,7 @@
     if (!c || buffers) return;
     try {
       const loadOne = async (name) => {
-        const res = await fetch(basePath + name);
+        const res = await fetch(typeof basePath === 'function' ? basePath(name) : basePath + name);
         if (!res.ok) throw new Error('fetch failed');
         const arr = await res.arrayBuffer();
         return c.decodeAudioData(arr);
@@ -355,7 +355,9 @@
   }
 
   function vibrate(ms) {
-    if (enabled && navigator.vibrate) {
+    if (enabled && host.GameDevice?.pulse) {
+      host.GameDevice.pulse(Math.min(60, Array.isArray(ms) ? ms[0] : ms));
+    } else if (enabled && navigator.vibrate) {
       try { navigator.vibrate(ms); } catch (_) {}
     }
   }

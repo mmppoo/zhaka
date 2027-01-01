@@ -12,7 +12,7 @@
     if(host.YardData)return host.YardData[file];
     return ['back.webp','hands.webp','cards.mp3','power.mp3'].includes(file)?'../web/assets/'+file:'yard/'+file;
   }
-  const names=['monday','tuesday','wednesday','thursday','friday','iron','legends1','legends2','legends3','wrap','town','back','hands'];
+  const names=['monday','tuesday','wednesday','thursday','friday','iron','legends1','legends2','legends3','legends4','wrap','town','back','hands','blue','sunset','stone'];
   function load(){
     return Promise.all(names.map(name=>new Promise((resolve,reject)=>{
       const img=new Image();
@@ -52,7 +52,8 @@
     box(g,4,4,192,272,6);stroke(g,metal,1.5);
     g.save();box(g,8,8,184,216,4);g.clip();
     const sheet=images[d.sheet],tw=sheet.width/3,th=sheet.height/3;
-    g.drawImage(sheet,(d.tile%3)*tw+4,Math.floor(d.tile/3)*th+4,tw-8,th-8,8,8,184,216);
+    const col=d.tile%3,cut=d.sheet==='legends4'?[0,360,754,sheet.width]:[0,tw,tw*2,sheet.width];
+    g.drawImage(sheet,cut[col]+4,Math.floor(d.tile/3)*th+4,cut[col+1]-cut[col]-8,th-8,8,8,184,216);
     if(sr||nr){
       const holo=g.createLinearGradient(0,0,200,126);
       holo.addColorStop(0,'#daeeff00');holo.addColorStop(.43,'#cafcff10');holo.addColorStop(.49,'#fffeff60');
@@ -152,7 +153,8 @@
   function drawCard(g,c,b,perf,clock){
     const air=!!c.theta||c.z>0,back=Math.cos(c.theta||0)<0;
     const gap=air?[0,0,0,0]:bends(c,b);
-    const z=(c.z||0)+c.level*4,sc=1+z*.0017;
+    const under=c.level?b.cards.filter(o=>o.level<c.level&&!o.won&&P.contact(c,o)).length:0;
+    const z=(c.z||0)+under*3,sc=1+z*.0017;
     const fade=c.won?clamp(1-(clock-c.landed-.19)*2.68,0,1):1;
     if(!fade)return;
     g.save();g.globalAlpha=fade;
@@ -212,8 +214,8 @@
     if(teach){
       const v=clamp((u-.1)*1.6,0,1);
       g.globalAlpha=1-clamp((u-.76)*5,0,1);
-      g.beginPath();g.setLineDash([2,5]);g.moveTo(31,0);g.lineTo(74,0);stroke(g,milk,1.9);g.setLineDash([]);
-      const x=73-45*v;
+      g.beginPath();g.setLineDash([2,5]);g.moveTo(-15,0);g.lineTo(30,0);stroke(g,milk,1.9);g.setLineDash([]);
+      const x=28-17*v;
       g.beginPath();g.arc(x,0,10,0,T);fill(g,'#fffbd8ae');stroke(g,milk,2);
       g.beginPath();g.arc(x,0,15+u*5,0,T);stroke(g,'#fffadc98',1.3);
     }

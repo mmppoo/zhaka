@@ -28,9 +28,12 @@
     if(!s.day){
       b.cards=[
         [paper('horse',1,-3,-7,-.19,2,30,0,79)],
-        [paper('hare',1,-56,0,-.31,3,22,0,68),paper('sand',2,56,-6,.29,1,24,0,68)],
+        [paper('hare',1,-50,0,-.31,3,29,0,68),paper('sand',2,50,-6,.29,1,29,0,68)],
         [paper('hound',1,-23,19,-.3,3,12,0,67),paper('pig',2,20,-23,.29,1,21,1,66)]
-      ][s.round];return b;
+      ][s.round];
+      // 两张常年夹在书里，中线低、两侧翘。从左右任一头飞卡都能贯穿。
+      if(s.round===1){b.cards[0].curls[1]=28;b.cards[1].curls[3]=28;}
+      return b;
     }
     const spread3=[
       [[-76,22],[2,-48],[78,25]],
@@ -114,8 +117,9 @@
   function gesture(board,a,p,style){
     const l=dist(a,p);
     if(l<8){
-      const c=board.cards.slice().sort((u,v)=>dist(a,u)-dist(a,v))[0],d=dist(a,c)||1;
-      return {x:a.x,y:a.y,dx:(c.x-a.x)/d,dy:(c.y-a.y)/d,power:.76,style};
+      const c=board.cards.slice().sort((u,v)=>dist(a,u)-dist(a,v))[0],d=dist(a,c);
+      const e=best(c,board);
+      return {x:a.x,y:a.y,dx:d>.5?(c.x-a.x)/d:-e.nx,dy:d>.5?(c.y-a.y)/d:-e.ny,power:.76,style};
     }
     return {x:a.x,y:a.y,dx:(p.x-a.x)/l,dy:(p.y-a.y)/l,power:clamp(.19+l/112,.2,1),style};
   }
@@ -264,6 +268,20 @@
     }
     if(touch.size){
       output.combo=striker.combo;
+      if(m.thread){
+        const source=b.cards.find(c=>touch.has(c.uid));
+        const second=b.cards.filter(c=>c!==source).sort((a,d)=>dist(source,a)-dist(source,d))[0];
+        if(second){
+          for(const c of [source,second]){
+            const e=best(c,b);curl(c,e.i,18);
+            launch(c,258*energy/Math.sqrt(mat(c).mass),-e.nx,-e.ny);
+          }
+          emit('spark',second.x,second.y,{fromX:source.x,fromY:source.y});output.links++;
+        }
+      }
+      if(m.backwind&&a.style==='cup'){
+        const x=a.x+98*a.dx,y=a.y+98*a.dy;wave(x,y,302,116,-1,'gust');
+      }
       if(m.quake||m.flare)wave(a.x,a.y,110*energy,116,-1,m.quake?'thump':'fire');
       if(m.quake)for(const c of b.cards)if(dist(c,a)<117)curl(c,best(c,b).i,m.quake);
       const source=b.cards.find(c=>touch.has(c.uid)&&(wet(c,b)||mat(c).id==='film'));

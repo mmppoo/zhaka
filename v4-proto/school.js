@@ -32,13 +32,47 @@
     ['sunbird','朱雀','NR','thin','ember','振翅','火浪和轻风一起扩散',{wake:18,width:.16}],
     ['carp','鲤鱼','N','film','volt','跃龙门','湿纸上能多借一股劲',{wet:.28}],
     ['princess','小龙女','R','film','volt','吐珠','落点留一小片水渍，能传电',{rain:39}],
-    ['hound','哮天犬','N','thin','impact','追风','斜切时多冲一小段',{slice:.18}]
+    ['hound','哮天犬','N','thin','impact','追风','斜切时多冲一小段',{slice:.18}],
+    ['axe','钝斧头','N','thick','impact','斧印','斧刃里映出一座裂开的山',{weight:.08}],
+    ['chen','沉香','N','thick','heavy','劈山','飞卡沿一条直线拆散上下两层',{split:.66,reach:64,weight:.26}],
+    ['earth','土地公','N','thick','heavy','松土','敲响井盖，让周围纸边翘高',{quake:9}],
+    ['shuttle','旧木梭','N','film','impact','银丝','梭子里的线竟连着星星',{slice:.14}],
+    ['weaver','织女','N','film','volt','鹊桥','把最近的两张用星线牵起',{thread:true,shock:.1}],
+    ['roc','金翅大鹏','R','thin','wind','扶摇','送风时连厚卡也会松一点',{thick:.2,gap:3}],
+    ['palm','破蒲扇','N','thin','wind','缺口','明明有个洞，风却往回吹',{width:.13}],
+    ['jigong','济公','N','thin','wind','回头风','拱掌时从卡背后再送一道风',{backwind:true,width:.18}],
+    ['deer','九色鹿','NR','film','echo','踏花','飞卡起跳后，接力撞击更远',{pad:.24,reach:28}]
   ];
   const deck=Object.fromEntries(printRun.map(([id,name,grade,mat,school,move,tip,perk],i)=>{
     const def={id,name,grade,mat,school,move,tip,perk,sheet:'legends'+(Math.floor(i/9)+1),tile:i%9,
       caption:schoolNames[school]+'  ·  '+move};
     return [id,def];
   }));
+  const printBonus={
+    N:['纸边粗糙，扣角能多撬开一点',{pry:2}],
+    R:['铜边硬，碰到井沿会多弹一下',{rim:.12}],
+    NR:['镭射膜滑，能减弱贴地吸力',{dry:.28}],
+    SR:['银烫边带起的尾风能扫得更远',{wake:24}]
+  };
+  const finds=[
+    {mask:'rock',real:'monkey',clue:'留心那半截金箍棒。用它翻一张。',test:r=>r.flips.length>0,
+      line:'石头上那道金线，像不像一根棍子？',after:'阿满扯了扯我的书包。“你那只猴子……名字到底是哪三个字？”'},
+    {mask:'axe',real:'chen',clue:'斧头会发烫。拿它扣一次卡角。',test:r=>r.aim.style==='knuckle',
+      line:'斧刃里映着座山。中间有一道缝。',after:'石头在地上画了座山，坚持让我再用那把斧头劈一回。'},
+    {mask:'shuttle',real:'weaver',clue:'银线够得着两张卡。用斜切碰到两张。',test:r=>r.aim.style==='slice'&&r.touched.length>=2,
+      line:'那根蓝线断了，另一头还在天上。',after:'雨桐拿铅笔把几颗星连了起来，正好是我们回家的路。'},
+    {mask:'palm',real:'jigong',clue:'扇子破了，还能用拱掌翻一张吗？',test:r=>r.aim.style==='cup'&&r.flips.length>0,
+      line:'风明明停了。是谁在摇那把破扇子？',after:'阿满把扇子拿反了。“难怪！他的风就是往回吹的。”'}
+  ];
+  const find=s=>finds[(s.week-1)%finds.length];
+  function dayOut(s,d=s.day){
+    const spot=s.history[d]?.spot||s.spot;
+    if(d===0&&s.records.includes('home'))return '阿满把瓶盖塞给我。“两张一块儿翻的！石头不信，我明天把他叫来。”';
+    if(d===1&&spot==='tree')return '石头摘了片叶子当书签。“明天雨桐也来。她的卡掉进水里都不怕。”';
+    if(d===3&&s.secret==='known')return '有人从窗户探出头来。“看清了，那张'+deck[find(s).real].name+'自己动的。明天南门口，带上它！”';
+    if(d!==2||find(s).mask==='rock')return days[d].out;
+    return '沈婆婆翻出一包旧的。“这批印串了。孩子们挑来挑去，都不要那张'+deck[find(s).mask].name+'。”';
+  }
   // 所有章都先验证印级来源，再把对应印张交给开袋器。识名不经过发卡流程。
   const zoneCaps={yard:'SR',block:'PR',city:'UR',league:'MR',nation:'SSR'};
   function allowed(grade,zone,source){
@@ -77,9 +111,33 @@
   function reaction(prev,now){
     return prev&&now ? combos[pair(deck[prev].school,deck[now].school)]||null : null;
   }
-  function build(id,prev=null,craft=null){
+  // 小伙伴把随身的小东西留给你。第二天自动借用，到收摊便归还。
+  const keepsakes={
+    home:{name:'汽水瓶盖',hint:'撞井沿弹得更高',mod:{rim:.16},ask:'两张挨着呢。一下全翻，我就送你这个瓶盖！',
+      done:'两张一起！说话算数，瓶盖归你。',test:r=>r.flips.length>=2},
+    tree:{name:'挂历纸筒',hint:'扣角能撬得更高',mod:{pry:8},ask:'厚纸你也敢扣角？来，我把边压平了！',
+      done:'我的挂历纸分你一截，卷起来可好使。',test:(r,b)=>r.aim.style==='knuckle'&&b.cards.some(c=>r.touched.includes(c.uid)&&deck[c.id].mat==='thick')},
+    shed:{name:'车胎橡皮',hint:'卡撞卡传力更足',mod:{crash:.27},ask:'斜着切一把。能撞出响儿，我就服你。',
+      done:'听见啦！车胎上剪的这块橡皮给你。',test:r=>r.aim.style==='slice'&&r.collisions>0},
+    tap:{name:'粉笔末',hint:'纸边不容易吸住',mod:{dry:.27},ask:'亮皮的贴牢了，斜着一推能翻吗？',
+      done:'还真滑过去了！分你点粉笔末，防潮。',test:(r,b)=>r.aim.style==='slice'&&b.cards.some(c=>r.flips.includes(c.uid)&&deck[c.id].mat==='film')},
+    court:{name:'旧扇面',hint:'送风的范围更宽',mod:{width:.18},ask:'看准这条线，能不能一下碰到两张？',
+      done:'我可看见了，俩都动了！拿我的扇子试试。',test:r=>r.touched.length>=2},
+    post:{name:'报纸角',hint:'留下的垫卡更高',mod:{bridge:9},ask:'你飞一张垫底，再借它打。能弹多高？',
+      done:'弹起来啦！我给你叠一个报纸角。',test:r=>r.padsUsed>0},
+    shop:{name:'铁皮糖盒',hint:'翻面的风能吹到更远',mod:{wake:26},ask:'换张别的接着打。连起来能翻吗？',
+      done:'真能接上！我把珍藏的糖盒借你一天。',test:r=>r.combo&&r.flips.length>0}
+  };
+  function borrowed(s){
+    const spot=s.history[s.day-1]?.spot;
+    return !s.practice&&s.records.includes(spot)?keepsakes[spot]:null;
+  }
+  function held(s,id=s.hand[s.selected]){
+    return build(id,s.prev[0],s.mods[id],borrowed(s)?.mod);
+  }
+  function build(id,prev=null,craft=null,loan=null){
     const def=deck[id], combo=reaction(prev,id), mod={};
-    for(const props of [def.perk,combo?.perk,crafts[craft]?.[2]]){
+    for(const props of [printBonus[def.grade][1],def.perk,combo?.perk,crafts[craft]?.[2],loan]){
       if(!props)continue;
       for(const [k,v] of Object.entries(props))mod[k]=typeof v==='number'?(mod[k]||0)+v:v;
     }
@@ -125,9 +183,9 @@
   function fresh(seed,old){
     return {version:1,seed:seed>>>0,week:(old?.week||0)+1,album:old?.album.slice()||[],best:old?.best||0,
       day:0,round:0,spot:'home',history:[],score:[0,0],turn:0,streak:0,shots:0,allShots:0,rivalShots:0,
-      prev:[null,null],hand:['sand','bear','hare'],owned:[],selected:0,style:'cup',mods:{},board:null,
+      prev:[null,null],hand:starter.slice(),owned:[],selected:0,style:'cup',mods:{},board:null,
       mode:'play',bag:null,secret:'hidden',wins:0,fame:0,records:[],sounds:old?.sounds??true,
-      notes:[],noFlip:0,combos:[],bestChain:0,choices:[],craftLeft:0,hitCount:0};
+      notes:[],noFlip:0,combos:[],bestChain:0,craftLeft:0,hitCount:0};
   }
   const starter=['sand','bear','hare'];
   const allOwned=s=>starter.concat(s.owned);
@@ -143,20 +201,20 @@
     s.mods[id]=key;s.craftLeft--;return true;
   }
   function awaken(s){
-    if(s.secret!=='ready'||!s.owned.includes('rock'))return false;
-    if(deck.rock.grade!==deck.monkey.grade)throw Error('识名不能改变印级');
-    s.secret='known';
-    s.owned[s.owned.indexOf('rock')]='monkey';
-    if(!s.album.includes('monkey'))s.album.push('monkey');
-    s.hand=s.hand.map(x=>x==='rock'?'monkey':x);
-    if(s.mods.rock){s.mods.monkey=s.mods.rock;delete s.mods.rock;}
-    s.notes.push('你认出了孙悟空。阿满还是把它叫作“那块石头”。');
+    const {mask,real}=find(s);
+    if(s.secret!=='ready'||!s.owned.includes(mask))return false;
+    if(deck[mask].grade!==deck[real].grade)throw Error('识名不能改变印级');
+    s.secret='known';s.owned[s.owned.indexOf(mask)]=real;
+    if(!s.album.includes(real))s.album.push(real);
+    s.hand=s.hand.map(x=>x===mask?real:x);
+    if(s.mods[mask]){s.mods[real]=s.mods[mask];delete s.mods[mask];}
+    s.notes.push('旧墨一擦，“'+deck[mask].name+'”里藏着的竟是'+deck[real].name+'。角上还印着 N。');
     return true;
   }
   function packFor(s){
     const r=rngFor(s,76199), fav=places[s.spot][5], ids=[];
     const pool=Object.values(deck).filter(c=>allowed(c.grade,'yard','packet')
-      && !['rock','monkey'].includes(c.id) && !allOwned(s).includes(c.id));
+      && !finds.some(f=>f.mask===c.id||f.real===c.id) && !allOwned(s).includes(c.id));
     function take(c){
       if(!c)throw Error('空卡袋');
       ids.push(c.id);pool.splice(pool.indexOf(c),1);
@@ -171,15 +229,15 @@
       const next=preferred.length?preferred:pool.filter(c=>c.grade!=='SR');
       take(choose(next,r));
     }
-    if(s.day===2)ids.push('rock');
+    if(s.day===2)ids.push(find(s).mask);
     return {ids,index:0,tear:0,pull:0,shown:false};
   }
   function reveal(s){
     const b=s.bag;
     if(s.mode!=='pack'||!b||b.shown||b.tear<1||b.pull<1)return false;
     const id=b.ids[b.index],def=deck[id];
-    if(!def||!allowed(def.grade,'yard','packet')||id==='monkey'||s.owned.includes(id))throw Error('不合法的印张');
-    if(id==='rock')s.secret='found';
+    if(!def||!allowed(def.grade,'yard','packet')||finds.some(f=>f.real===id)||s.owned.includes(id))throw Error('不合法的印张');
+    if(id===find(s).mask)s.secret='found';
     if(!s.album.includes(id))s.album.push(id);
     s.owned.push(id);b.shown=true;return true;
   }
@@ -211,18 +269,26 @@
   function settle(s,result){
     if(s.mode!=='play')throw Error('当前不是对局');
     const p=s.turn,n=result.flips.length;
-    s.score[p]+=n;s.shots++;s.noFlip=n?0:s.noFlip+1;
+    if(!s.practice)s.score[p]+=n;
+    s.shots++;s.noFlip=n?0:s.noFlip+1;
     if(p===0){
-      s.allShots++;
-      if(result.touched.length)s.hitCount++;
-      if(result.combo&&!s.combos.includes(result.combo.name))s.combos.push(result.combo.name);
-      if(n>s.bestChain)s.bestChain=n;
-      if(result.cardId==='rock'&&n&&s.secret==='found'){
-        s.secret='ready';s.notes.push('石头卡落在地上，裂痕里露出了一点金漆。');
+      if(!s.practice){
+        s.allShots++;
+        if(result.touched.length){
+          s.hitCount++;
+          const thing=keepsakes[s.spot];
+          if(thing&&!s.records.includes(s.spot)&&thing.test(result,s.board))s.records.push(s.spot);
+        }
+        if(result.combo&&!s.combos.includes(result.combo.name))s.combos.push(result.combo.name);
+        if(n>s.bestChain)s.bestChain=n;
+      }
+      if(s.secret==='found'&&result.cardId===find(s).mask&&result.touched.length&&find(s).test(result)){
+        s.secret='ready';s.notes.push(find(s).line);
       }
     }else s.rivalShots++;
     if(result.touched.length)s.prev[p]=result.cardId;
     s.board=result.board;
+    if(s.practice)return s.board.cards.length?'play':'practice-done';
     if(!s.board.cards.length){
       if(s.round===2){finishDay(s);return 'pack';}
       s.round++;s.board=null;resetTurn(s);return 'table';
@@ -233,7 +299,26 @@
     }
     return 'play';
   }
-  host.School={deck,schoolNames,grades,allowed,methods,crafts,combos,build,reaction,places,days,nicknames,
+  function beginPractice(s){
+    if(s.mode!=='end')return false;
+    const P=host.Paper;
+    const b=s.lastTable||{cards:[P.paper('bear',1,-61,0,-.42,2,6),P.paper('horse',2,16,31,.32,3,19),P.paper('carp',3,65,-44,-.2,1,10)],pads:[],puddles:[],style:'yard'};
+    s.practice={editing:true,cursor:b.cards[0].uid,base:JSON.parse(JSON.stringify(b))};
+    s.board=b;s.mode='play';s.style='cup';resetTurn(s);return true;
+  }
+  function resetPractice(s,edit){
+    const p=s.practice;
+    if(!p)return;
+    if(p.editing)p.base=JSON.parse(JSON.stringify(s.board));
+    else s.board=JSON.parse(JSON.stringify(p.base));
+    p.editing=edit;resetTurn(s);
+  }
+  function endPractice(s){
+    if(!s.practice)return;
+    resetPractice(s,true);s.lastTable=s.board;s.board=null;
+    delete s.practice;s.mode='end';
+  }
+  host.School={deck,schoolNames,grades,beginPractice,resetPractice,endPractice,printBonus,finds,find,dayOut,allowed,methods,crafts,combos,build,reaction,places,days,nicknames,keepsakes,borrowed,held,
     choose,rand,rngFor,starter,fresh,allOwned,equip,craft,awaken,packFor,reveal,putAway,startDay,settle};
 })(globalThis);
 

@@ -37,7 +37,7 @@
     <section class="ground">
       <div id="lid">
         <canvas id="field" aria-label="井盖。按住翘边外侧，朝卡片划，松开出手。" role="application" tabindex="0"></canvas>
-        <div id="round"></div><div id="score"></div>
+        <button id="round" data-act="remake" disabled></button><div id="score"></div>
         <div id="floatText" aria-live="polite"></div>
         <div id="coach"></div>
       </div>
@@ -50,6 +50,7 @@
       </div>
       <div id="ability"></div>
     </section>
+    <section id="arranger" class="satchel" hidden></section>
     <div id="overlay" hidden></div>
     <div id="note" role="status" hidden></div>
   </main>

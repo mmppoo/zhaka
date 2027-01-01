@@ -23,7 +23,7 @@
     {
       id: 'cheap5',
       sub: '梧桐老院子  /  《炽灵纪元》平装款',
-      name: '五毛平装潮灵包',
+      name: '平装包',
       price: 5,
       priceText: '5 毛',
       count: 3,
@@ -33,20 +33,20 @@
       fallbackArt: 'pack',
       allowedGrades: ['N', 'R', 'NR', 'SR'],
       jackpotGrades: ['SR'],
-      guarantee: '主打 N / R / NR 潮灵 · 保底 SR 或错版残卡',
-      note: '放学五毛潮灵包 · 主打 N / R / NR，保底概率出 SR 银紫烫与 0 阶伪标残卡（绝不出越级卡）',
+      guarantee: '大奖为 SR 或未收录的残卡',
+      note: '每包 3 张，最高 SR。',
       rates: [
-        { label: 'N / R / NR 潮灵主力', pct: '70%' },
-        { label: 'SR 银紫烫（大奖）', pct: '18%' },
-        { label: '0 阶伪标潮灵残卡', pct: '12%' }
+        { label: 'R 或 NR', pct: '70%' },
+        { label: 'SR', pct: '18%' },
+        { label: '残卡', pct: '12%' }
       ]
     },
     {
       id: 'foil10',
       sub: '老院子进阶  /  《炽灵纪元》闪膜款',
-      name: '一元闪膜进化包',
+      name: '闪卡包',
       price: 10,
-      priceText: '1 块',
+      priceText: '1 元',
       count: 4,
       unlockAct: 1,
       art: 'assets/pack-v5-foil.webp',
@@ -54,20 +54,20 @@
       fallbackArt: 'packsky',
       allowedGrades: ['R', 'NR', 'SR', 'HR'],
       jackpotGrades: ['HR'],
-      guarantee: '保底 NR+ 闪膜 · 大奖 HR 浮雕或错版残卡',
-      note: '保底 NR+ 闪膜进化 · 主打 R / NR / SR，大奖出 HR 浮雕稀或未拥有伪标残卡',
+      guarantee: '大奖为 HR 或未收录的残卡',
+      note: '每包 4 张，至少 1 张 NR 或更高等级的卡。',
       rates: [
-        { label: 'R / NR / SR 进化主力', pct: '68%' },
-        { label: 'HR 浮雕稀（大奖）', pct: '18%' },
-        { label: '0 阶伪标潮灵残卡', pct: '14%' }
+        { label: 'NR 或 SR', pct: '68%' },
+        { label: 'HR', pct: '18%' },
+        { label: '残卡', pct: '14%' }
       ]
     },
     {
       id: 'street20',
       sub: '第二幕青藤街区  /  《炽灵纪元》秘藏款',
-      name: '文具街秘藏机甲包',
+      name: '秘藏包',
       price: 20,
-      priceText: '2 块',
+      priceText: '2 元',
       count: 4,
       unlockAct: 2,
       art: 'assets/pack-v5-mecha.webp',
@@ -75,12 +75,12 @@
       fallbackArt: 'packtime',
       allowedGrades: ['SR', 'HR', 'PR', 'UR', 'SP'],
       jackpotGrades: ['UR', 'SP'],
-      guarantee: '保底 SR+ 机甲 · 大奖 UR / SP 或错版残卡',
-      note: '青藤街区解锁 · 保底 SR+，主打 SR / HR / PR，大奖出 UR / SP 或 0 阶伪标残卡（SSR 永不进包）',
+      guarantee: '大奖为 UR、SP 或未收录的残卡',
+      note: '走出老院子后解锁。每包 4 张，至少 1 张 SR 或更高等级的卡。',
       rates: [
-        { label: 'SR / HR / PR 机甲主力', pct: '63%' },
-        { label: 'UR / SP（大奖）', pct: '22%' },
-        { label: '0 阶伪标潮灵残卡', pct: '15%' }
+        { label: 'HR 或 PR', pct: '63%' },
+        { label: 'UR 或 SP', pct: '22%' },
+        { label: '残卡', pct: '15%' }
       ]
     }
   ];
@@ -203,22 +203,17 @@
     return host.V4SFX || null;
   }
 
-  // 原版星芒同源四芒星绘制，拒绝粗糙圆点
-  function drawStar4(g, x, y, r, color, rot = 0) {
+  // 封边被撕开后，反光的小段铝箔随气流翻转。
+  function drawFoil(g, x, y, r, color, rot = 0) {
     g.save();
     g.translate(x, y);
-    if (rot) g.rotate(rot);
+    g.rotate(rot);
     g.fillStyle = color;
     g.beginPath();
-    const inner = r * 0.28;
-    for (let i = 0; i < 8; i++) {
-      const a = (Math.PI * i) / 4;
-      const rad = i % 2 === 0 ? r : inner;
-      const px = Math.cos(a) * rad;
-      const py = Math.sin(a) * rad;
-      if (i === 0) g.moveTo(px, py);
-      else g.lineTo(px, py);
-    }
+    g.moveTo(-r, r * .32);
+    g.lineTo(-r * .42, -r * .42);
+    g.lineTo(r, -r * .24);
+    g.lineTo(r * .65, r * .42);
     g.closePath();
     g.fill();
     g.restore();
@@ -317,7 +312,7 @@
     const rawCards = [];
 
     if (id === 'cheap5') {
-      // 五毛平装潮灵包（老院子，3 张）：主打 N / R / NR，保底概率出 SR 与 0 阶伪标残卡（绝不出 HR/PR/UR/SP/MR/SSR）
+      // 平装包（老院子，3 张）：主打 N / R / NR，保底概率出 SR 与 0 阶伪标残卡（绝不出 HR/PR/UR/SP/MR/SSR）
       rawCards.push(Math.random() < 0.65 ? pickUnique(byGrades(['N'])) : pickUnique(byGrades(['R'])));
       const r2 = Math.random();
       if (r2 < 0.32) rawCards.push(pickUnique(byGrades(['N'])));
@@ -334,7 +329,7 @@
         else rawCards.push(pickUnique(byGrades(['R'])));
       }
     } else if (id === 'street20') {
-      // 文具街秘藏机甲包（第二幕青藤街区，4 张）：保底 SR+，主打 SR / HR / PR，大奖出 UR / SP 或伪标残卡
+      // 秘藏包（第二幕青藤街区，4 张）：保底 SR+，主打 SR / HR / PR，大奖出 UR / SP 或伪标残卡
       rawCards.push(pickUnique(byGrades(['SR']))); // 严格保底 SR+
       rawCards.push(Math.random() < 0.55 ? pickUnique(byGrades(['SR'])) : pickUnique(byGrades(['HR'])));
       rawCards.push(Math.random() < 0.58 ? pickUnique(byGrades(['HR'])) : pickUnique(byGrades(['PR'])));
@@ -350,7 +345,7 @@
         else rawCards.push(pickUnique(byGrades(['HR']), true));
       }
     } else {
-      // 一元闪膜进化包（老院子进阶，4 张）：保底 NR+，主打 R / NR / SR，大奖出 HR 或未拥有伪标残卡（绝不出 PR/UR/SP/MR/SSR）
+      // 闪卡包（老院子进阶，4 张）：保底 NR+，主打 R / NR / SR，大奖出 HR 或未拥有伪标残卡（绝不出 PR/UR/SP/MR/SSR）
       rawCards.push(Math.random() < 0.55 ? pickUnique(byGrades(['R'])) : pickUnique(byGrades(['NR'])));
       rawCards.push(Math.random() < 0.62 ? pickUnique(byGrades(['NR'])) : pickUnique(byGrades(['SR']))); // 严格保底 NR+
       const r3 = Math.random();
@@ -439,7 +434,7 @@
     ]);
 
     const commonFeels = [
-      '普通潮灵纸面，边角发软',
+      '纸有点薄，边角发软',
       '薄脆五毛散卡，轻飘飘没分量',
       '旧版平装印纸，手感平淡',
       '压在筐底略微受潮，平平无奇'
@@ -448,23 +443,23 @@
     const fakeTactileProfiles = {
       fake_wukong: {
         feel: '沉得压手，灰壳裂纹缝里烫得惊人',
-        badge: '沉得反常·灰壳发烫',
-        hint: (w) => `印成 0 战力的裂纹灰壳废卡「灰壳残麟」，掂着沉得像块铁，指腹蹭过裂纹竟一阵滚烫！（克重 ${w}g，比普通潮灵卡沉了快四倍！）`
+        badge: '有点烫手',
+        hint: () => '拿在手上有点沉。灰漆底下，一小片红光正沿着裂缝游走。'
       },
       fake_nuwa: {
         feel: '冰冷压手，锈斑缝下透出炙热震动',
         badge: '沉钢压手·锈缝透金',
-        hint: (w) => `被当成次品丢进一毛筐的 0 战力「生锈铁坯」，捏着硬如实心钢块，锈缝里隐约透出熔金微光！（克重 ${w}g，绝非普通纸卡！）`
+        hint: () => '比普通卡重了不少。铁锈下面有什么东西在发亮。'
       },
       fake_nezha: {
         feel: '卵壳微烫，裂口竟有青风嗖嗖钻出',
         badge: '壳面微烫·青风回旋',
-        hint: (w) => `错印 0 战力的龟裂「残羽风卵」，捏住边角壳面微微发烫，指尖能感到青色气流顺缝打转！（克重 ${w}g，壳里藏着真灵！）`
+        hint: () => '卡角微微发热，指尖好像摸到了一根绒毛。'
       },
       fake_erlang: {
         feel: '指腹发麻，焦黑晶面蹦出细碎紫电',
-        badge: '静电刺手·晶纹发烫',
-        hint: (w) => `像被电焦的战力 1 废卡「焦黑电片」，掂着沉得出奇，指腹一搓竟然噼啪发麻透出紫光！（克重 ${w}g，必是母版真卡！）`
+        badge: '指尖发麻',
+        hint: () => '轻轻一碰，指尖有点麻。卡面上有一闪一闪的细纹。'
       }
     };
 
@@ -482,7 +477,7 @@
         weight,
         weightNum,
         feel,
-        intuitionTitle: `${card.name} · ${weight}g（普通潮灵卡）`,
+        intuitionTitle: `${card.name} · ${weight}g`,
         intuitionHint: `平平无奇的 ${card.grade} 级旧潮灵卡，${feel}，掂着轻飘飘的没有异样。`,
         bought: false
       });
@@ -642,9 +637,14 @@
     }
 
     startPack(packType, pityCount = 0, ownedIds = []) {
-      this._clearTearTimer();
       const resolved = resolvePack(packType);
       const rolled = rollPackCards(resolved.id, pityCount, ownedIds);
+      return this.openRolledPack(resolved, rolled);
+    }
+
+    // 恢复一包已经付过钱的卡。卡的顺序和保底在购买时就已确定。
+    openRolledPack(resolved, rolled, nextIndex = 0, opened = false) {
+      this._clearTearTimer();
 
       this.packType = resolved;
       this.cards = rolled.items;
@@ -653,8 +653,8 @@
       this.wasPityGuaranteed = rolled.wasPityGuaranteed;
       this.pityPreview = rolled.nextPity;
 
-      this.cardIdx = 0;
-      this.phase = 'tear';
+      this.cardIdx = nextIndex;
+      this.phase = opened ? 'rub' : 'tear';
       this.tearProgress = 0;
       this.tearFly = 0;
       this.dragging = false;
@@ -706,21 +706,21 @@
 
     _suspensePalette(item) {
       if (!item || !item.card) {
-        return { primary: '#ffcf4d', ring: '#ffe89c', spark: '#fff5cc', tag: '潮灵大奖升温' };
+        return { primary: '#ffcf4d', ring: '#ffe89c', spark: '#fff5cc', tag: '卡边透出了光' };
       }
       if (item.card.isFake) {
-        return { primary: '#ffbe3d', ring: '#ffd86b', spark: '#ffea9e', tag: '错版真灵共鸣 · 烫得反常' };
+        return { primary: '#ffbe3d', ring: '#ffd86b', spark: '#ffea9e', tag: '卡背有点热' };
       }
       if (item.card.grade === 'SR') {
-        return { primary: '#c997ff', ring: '#e4ccff', spark: '#f6ecff', tag: '银紫烫潮灵 · 光泽升温' };
+        return { primary: '#c997ff', ring: '#e4ccff', spark: '#f6ecff', tag: '银边亮起来了' };
       }
       if (item.card.grade === 'HR') {
-        return { primary: '#b084ff', ring: '#d8bdff', spark: '#f4ebff', tag: '浮雕稀大奖 · 紫金汇聚' };
+        return { primary: '#b084ff', ring: '#d8bdff', spark: '#f4ebff', tag: '指尖摸到了浮雕' };
       }
       if (item.card.grade === 'SP') {
-        return { primary: '#ff8542', ring: '#ffbe70', spark: '#ffe3b3', tag: '赛事特典风龙 · 炽光汇聚' };
+        return { primary: '#ff8542', ring: '#ffbe70', spark: '#ffe3b3', tag: '边上有一圈橙光' };
       }
-      return { primary: '#ffcf4d', ring: '#fff099', spark: '#fff9cc', tag: '秘藏机甲大奖 · 金芒将破' };
+      return { primary: '#ffcf4d', ring: '#fff099', spark: '#fff9cc', tag: '是金色的边' };
     }
 
     _stateSnapshot() {
@@ -752,7 +752,7 @@
         const a = Math.random() * Math.PI * 2;
         const v = kind === 'mote'
           ? (18 + Math.random() * 34)
-          : kind === 'star'
+          : kind === 'fleck'
             ? (70 + Math.random() * 145)
             : kind === 'spark'
               ? (65 + Math.random() * 180)
@@ -762,7 +762,7 @@
           y,
           vx: kind === 'mote' ? (Math.random() - 0.5) * 28 : Math.cos(a) * v,
           vy: kind === 'mote' ? (-32 - Math.random() * 48) : (Math.sin(a) * v - (kind === 'spark' ? 60 : 45)),
-          size: kind === 'star'
+          size: kind === 'fleck'
             ? (4 + Math.random() * 5)
             : kind === 'mote'
               ? (2.2 + Math.random() * 2.5)
@@ -776,7 +776,7 @@
           age: 0,
           life: kind === 'mote'
             ? (0.9 + Math.random() * 0.65)
-            : kind === 'star'
+            : kind === 'fleck'
               ? (0.52 + Math.random() * 0.35)
               : kind === 'spark'
                 ? (0.42 + Math.random() * 0.34)
@@ -813,7 +813,7 @@
 
       this._emitPulseRing(pal.ring, 185, 2.8);
       this._spawnFoilBits(this.W * 0.37, this.H * 0.31, pal.spark, 10, 'spark');
-      this._spawnFoilBits(this.W * 0.37, this.H * 0.31, '#fff9d6', 3, 'star');
+      this._spawnFoilBits(this.W * 0.37, this.H * 0.31, '#fff9d6', 3, 'fleck');
 
       if (this.callbacks.onStateChange) this.callbacks.onStateChange(this._stateSnapshot());
     }
@@ -876,7 +876,7 @@
         this._emitPulseRing('#fff5cc', 182, 2.2);
         this._spawnFoilBits(this.W * 0.5, this.H * 0.5, '#ffcf54', 24, 'foil');
         this._spawnFoilBits(this.W * 0.5, this.H * 0.5, '#fff4b8', 22, 'spark');
-        this._spawnFoilBits(this.W * 0.5, this.H * 0.5, '#fffbe0', 10, 'star');
+        this._spawnFoilBits(this.W * 0.5, this.H * 0.5, '#fffbe0', 10, 'fleck');
       } else if (cur.isJackpot) {
         this.pulsedJackpot = true;
         this.revealFlash = 1.0;
@@ -889,12 +889,12 @@
         this._emitPulseRing('#fff6cf', 192, 2.5);
         this._spawnFoilBits(this.W * 0.5, this.H * 0.5, gr.glow || '#ffcf4d', 28, 'foil');
         this._spawnFoilBits(this.W * 0.5, this.H * 0.5, '#fff7cc', 24, 'spark');
-        this._spawnFoilBits(this.W * 0.5, this.H * 0.5, '#fffce3', 12, 'star');
+        this._spawnFoilBits(this.W * 0.5, this.H * 0.5, '#fffce3', 12, 'fleck');
       } else {
         sfx?.reveal?.(gr.idx);
         if (gr.idx >= 3) sfx?.vibrate?.(24);
         this._spawnFoilBits(this.W * 0.5, this.H * 0.5, gr.glow || '#fff3cc', gr.idx >= 4 ? 28 : 14, 'foil');
-        if (gr.idx >= 3) this._spawnFoilBits(this.W * 0.5, this.H * 0.5, '#fff7d4', 6, 'star');
+        if (gr.idx >= 3) this._spawnFoilBits(this.W * 0.5, this.H * 0.5, '#fff7d4', 6, 'fleck');
       }
 
       if (this.callbacks.onCardRevealed) this.callbacks.onCardRevealed(cur);
@@ -1057,7 +1057,7 @@
             this.shake = Math.max(this.shake, 4.8 + idx * 2.2);
             this._emitPulseRing(pal.ring, 178 + idx * 24, 2.5 + idx * 0.6);
             this._spawnFoilBits(this.W * 0.36, this.H * 0.31, pal.spark, 6 + idx * 3, 'spark');
-            this._spawnFoilBits(this.W * 0.36, this.H * 0.31, '#fffbe0', 2 + idx, 'star');
+            this._spawnFoilBits(this.W * 0.36, this.H * 0.31, '#fffbe0', 2 + idx, 'fleck');
           }
 
           // 缝隙持续飘散细密暗金火星
@@ -1107,9 +1107,9 @@
         if (p.kind === 'mote') {
           p.vx += Math.sin(p.age * 5 + p.rot) * 14 * cdt;
         } else {
-          const grav = p.kind === 'spark' ? 140 : p.kind === 'star' ? 95 : 320;
+          const grav = p.kind === 'spark' ? 140 : p.kind === 'fleck' ? 95 : 320;
           p.vy += grav * cdt;
-          if (p.kind === 'spark' || p.kind === 'star') p.vx *= 1 - cdt * 1.4;
+          if (p.kind === 'spark' || p.kind === 'fleck') p.vx *= 1 - cdt * 1.4;
         }
         p.x += p.vx * cdt;
         p.y += p.vy * cdt;
@@ -1138,11 +1138,11 @@
         const a = clamp(1 - p.age / p.life, 0, 1);
         g.save();
         g.globalAlpha = p.kind === 'mote' ? a * 0.72 : a;
-        if (p.kind === 'star') {
+        if (p.kind === 'fleck') {
           g.globalCompositeOperation = 'lighter';
           g.shadowColor = p.color;
           g.shadowBlur = 10;
-          drawStar4(g, p.x, p.y, p.size * (0.65 + a * 0.5), p.color, p.rot);
+          drawFoil(g, p.x, p.y, p.size * (0.65 + a * 0.5), p.color, p.rot);
         } else if (p.kind === 'spark') {
           g.globalCompositeOperation = 'lighter';
           g.fillStyle = p.color;
@@ -1153,7 +1153,7 @@
           g.fillRect(-p.size * 1.5, -p.size * 0.34, p.size * 3.0, p.size * 0.68);
         } else if (p.kind === 'mote') {
           g.globalCompositeOperation = 'lighter';
-          drawStar4(g, p.x, p.y, p.size * 1.25, p.color, now * 0.002 + p.rot);
+          drawFoil(g, p.x, p.y, p.size * 1.25, p.color, now * 0.002 + p.rot);
         } else {
           g.fillStyle = p.color;
           g.translate(p.x, p.y);
@@ -1457,7 +1457,7 @@
           const ry = cy + Math.sin(ang) * (ch * 0.55 + 10);
           const tw = 0.35 + 0.65 * Math.abs(Math.sin(now * 0.008 + i * 1.7));
           g.globalAlpha = tw * (0.35 + susProg * 0.6);
-          drawStar4(g, rx, ry, (3.5 + susProg * 3.8) * tw, i % 2 === 0 ? '#fff9d6' : pal.ring, ang);
+          drawFoil(g, rx, ry, (3.5 + susProg * 3.8) * tw, i % 2 === 0 ? '#fff9d6' : pal.ring, ang);
         }
         g.restore();
       }
@@ -1520,7 +1520,7 @@
             g.textAlign = 'center';
             g.textBaseline = 'middle';
             g.fillStyle = '#ffefbd';
-            g.fillText('向右下慢搓卡角', 0, 0.5);
+            g.fillText('往右下角滑', 0, 0.5);
           }
         }
         g.restore();
@@ -1813,7 +1813,7 @@
         const ry = cy + Math.sin(a) * (ch * 0.35);
         const spd = 85 + Math.random() * 115;
         this.flakes.push({
-          kind: i % 4 === 0 ? 'star' : 'spark',
+          kind: i % 4 === 0 ? 'fleck' : 'spark',
           x: rx,
           y: ry,
           vx: Math.cos(a) * spd,
@@ -1897,7 +1897,7 @@
         const a = (Math.PI * 2 * i) / 14 + Math.random() * 0.25;
         const v = 65 + Math.random() * 145;
         this.flakes.push({
-          kind: 'star',
+          kind: 'fleck',
           x: cx + (Math.random() - 0.5) * 32,
           y: cy + (Math.random() - 0.5) * 42,
           vx: Math.cos(a) * v,
@@ -2067,9 +2067,9 @@
         if (f.kind === 'mote') {
           f.vx += Math.sin(f.age * 5 + f.rot) * 12 * cdt;
         } else {
-          const grav = f.kind === 'spark' ? 120 : f.kind === 'star' ? 85 : (f.kind === 'shard' ? 320 : 250);
+          const grav = f.kind === 'spark' ? 120 : f.kind === 'fleck' ? 85 : (f.kind === 'shard' ? 320 : 250);
           f.vy += grav * cdt;
-          if (f.kind === 'spark' || f.kind === 'star') f.vx *= 1 - cdt * 1.5;
+          if (f.kind === 'spark' || f.kind === 'fleck') f.vx *= 1 - cdt * 1.5;
         }
         f.x += f.vx * cdt;
         f.y += f.vy * cdt;
@@ -2283,14 +2283,14 @@
         const a = clamp(1 - f.age / f.life, 0, 1);
         g.save();
         g.globalAlpha = f.kind === 'mote' ? a * 0.78 : a;
-        if (f.kind === 'star') {
+        if (f.kind === 'fleck') {
           g.globalCompositeOperation = 'lighter';
           g.shadowColor = f.color;
           g.shadowBlur = 10;
-          drawStar4(g, f.x, f.y, f.w * (0.65 + a * 0.5), f.color, f.rot);
+          drawFoil(g, f.x, f.y, f.w * (0.65 + a * 0.5), f.color, f.rot);
         } else if (f.kind === 'mote') {
           g.globalCompositeOperation = 'lighter';
-          drawStar4(g, f.x, f.y, f.w * 1.2, f.color, now * 0.002 + f.rot);
+          drawFoil(g, f.x, f.y, f.w * 1.2, f.color, now * 0.002 + f.rot);
         } else if (f.kind === 'spark') {
           g.globalCompositeOperation = 'lighter';
           g.fillStyle = f.color;

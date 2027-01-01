@@ -1,7 +1,7 @@
 /* 《这卡我炸定了》v5.0 · 浓墨漫画硬核质感 × P5 征服评级印章 × 独立零缝头像大地图 Canvas 渲染器
  * - 优先铺满 9:16 高清手绘暖夕阳全景图 `assets/world-map.webp`（1080×1920）
  * - 零 Emoji：2.5px 浓墨描边 + 硬质实心偏移投影、独立零裂缝单图头像（assets/rivals/r0..r8.webp）、P5 倾斜 S+/S/A/B 评级印章
- * - 动态联动踢馆/战书/叫阵/请柬印章与随 crowdCount/通关数暴涨的围观热浪及荣耀星芒
+ * - 动态联动踢馆/战书/叫阵/请柬印章与随 crowdCount/通关数暴涨的围观热浪及胜利纸屑
  * - 支持两幕电影级平滑 Zoom-Out（第一幕聚焦梧桐小区 ↔ 第二幕拉远展露青藤街区与远方江城/天外擂）
  * - 支持拖拽平移、滚轮/双指缩放、一键切换视角、精准屏幕空间 hitTest、飘落金黄银杏叶与暖灯微光
  */
@@ -219,22 +219,15 @@
     g.restore();
   }
 
-  // 四角漫画荣耀星芒（用于已打穿据点周围与高热度擂台）
-  function drawFourPointSpark(g, x, y, r, fill, ink = '#12090d') {
-    g.beginPath();
-    g.moveTo(x, y - r);
-    g.quadraticCurveTo(x + r * 0.22, y - r * 0.22, x + r, y);
-    g.quadraticCurveTo(x + r * 0.22, y + r * 0.22, x, y + r);
-    g.quadraticCurveTo(x - r * 0.22, y + r * 0.22, x - r, y);
-    g.quadraticCurveTo(x - r * 0.22, y - r * 0.22, x, y - r);
-    g.closePath();
+  // 一小片双色纸屑，表示这里留下过成绩。
+  function drawChip(g, x, y, r, fill, ink) {
+    g.save();
+    g.translate(x, y);
+    g.rotate(-.46);
     g.fillStyle = fill;
-    g.fill();
-    if (ink) {
-      g.strokeStyle = ink;
-      g.lineWidth = 1.1;
-      g.stroke();
-    }
+    g.fillRect(-r, -r * .42, r * 2, r * .84);
+    if (ink) { g.strokeStyle = ink; g.lineWidth = .8; g.strokeRect(-r, -r * .42, r * 2, r * .84); }
+    g.restore();
   }
 
   // P5 倾斜猩红/鎏金评级小印章（S+ 熔金黑字 / S 猩红白字 / A 象牙白黑字 / B 深炭金字）
@@ -357,26 +350,25 @@
       g.fillText(code, textX, textY);
     }
 
-    // S+ 或豪赌通关追加一颗极锐星芒角标
+    // S+ 或豪赌通关追加一颗极锐纸屑角标
     if (isSPlus || isRisky) {
-      drawFourPointSpark(g, hw - 1, -hh - 1, isSPlus ? 4.4 : 3.6, isRisky ? '#FF5533' : '#FFF8CC', '#0B0B0F');
+      drawChip(g, hw - 1, -hh - 1, isSPlus ? 4.4 : 3.6, isRisky ? '#FF5533' : '#FFF8CC', '#0B0B0F');
     }
     g.restore();
   }
 
-  function drawStar(g, cx, cy, outerR, innerR, fill, stroke) {
+  function drawCheck(g, x, y, r, color) {
+    g.save();
+    g.strokeStyle = color;
+    g.lineWidth = r * .44;
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
     g.beginPath();
-    for (let i = 0; i < 10; i++) {
-      const a = -PI * 0.5 + (i * PI) / 5;
-      const r = i % 2 === 0 ? outerR : innerR;
-      const px = cx + Math.cos(a) * r;
-      const py = cy + Math.sin(a) * r;
-      if (i === 0) g.moveTo(px, py);
-      else g.lineTo(px, py);
-    }
-    g.closePath();
-    if (fill) { g.fillStyle = fill; g.fill(); }
-    if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1.2; g.stroke(); }
+    g.moveTo(x - .8 * r, y);
+    g.lineTo(x - .2 * r, y + .55 * r);
+    g.lineTo(x + .85 * r, y - .62 * r);
+    g.stroke();
+    g.restore();
   }
 
   function roundRectPath(g, x, y, w, h, r) {
@@ -472,7 +464,7 @@
 
     g.save();
     g.translate(cx, cy);
-    drawStar(g, 0, 0, r * 0.56, r * 0.24, '#ffe58f', '#6b2f06');
+    drawCheck(g, 0, 0, r * 0.56, '#ffe58f');
     g.restore();
   }
 
@@ -641,7 +633,7 @@
 
     resize() {
       const w = 390;
-      const h = host.V4Size?.H || this.canvas.clientHeight || 844;
+      const h = this.canvas.clientHeight || host.V4Size?.H || 844;
       this.W = w;
       this.H = h;
       const stageScale = host.V4Size?.scale || 1;
@@ -1477,7 +1469,7 @@
         g.ellipse(pos.x, pos.y + 2, medR * 0.95, medR * 0.42, 0, 0, TAU);
         g.fill();
 
-        // 1B. 已打穿据点周围：细微金红荣耀星芒（随晋升进度亮出一路战绩！）
+        // 1B. 已打穿据点周围：细微金红胜利纸屑（随晋升进度亮出一路战绩！）
         if (st.cleared && !isShop) {
           this._drawClearedGlory(g, cx, cy, medR, now, node, st, clearedCount);
         }
@@ -1698,9 +1690,9 @@
           g.strokeStyle = '#ffdf78';
           g.lineWidth = 1.3;
           g.stroke();
-          drawStar(g, sx, sy, 6.2, 2.8, '#ffe26a', '#592906');
+          drawCheck(g, sx, sy, 6.2, '#ffe26a');
           if (st.riskyCleared) {
-            drawStar(g, sx - 9.5, sy - 4.5, 4.6, 2.1, '#ff8e47', '#260a06');
+            drawCheck(g, sx - 9.5, sy - 4.5, 4.6, '#ff8e47');
           }
         }
 
@@ -1826,7 +1818,7 @@
       g.arc(cx, cy, auraR, 0, TAU);
       g.fill();
 
-      // 细微旋转金红荣耀星芒（四角漫画星）
+      // 细微旋转金红胜利纸屑
       const sparkCount = st.riskyCleared ? 5 : 4;
       for (let i = 0; i < sparkCount; i++) {
         const ang = (i / sparkCount) * TAU + now * 0.00055 + seed;
@@ -1836,7 +1828,7 @@
         const tw = 0.55 + 0.45 * Math.sin(now * 0.0048 + i * 1.7 + seed);
         const r = (3.4 + (i % 2) * 1.4) * boost * (0.72 + 0.28 * tw);
         g.globalAlpha = 0.55 + 0.42 * tw;
-        drawFourPointSpark(g, sx, sy, r, i % 2 === 0 ? '#ffe57a' : '#ff7b47', '#180a08');
+        drawChip(g, sx, sy, r, i % 2 === 0 ? '#ffe57a' : '#ff7b47', '#180a08');
       }
       g.restore();
     }
@@ -1872,7 +1864,7 @@
         g.globalAlpha = clamp(alpha, 0, 0.92);
         const col = i % 3 === 0 ? '#ffeb8a' : i % 3 === 1 ? '#ff9642' : '#ff5e3a';
         if (i % 4 === 0 && isPrimary) {
-          drawFourPointSpark(g, px, py, sz * 1.55, col, '#180a08');
+          drawChip(g, px, py, sz * 1.55, col, '#180a08');
         } else {
           g.beginPath();
           g.arc(px, py, sz, 0, TAU);

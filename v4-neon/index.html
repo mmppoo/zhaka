@@ -3,11 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <title>这卡我炸定了 v5.0.0</title>
+  <title>这卡我炸定了 v5.1.0</title>
   <link rel="icon" href="../web/assets/icon.png">
-  <link rel="preload" href="assets/v5-cover-p5.webp" as="image">
+  <link rel="preload" href="assets/courtyard.webp" as="image">
   <link rel="preload" href="assets/v5-hero-victory.webp" as="image">
-  <link rel="preload" href="assets/v5-hero-eyes-cutin.webp" as="image">
   <link rel="preload" href="assets/v5-shop-p5.webp" as="image">
   <link rel="preload" href="assets/pack-v5-basic.webp" as="image">
   <link rel="preload" href="assets/pack-v5-foil.webp" as="image">
@@ -25,7 +24,11 @@
     <symbol id="refresh" viewBox="0 0 24 24"><path d="M21 3v7h-7M3 21v-7h7M21 10A9 9 0 0 0 4 8M3 14a9 9 0 0 0 17 2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" stroke-linejoin="miter"/></symbol>
     <symbol id="next" viewBox="0 0 24 24"><path d="m7 4 9 8-9 8" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="square" stroke-linejoin="miter"/></symbol>
     <symbol id="bolt" viewBox="0 0 24 24"><path d="M10 1h12l-9 9h7L3 24l6-11H3z" fill="currentColor"/></symbol>
-    <symbol id="star" viewBox="0 0 24 24"><path d="m12 1 3.45 6.99 7.7 1.12-5.57 5.43 1.3 7.68L12 18.6l-6.88 3.62 1.3-7.68L.85 9.11l7.7-1.12z" fill="currentColor"/></symbol>
+    <symbol id="lid" viewBox="0 0 48 48"><g stroke="currentColor" stroke-width="3" fill="none"><circle cx="24" cy="24" r="21"/><circle cx="24" cy="24" r="14" stroke-dasharray="18 4"/><path d="m15 16 15-3 3 20-15 2zM21 18l5-.8m-4 5 6-.8"/></g></symbol>
+    <symbol id="tool-swallow_fold" viewBox="0 0 48 48"><g stroke="currentColor" stroke-linejoin="round" stroke-width="2.8"><path fill="#ffe4a0" d="m6 11 26-6 10 32-28 6z"/><path fill="#64e3cf" d="M14 43l7-17 10 8 5-13 6 16z"/><path d="M14 17l13-3m-11 9 8-2"/></g></symbol>
+    <symbol id="tool-kerosene_coat" viewBox="0 0 48 48"><g stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"><path fill="#ff9359" d="M8 14h29l2 25H5zM12 7h18v7H12z"/><path fill="#fff1c4" d="M22 19q-14 15 0 16 13-1 0-16z"/><path fill="#ffce58" d="M36 18l7-8 3 1-8 16z"/></g></symbol>
+    <symbol id="tool-copper_wire" viewBox="0 0 48 48"><g stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><path fill="#ffa363" d="m7 15 8 23c3 7 30-3 27-11L34 6z"/><ellipse cx="21" cy="11" rx="14.5" ry="6.5" transform="rotate(-18 21 11)" fill="#ffe5a2"/><path fill="none" d="M16 12l9-3M10 22q14 4 27-9M12 28q14 4 27-9M14 34q14 4 27-9M24 38Q12 47 4 37"/></g></symbol>
+    <symbol id="tool-iron_plate" viewBox="0 0 48 48"><g stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path fill="#5898a4" d="M5 20v7l17 15 22-13v-7z"/><path fill="#c9e1e0" d="M5 20 26 7l18 15-22 13z"/><path fill="none" d="m17 21 10-6M21 25l10-6M22 35v7"/></g></symbol>
     <symbol id="tick" viewBox="0 0 24 24"><path d="m3 12 6 6L21 5" stroke="currentColor" stroke-width="3.8" stroke-linecap="square" stroke-linejoin="miter" fill="none"/></symbol>
     <symbol id="sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.4 8.5a5 5 0 0 1 0 7M19.2 5.8a9 9 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="square"/></symbol>
     <symbol id="sound-off" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></symbol>
@@ -44,8 +47,7 @@
     <symbol id="emo-angry" viewBox="0 0 28 28"><path d="M4 11q5 0 5-6M24 11q-5 0-5-6M4 17q5 0 5 6M24 17q-5 0-5 6" fill="none" stroke="#E60012" stroke-width="3.8" stroke-linecap="square"/><path d="M4 11q5 0 5-6M24 11q-5 0-5-6M4 17q5 0 5 6M24 17q-5 0-5 6" fill="none" stroke="#FAF6EE" stroke-width="1.3" stroke-linecap="square"/></symbol>
     <symbol id="emo-shock" viewBox="0 0 28 28"><path d="M9 3 7.5 16h3.2L12.5 3H9Zm9.5 2L16 17h3.2l2.6-12h-3.3Z" fill="#E60012" stroke="#0B0B0F" stroke-width="1.8" stroke-linejoin="miter"/><circle cx="8.6" cy="21.5" r="2.5" fill="#FFD43B" stroke="#0B0B0F" stroke-width="1.6"/><circle cx="16.8" cy="22.5" r="2.3" fill="#FFD43B" stroke="#0B0B0F" stroke-width="1.6"/></symbol>
     <symbol id="emo-sweat" viewBox="0 0 28 28"><path d="M14 3C14 3 7 12.2 7 17.4a7 7 0 0 0 14 0C21 12.2 14 3 14 3Z" fill="#3CE8D5" stroke="#0B0B0F" stroke-width="2.2" stroke-linejoin="miter"/><path d="M11.5 16.5c0 2 1.2 3.2 2.8 3.2" fill="none" stroke="#FAF6EE" stroke-width="2" stroke-linecap="square"/></symbol>
-    <symbol id="emo-spark" viewBox="0 0 28 28"><path d="M14 2l2.8 9.2L26 14l-9.2 2.8L14 26l-2.8-9.2L2 14l9.2-2.8Z" fill="#FFD43B" stroke="#0B0B0F" stroke-width="2" stroke-linejoin="miter"/></symbol>
-    <!-- 6 件街区法宝锐利 P5 矢量徽标（零宫格裁切） -->
+    <symbol id="emo-spark" viewBox="0 0 28 28"><path d="M4 21 16 9M9 25l15-6M3 15l5-12" stroke="#ffda68" stroke-linecap="round" stroke-width="3" fill="none"/></symbol>
     <symbol id="relic-old_magnet" viewBox="0 0 24 24"><path d="M5 4h4v9a3 3 0 0 0 6 0V4h4v9a7 7 0 0 1-14 0V4Z" fill="currentColor" stroke="#0B0B0F" stroke-width="1.8"/><path d="M5 4h4v3H5zm10 0h4v3h-4z" fill="#FAF6EE" stroke="#0B0B0F" stroke-width="1.2"/></symbol>
     <symbol id="relic-marble_jar" viewBox="0 0 24 24"><path d="M8 3h8v3l2 2v12H6V8l2-2V3Z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10" cy="14" r="2.2" fill="#FAF6EE"/><circle cx="14.5" cy="16" r="2.2" fill="currentColor"/><circle cx="13.5" cy="11" r="1.8" fill="#FFD43B"/></symbol>
     <symbol id="relic-jade_gourd" viewBox="0 0 24 24"><path d="M12 3c2.2 0 3.5 1.5 3.5 3.4 0 1.4-.9 2.4-1.7 3 2.1.9 3.7 2.8 3.7 5.4A5.5 5.5 0 0 1 6.5 14.8c0-2.6 1.6-4.5 3.7-5.4-.8-.6-1.7-1.6-1.7-3C8.5 4.5 9.8 3 12 3Z" fill="currentColor" stroke="#0B0B0F" stroke-width="1.8"/><path d="M10 9.4h4" stroke="#FAF6EE" stroke-width="1.8"/></symbol>
@@ -58,33 +60,19 @@
 <div id="edge"></div>
 <div id="safe">
   <main id="stage" aria-label="这卡我炸定了">
-    <!-- ==================== 满屏视图 1：电影海报级 P5 开机封面 ==================== -->
     <section id="view-home" class="home view active">
-      <div class="cover-art"></div>
-      <div class="embers" aria-hidden="true"></div>
-
+      <div class="cover-art" role="img" aria-label="这卡我炸定了，梧桐巷放学后"></div>
       <div class="home-top">
-        <span class="ver-pill">v5.0.0 · 炽灵纪元</span>
-        <button type="button" id="homeAudioBtn" class="round small" aria-label="开关音效">
-          <svg><use href="#sound"></use></svg>
-        </button>
+        <button type="button" id="homeAudioBtn" class="round small" aria-label="声音设置"><svg><use href="#sound"></use></svg></button>
       </div>
-
-      <div class="home-hero-title">
-        <div class="home-ransom-title" id="homeRansomTitle">这卡我炸定了</div>
-        <div class="home-sub-ribbon"><span>炽灵纪元 · 院口传奇</span></div>
-      </div>
-
       <div class="home-main">
-        <div class="resume-label" id="homeSubLabel">放学旧井盖 · 炸穿整条街</div>
-        <button type="button" id="homeStartBtn" class="action">
-          <span id="homeStartText">开拍!</span>
-          <i><svg><use href="#next"></use></svg><svg><use href="#next"></use></svg></i>
+        <div class="resume-label" id="homeSubLabel">放学了，阿满在楼下等你</div>
+        <button type="button" id="homeStartBtn" class="action" disabled>
+          <svg><use href="#lid"></use></svg><span id="homeStartText">准备纸卡…</span>
+          <i><svg><use href="#next"></use></svg></i>
         </button>
-        <div class="home-sub-actions">
-          <button type="button" id="homeResetBtn" class="home-ghost-btn hidden">重新开档</button>
-        </div>
       </div>
+      <div class="home-foot"><span>v5.1.0</span><button type="button" id="homeResetBtn" class="home-ghost-btn hidden">重新开始</button></div>
     </section>
 
     <!-- ==================== 满屏视图 2：真实缩放世界大地图 ==================== -->
@@ -93,10 +81,10 @@
 
       <header class="map-top-hud">
         <div class="map-hud-row">
-          <button type="button" id="mapRepBtn" class="rep-badge" aria-label="查看战绩档案与战利品黑墙">
+          <button type="button" id="mapRepBtn" class="rep-badge" aria-label="查看个人战绩和对手">
             <div class="rep-top-line">
               <strong id="mapRepTitle">井盖新手</strong>
-              <span class="rep-crest" id="mapRepBadge">初蹲井盖</span>
+              <span class="rep-crest" id="mapRepBadge">初来乍到</span>
               <em id="mapActPill">梧桐老院子</em>
             </div>
             <div class="rep-bar-track"><i id="mapRepBarFill" style="width:0%"></i></div>
@@ -121,11 +109,11 @@
           <div class="pot-info">
             <em class="pot-mult" id="mapPotMult">×1.0</em>
             <div class="pot-txt">
-              <b id="mapPotMoney">彩池 0毛</b>
-              <small id="mapPotMeta">连炸 0 胜 · 落袋或继续押注</small>
+              <b id="mapPotMoney">奖金 0毛</b>
+              <small id="mapPotMeta">连胜奖励</small>
             </div>
           </div>
-          <button type="button" id="mapBankPotBtn" class="pot-bank-btn">揣兜</button>
+          <button type="button" id="mapBankPotBtn" class="pot-bank-btn">领取</button>
         </div>
       </header>
 
@@ -147,10 +135,10 @@
             <span>小卖部</span>
             <i class="dock-dot hidden" id="mapShopBadge">4</i>
           </button>
-          <button type="button" id="mapAlbumBtn" class="dock-btn" aria-label="书包卡册">
+          <button type="button" id="mapAlbumBtn" class="dock-btn" aria-label="我的卡册">
             <svg><use href="#bag"></use></svg>
             <span>卡册</span>
-            <i class="dock-dot red hidden" id="mapFakeBadge">破壳!</i>
+            <i class="dock-dot red hidden" id="mapFakeBadge">觉醒</i>
           </button>
           <button type="button" id="mapQuickGoBtn" class="map-go-btn">
             <b id="mapQuickGoLabel">旧井盖</b>
@@ -172,17 +160,17 @@
               <b>
                 <span id="kidName">阿满</span>
                 <em id="stageBadge">翘边灌风</em>
-                <em id="riskyTag" class="risky-pill hidden">豪赌×2.5</em>
+                <em id="riskyTag" class="risky-pill hidden">加难</em>
               </b>
               <small id="stagePlace">梧桐老院子 · 旧井盖</small>
             </span>
           </button>
 
           <div class="battle-top-btns">
-            <button type="button" id="battleHelpBtn" class="round mini help-btn" aria-label="漫画招式图解">
+            <button type="button" id="battleHelpBtn" class="round mini help-btn" aria-label="拍卡怎么玩">
               <svg><use href="#help"></use></svg>
             </button>
-            <button type="button" id="battleRetryBtn" class="round mini" aria-label="1秒重拍">
+            <button type="button" id="battleRetryBtn" class="round mini" aria-label="重新挑战">
               <svg><use href="#refresh"></use></svg>
             </button>
             <button type="button" id="battleIntelBtn" class="round mini" aria-label="法宝与反应">
@@ -197,7 +185,7 @@
 
         <div class="statline">
           <div class="round-score" id="battlePotBox"><i class="marble"></i><b id="battlePotNum">2元</b></div>
-          <div>剩 <b id="remainNum">3</b> 张</div>
+          <div>还要翻 <b id="remainNum">3</b> 张</div>
           <div class="handcount" id="shotsBox"><svg><use href="#bolt"></use></svg><span id="shotsPrefix">剩</span> <b id="shotsLeftNum">5</b> 拍</div>
         </div>
 
@@ -218,12 +206,12 @@
 
       <footer class="bottom-ui">
         <div class="hint" id="hintArea">
-          <span id="hintSpan">按住井盖往后拉 · 瞄翘边外侧灌风</span>
+          <span id="hintSpan">按在翘边外侧，往后拖动再松手</span>
           <div class="gauge hidden" id="aimGauge">
             <div class="gauge-top">
               <b id="gaugeLeft">拱掌 65%</b>
-              <span id="gaugeMid">风吹翘边 ×2.4</span>
-              <strong id="gaugeRight">斩翻 1 张</strong>
+              <span id="gaugeMid">击中翘边</span>
+              <strong id="gaugeRight">预计翻 1 张</strong>
             </div>
             <div class="rail">
               <em id="gaugeSweet" class="sweet-band"></em>
@@ -239,11 +227,11 @@
           <button type="button" id="activeCardInfo" class="info-strip">
             <strong class="faction" id="activeSchool">火</strong>
             <b id="activeName">灰壳残麟</b>
-            <em class="star-chip" id="activeStarTag">1★</em>
+            <em class="star-chip" id="activeStarTag">1级</em>
             <em class="atk-chip" id="activeAtkTag">36</em>
             <em class="mat-chip hidden" id="activeMatTag">厚</em>
             <em class="mod-chip hidden" id="activeModChip">燕尾</em>
-            <span id="activePerk">错版伪标残卡，擦壳逐阶觉醒炽焰真灵</span>
+            <span id="activePerk">卡牌详情</span>
             <svg><use href="#next"></use></svg>
           </button>
         </div>
@@ -252,17 +240,17 @@
           <div id="hand"></div>
           <div id="energy">
             <div class="qi-head">
-              <span>气势</span>
+              <span>气势 2 格/次</span>
               <div class="meter" id="qiMeter"><i></i><i></i><i></i></div>
             </div>
             <div class="qi-actions">
               <button type="button" id="boostBtn" class="qi-btn boost" disabled>
-                <span class="qi-row"><svg><use href="#flame"></use></svg><b>爆气</b></span>
-                <small>耗2 · ×1.65</small>
+                <span class="qi-row"><svg><use href="#flame"></use></svg><b>加力</b></span>
+                <small>伤害 ×1.65</small>
               </button>
               <button type="button" id="extendBtn" class="qi-btn extend" disabled>
                 <span class="qi-row"><svg><use href="#plus"></use></svg><b>续拍</b></span>
-                <small>耗2 · +1拍</small>
+                <small>＋1 拍</small>
               </button>
             </div>
           </div>
@@ -281,44 +269,44 @@
       </header>
 
       <div class="stock shop-stock-bar">
-        <span class="free-ticket-pill hidden" id="shopFreePill">免费赠包 <b id="shopFreeNum">×0</b></span>
+        <span class="free-ticket-pill hidden" id="shopFreePill">免费卡包 <b id="shopFreeNum">×0</b></span>
         <span class="pts-pill" id="shopPtsPill">赠包进度 <b id="shopPtsNum">0/100</b></span>
-        <span class="shop-ssr-note">SSR 仅产自国运天外擂</span>
+        <button type="button" class="pack-rules" id="packRules">卡包与保底规则 <svg><use href="#help"></use></svg></button>
       </div>
 
       <!-- 柜台常驻沈婆婆迎客栏（点婆婆必换潮灵新词） -->
-      <button type="button" id="auntShenBar" class="aunt-bar" aria-label="和沈婆婆唠嗑">
+      <button type="button" id="auntShenBar" class="aunt-bar" aria-label="和沈婆婆聊聊">
         <div class="aunt-avatar-box">
           <div class="aunt-portrait"></div>
-          <span class="aunt-name-tag">沈婆婆</span>
+
         </div>
         <div class="aunt-bubble" id="auntBubble">
           <div class="aunt-bubble-head">
-            <em id="auntMoodTag">红白雨棚老江湖</em>
-            <small>点婆婆唠嗑</small>
+            <em id="auntMoodTag">沈婆婆</em>
+            <small>和她聊聊</small>
           </div>
-          <p id="auntSpeechText">放学啦？五毛《炽灵纪元》码齐了，一毛筐刚倒进新残卡！</p>
+          <p id="auntSpeechText">喜欢哪张，就换进下次上场的三张里。</p>
         </div>
       </button>
 
       <!-- 状态 A：逛店挑货态（3 包实体裸摆实景木柜台 + 轻盈斜切红箭指引红筐与铁皮盒） -->
       <div class="shop-browse-stage" id="shopBrowseStage">
         <div class="counter-packs-zone">
-          <div class="counter-zone-label"><span>木柜台潮灵卡包 · 点任意实体包直接上桌撕袋</span></div>
+          <div class="counter-zone-label"><span>挑一包拆开</span></div>
           <div class="counter-packs-row" id="counterPacksRow"></div>
         </div>
 
         <div class="counter-props-row">
           <button type="button" id="openBinBtn" class="prop-plaque bin-plaque">
             <span class="prop-stamp">1毛/张</span>
-            <b>一毛淘卡筐</b>
-            <small>扒拉漏货 · 掂沉手残卡</small>
+            <b>挑散卡</b>
+            <small>掂掂轻重再选</small>
             <i class="prop-arrow"><svg><use href="#arrow-down"></use></svg></i>
           </button>
           <button type="button" id="openModBoxBtn" class="prop-plaque mod-plaque">
-            <span class="prop-stamp teal" id="shopModBadge">4件改装</span>
-            <b>铁皮改卡盒</b>
-            <small>装卸改装 · 实时涨力道</small>
+            <span class="prop-stamp teal" id="shopModBadge">0 件可用</span>
+            <b>改装卡牌</b>
+            <small>挑一件装上试试</small>
             <i class="prop-arrow"><svg><use href="#arrow-down"></use></svg></i>
           </button>
         </div>
@@ -328,16 +316,16 @@
       <div class="shop-tear-stage hidden" id="shopTearStage">
         <div class="pack-title compact">
           <div class="pack-title-line">
-            <h2 id="packTitleH1">五毛平装潮灵包</h2>
-            <span class="pack-cap-strip" id="packCapStrip">上限 SR · 0阶伪标</span>
+            <h2 id="packTitleH1">平装包</h2>
+            <span class="pack-cap-strip" id="packCapStrip">3 张 · 最高 SR</span>
           </div>
         </div>
 
         <div class="pack-canvas-host">
           <div class="halo"></div>
           <canvas id="packCanvas"></canvas>
-          <div id="fakePulseTag" class="fake-pulse hidden">直觉共鸣 · 沉得反常</div>
-          <div id="packStarUpBanner" class="starup-banner hidden">升至 2★！力道 34 → 45 (+32%)</div>
+          <div id="fakePulseTag" class="fake-pulse hidden">卡背有点热</div>
+          <div id="packStarUpBanner" class="starup-banner hidden">升至 2级！力道 34 → 45 (+32%)</div>
         </div>
 
         <div class="pack-tear-foot">
@@ -348,36 +336,36 @@
             <button type="button" id="packPeelShortcut" class="simple-btn teal hidden">查看残卡</button>
           </div>
           <div class="pack-cta-row hidden" id="packDoneCta">
-            <button type="button" id="packAgainBtn" class="simple-btn sun">再撕一包</button>
-            <button type="button" id="packReturnCounterBtn" class="simple-btn">回柜台挑货</button>
+            <button type="button" id="packAgainBtn" class="simple-btn sun">再拆一包</button>
+            <button type="button" id="packReturnCounterBtn" class="simple-btn">回到柜台</button>
           </div>
         </div>
       </div>
 
       <!-- 底部紧凑 5 包大奖保底条 -->
-      <div class="shop-bottom-pity">
+      <div class="shop-bottom-pity" id="shopPity">
         <div class="pity-box" id="pityBox">
           <div class="pity-top">
-            <span id="pityLabel">距本档大奖保底</span>
+            <span id="pityLabel">连续未出大奖</span>
             <b id="pityCountText">0 / 5 包</b>
           </div>
           <div class="pity-segs" id="pitySegs"><i></i><i></i><i></i><i></i><i></i></div>
-          <small class="pity-sub">五毛最高SR · 一元最高HR · 秘藏最高UR/SP · SSR 仅产自国运天外擂</small>
+          <small class="pity-sub">连续 4 包没开出大奖，第 5 包必出。</small>
         </div>
       </div>
     </section>
 
-    <!-- ==================== 满屏视图 5：书包卡册 & 4 流派筛选 ==================== -->
+    <!-- ==================== 满屏视图 5：我的卡册 & 4 流派筛选 ==================== -->
     <section id="view-album" class="album view">
       <header class="topbar">
         <button type="button" id="albumBackBtn" class="round small" aria-label="返回"><svg><use href="#back"></use></svg></button>
-        <h1>书包卡册</h1>
+        <h1>我的卡册</h1>
         <span class="owned-count"><b id="ownedNum">5</b> / <span id="totalCardsNum">28</span></span>
       </header>
 
       <div class="relic-shelf" id="albumRelicShelf">
         <div class="relic-shelf-head">
-          <span>街区法宝 <small id="albumRelicCount">0 / 6</small></span>
+          <span>法宝 <small id="albumRelicCount">0 / 6</small></span>
           <button type="button" id="albumShopBtn" class="album-shop-link">去小卖部 <svg><use href="#next"></use></svg></button>
         </div>
         <div class="relic-strip" id="albumRelicStrip"></div>
@@ -389,7 +377,7 @@
         <button type="button" class="flt-tab" data-filter="fire" style="--flt-c:#FF5533">火</button>
         <button type="button" class="flt-tab" data-filter="volt" style="--flt-c:#B87CFF">雷</button>
         <button type="button" class="flt-tab" data-filter="iron" style="--flt-c:#FFB830">铁</button>
-        <button type="button" class="flt-tab" data-filter="fake" style="--flt-c:#FFD43B">伪标</button>
+        <button type="button" class="flt-tab" data-filter="fake" style="--flt-c:#FFD43B">残卡</button>
       </div>
 
       <div class="binder scroll-area" id="albumGrid"></div>
@@ -411,6 +399,7 @@
   </main>
 </div>
 
+<script src="assets/foley.js"></script>
 <script src="sfx.js"></script>
 <script src="p5-cine.js"></script>
 <script src="cards-v4.js"></script>

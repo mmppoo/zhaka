@@ -23,10 +23,10 @@
   const SWEET_BAND_WIDE = [0.62, 0.94];
 
   const STYLES = {
-    cup:     { id: 'cup',     name: '拱掌', short: '灌风', color: '#ffd36a', handIdx: 0, tip: '拍在翘边外侧，灌风触发风吹翘边 ×2.4' },
-    slice:   { id: 'slice',   name: '斜切', short: '破膜', color: '#5be1dd', handIdx: 2, tip: '侧手贴地切入，破覆膜吸地并高速滑撞' },
-    knuckle: { id: 'knuckle', name: '扣角', short: '撬边', color: '#ff7b45', handIdx: 1, tip: '单点砸边撬起厚卡，配铁卡打出重震连弹' },
-    throw:   { id: 'throw',   name: '飞卡', short: '留场', color: '#83f5a5', handIdx: 2, tip: '甩出实卡砸散叠堆，留场扫过触发二段连弹' }
+    cup:     { id: 'cup',     name: '拱掌', short: '灌风', color: '#ffd36a', handIdx: 0, tip: '按住翘边外侧，往后拖再松手' },
+    slice:   { id: 'slice',   name: '斜切', short: '破膜', color: '#5be1dd', handIdx: 2, tip: '沿卡边斜着拍，让膜卡滑向另一张卡' },
+    knuckle: { id: 'knuckle', name: '扣角', short: '撬边', color: '#ff7b45', handIdx: 1, tip: '对准厚卡一角，撬起对面的卡边' },
+    throw:   { id: 'throw',   name: '飞卡', short: '留场', color: '#83f5a5', handIdx: 2, tip: '飞卡会留在井盖上，下一拍可以借力' }
   };
 
   const INTENT_DEFAULTS = {
@@ -299,7 +299,7 @@
   function computeCombatAtkMult(cardStats) {
     // 透明战力映射：
     // 1) 基础档位与破壳阶段按柔和幂曲线拉开阶差（重盾铁熊 base 34 = 1.00×，N 约 0.78×，SR 约 1.26×，UR 约 1.61×，MR 约 1.83×）；
-    // 2) 升星（1★=1.00 / 2★=1.32 / 3★=1.72）、改卡加成与淬炼底劲 100% 线性无损放大，让每次变强肉眼可见！
+    // 2) 升星（1级=1.00 / 2级=1.32 / 3级=1.72）、改卡加成与淬炼底劲 100% 线性无损放大，让每次变强肉眼可见！
     const baseEffective = Math.max(10, (cardStats.baseAtk || 34) * (cardStats.peelMult || 1));
     const tierScale = Math.pow(baseEffective / 34, 0.28);
     const upgradeRatio = Math.max(0.5, (cardStats.atk || baseEffective) / baseEffective);
@@ -515,7 +515,7 @@
         const windBonus = (school === 'wind' || sDef.id === 'sp_fan') ? 0.22 : 0;
         const swallowBonus = modPhys.gapDmgMult ? (modPhys.gapDmgMult - 1) : 0;
         gapCritMult = clamp(2.15 + (usedGap - 14) * 0.035 + windBonus, 2.15, 2.45) * (1 + swallowBonus);
-        pushSynergy(synergies, synergySeen, 'gap_cup', 2.4);
+        pushSynergy(synergies, synergySeen, 'gap_cup', Number(gapCritMult.toFixed(2)));
         triggeredForCard.push('gap_cup');
       }
 
@@ -533,7 +533,7 @@
           const pushSpd = (85 + 150 * power) * field * relicPushMult / c.mat.mass;
           vx = windVecX * pushSpd; vy = windVecY * pushSpd; spin = (side * 0.03) / c.mat.mass;
           curlDelta[bestEntryEdge] = clamp(11 * power * field * c.mat.curlEase + relicPryBonus, 3, 24);
-          if (trigGapCup) critTag = '风吹翘边 ×2.4';
+          if (trigGapCup) critTag = `翘边 ×${Number(gapCritMult.toFixed(2))}`;
           else if (usedGap >= 12) critTag = `进风 ${gapCritMult.toFixed(1)}×`;
           outcome = 'pry';
           reason = c.mat.id === 'film' && suction > 0.5 ? '膜卡吸地，换斜切' : '吹翘边角';
@@ -647,12 +647,12 @@
       if (willFlip) {
         outcome = 'flip';
         reason = c.intent
-          ? '破招打断！'
-          : trigOilFire ? '火炸油膜斩翻'
-          : trigWaterVolt ? '雷导水洼斩翻'
-          : trigIronImpact ? '铁撞连弹斩翻'
-          : trigGapCup ? '风吹翘边斩翻'
-          : sweet ? '巧劲斩翻'
+          ? '打断成功'
+          : trigOilFire ? '火炸油膜翻卡'
+          : trigWaterVolt ? '雷导水洼翻卡'
+          : trigIronImpact ? '铁撞连弹翻卡'
+          : trigGapCup ? '风吹翘边翻卡'
+          : sweet ? '巧劲翻卡'
           : '掀翻！';
       }
 
@@ -748,10 +748,8 @@
       this.pillars = [];
       this.trails = [];
       this.floatTexts = [];
-      this.mangaSfx = [];
       this.speedLines = null;
       this.headline = null;
-      this.comboBadge = null;
       this.flash = null;
       this.strikeAnim = null;
       this.mythGhost = null;
@@ -848,10 +846,8 @@
       this.pillars = [];
       this.trails = [];
       this.floatTexts = [];
-      this.mangaSfx = [];
       this.speedLines = null;
       this.headline = null;
-      this.comboBadge = null;
       this.flash = null;
       this.strikeAnim = null;
       this.mythGhost = null;
@@ -920,7 +916,15 @@
     }
 
     spawnText(x, y, text, color = '#ffe585', size = 15) {
-      this.floatTexts.push({ x, y, text, color, size, age: 0, life: 0.95 });
+      if (text.startsWith('−')) {
+        const nearby = this.floatTexts.find(t => t.age < .18 && t.text.startsWith('−') && dist(t.x,t.y,x,y) < 36);
+        if (nearby) {
+          nearby.text = '−' + (Number(nearby.text.slice(1)) + Number(text.slice(1)));
+          return;
+        }
+        y = Math.max(-87, y);
+      }
+      this.floatTexts.push({ x: clamp(x, -155, 155), y, text, color, size, age: 0, life: .76 });
     }
 
     triggerHitStop(sec = 0.055) {
@@ -934,7 +938,7 @@
       if (this.speedLines && this.speedLines.age < 0.08 && this.speedLines.intensity > nextInt) {
         return this.speedLines;
       }
-      const rayCount = 44;
+      const rayCount = 23;
       const rays = [];
       for (let i = 0; i < rayCount; i++) {
         const baseA = (i / rayCount) * TAU;
@@ -953,93 +957,6 @@
         rays
       };
       return this.speedLines;
-    }
-
-    spawnMangaSfx(text, x, y, tone = 'gold', opts = {}) {
-      const label = String(text || '').trim();
-      if (!label) return null;
-
-      const palettes = {
-        gold:      { top: '#fff9cc', mid: '#ffd347', bot: '#ff8a1f', burst: '#ffae2b', spark: '#fff4b0', ink: '#120a0d' },
-        red:       { top: '#fff3a8', mid: '#ff5c2e', bot: '#c91612', burst: '#ff3b1f', spark: '#ffe078', ink: '#14080b' },
-        fire:      { top: '#fff3a8', mid: '#ff5c2e', bot: '#c91612', burst: '#ff3b1f', spark: '#ffe078', ink: '#14080b' },
-        clear:     { top: '#fff7b8', mid: '#ff4e26', bot: '#b81010', burst: '#ff361c', spark: '#ffe680', ink: '#14070a' },
-        cyan:      { top: '#edffff', mid: '#63f0e5', bot: '#139db8', burst: '#32dfd6', spark: '#d9fffc', ink: '#0a141c' },
-        wind:      { top: '#edffff', mid: '#63f0e5', bot: '#139db8', burst: '#32dfd6', spark: '#d9fffc', ink: '#0a141c' },
-        interrupt: { top: '#edffff', mid: '#63f0e5', bot: '#139db8', burst: '#32dfd6', spark: '#d9fffc', ink: '#0a141c' },
-        jade:      { top: '#f2fff7', mid: '#78ffb8', bot: '#19b86c', burst: '#3be893', spark: '#fff59e', ink: '#0b1912' },
-        sweet:     { top: '#f2fff7', mid: '#78ffb8', bot: '#19b86c', burst: '#3be893', spark: '#fff59e', ink: '#0b1912' },
-        volt:      { top: '#f7edff', mid: '#c78cff', bot: '#7538eb', burst: '#b16aff', spark: '#8ef6ff', ink: '#120a1e' },
-        purple:    { top: '#f7edff', mid: '#c78cff', bot: '#7538eb', burst: '#b16aff', spark: '#8ef6ff', ink: '#120a1e' },
-        iron:      { top: '#fff5c7', mid: '#ffbe45', bot: '#d45e12', burst: '#ff9429', spark: '#ffe88a', ink: '#180c08' }
-      };
-      const palette = palettes[tone] || palettes.gold;
-      const scale = clamp(Number(opts.scale) || 1.0, 0.78, 1.32);
-      const life = clamp(Number(opts.life) || 0.74, 0.5, 1.15);
-      const priority = Number(opts.priority) || 1;
-
-      const baseFontSize = label.length <= 3 ? 33 : label.length <= 5 ? 29 : 25;
-      const fontSize = Math.round(baseFontSize * scale);
-      const estHalfW = clamp(label.length * fontSize * 0.44 + 30, 56, 126);
-      const maxX = Math.max(24, 182 - estHalfW);
-
-      let safeX = clamp(Number(x) || 0, -maxX, maxX);
-      let safeY = clamp((Number(y) || 0) - 24, -76, 114);
-
-      // 与已有拟声词自动错开，避免重叠糊成一团
-      for (const prev of this.mangaSfx) {
-        if (Math.hypot(prev.x - safeX, prev.y - safeY) < 52) {
-          const candUp = safeY - 48;
-          const candDown = safeY + 48;
-          safeY = candUp >= -76 ? candUp : clamp(candDown, -76, 114);
-        }
-      }
-
-      // 若是清桌大字（高优先级），压住同帧小字让画面霸气干净
-      if (priority >= 10) {
-        this.mangaSfx = this.mangaSfx.filter((m) => m.priority >= 8);
-      } else if (this.mangaSfx.length >= 3) {
-        this.mangaSfx.sort((a, b) => a.priority - b.priority || b.age - a.age);
-        this.mangaSfx.shift();
-      }
-
-      // 预生成确定性手绘锯齿底星顶点参数
-      const spikes = label.length >= 5 ? 18 : 14;
-      const spikeFactors = [];
-      const seed = label.charCodeAt(0) * 13 + Math.round(Math.abs(safeX + safeY));
-      for (let i = 0; i < spikes * 2; i++) {
-        const isOuter = i % 2 === 0;
-        const n = Math.abs(Math.sin((i + 1) * 19.19 + seed * 0.37));
-        spikeFactors.push(isOuter ? (0.94 + n * 0.34) : (0.52 + n * 0.16));
-      }
-
-      const item = {
-        text: label,
-        x: Number(safeX.toFixed(1)),
-        y: Number(safeY.toFixed(1)),
-        tone,
-        palette,
-        fontSize,
-        scale,
-        tilt: (safeX >= 0 ? -1 : 1) * (0.06 + (seed % 5) * 0.014),
-        age: 0,
-        life,
-        priority,
-        spikes,
-        spikeFactors,
-        seed
-      };
-      this.mangaSfx.push(item);
-      return item;
-    }
-
-    _fireShotSfxOnce(key, text, x, y, tone, opts = {}) {
-      if (this._shotCtx) {
-        if (!this._shotCtx._sfxFired) this._shotCtx._sfxFired = new Set();
-        if (this._shotCtx._sfxFired.has(key)) return null;
-        this._shotCtx._sfxFired.add(key);
-      }
-      return this.spawnMangaSfx(text, x, y, tone, opts);
     }
 
     setTutorialGuide(guide) {
@@ -1116,7 +1033,6 @@
       this._recordSynergy('oil_fire');
       this.triggerHitStop(0.068);
       this.triggerSpeedLines('#ff6a2b', 1.18, 0.43);
-      this._fireShotSfxOnce('oil_fire', '轰!!', cx, cy, 'red', { scale: 1.08, priority: 6 });
       this.shake = Math.max(this.shake, 11);
       this.spawnFlash('#ff8838', 0.34, 0.28);
       this.spawnPillar(cx, cy, '#ff7d30', 64 * scale, 185 * scale, 0.4);
@@ -1125,7 +1041,6 @@
       this.spawnSprite(0, cx, cy, 205 * scale, 0.4);
       this.spawnDust(cx, cy, '#ff8e3c', 28, 255);
       this.spawnDust(cx, cy, '#fff3b0', 14, 195);
-      this.spawnText(cx, cy - 34, '火炸油膜！', '#ffae52', 19);
       host.V4SFX.slap('cup', 1.25);
       host.V4SFX.vibrate([26, 28, 35]);
 
@@ -1158,7 +1073,6 @@
       this._recordSynergy('water_volt');
       this.triggerHitStop(0.056);
       this.triggerSpeedLines('#cfa0ff', 1.02, 0.40);
-      this._fireShotSfxOnce('water_volt', '滋啦!!', originCard.x, originCard.y, 'volt', { priority: 5 });
       this.spawnFlash('#b994ff', 0.24, 0.24);
       this.spawnRing(originCard.x, originCard.y, 118, '#cba3ff', 4.5, 0.34);
       this.spawnSprite(8, originCard.x, originCard.y, 138, 0.34);
@@ -1187,7 +1101,6 @@
       this._recordSynergy('iron_impact');
       this.triggerHitStop(0.056);
       this.triggerSpeedLines('#ffba49', 1.02, 0.40);
-      this._fireShotSfxOnce('iron_impact', '咚!! 连弹!!', cx, cy, 'iron', { priority: 5 });
       this.shake = Math.max(this.shake, 9.5);
       this.spawnRing(cx, cy, radius, '#ffca44', 5.4, 0.38);
       this.spawnRing(cx, cy, radius * 0.62, '#ff8e42', 3.2, 0.28);
@@ -1221,7 +1134,7 @@
       this.spawnText(
         c.x + (Math.random() - 0.5) * 14,
         c.y - 22 - (isChain ? 14 : 0),
-        tag ? `${tag} -${dmg}` : `-${dmg}`,
+        '−' + dmg,
         c.hp === 0 ? '#ffdf6b' : isBig ? '#ff9d5c' : '#fffce7',
         c.hp === 0 ? 18 : isBig ? 15 : 13
       );
@@ -1261,8 +1174,7 @@
         modPhys: modObj?.phys || {},
         relics,
         hasRelic,
-        strikerSchools: getStrikerSchools(ev.sDef, modObj),
-        _sfxFired: new Set()
+        strikerSchools: getStrikerSchools(ev.sDef, modObj)
       };
 
       this.shotStats = {
@@ -1291,7 +1203,7 @@
       const sch = host.V4Cards.SCHOOLS[strikerSchool] || host.V4Cards.SCHOOLS.wind;
       const spriteIdx = strikerSchool === 'volt' ? 8 : strikerSchool === 'wind' || style === 'slice' ? 4 : strikerSchool === 'fire' ? 0 : 1;
 
-      host.V4SFX.slap(style, 0.78 + power * 0.55);
+      host.V4SFX.slap(style, 0.54 + power * 0.72, anchor.x);
       host.V4SFX.vibrate(style === 'knuckle' ? 28 : 18);
 
       // #4 巧劲完美时机反馈：顿帧 + 集中速度线 + 手绘拟声「啪!!」+ 屏幕金闪 + 清脆金鸣！
@@ -1300,22 +1212,14 @@
         host.V4SFX.vibrate([18, 25, 22]);
         this.triggerHitStop(0.048);
         this.triggerSpeedLines('#7effb8', 0.94, 0.38);
-        this._fireShotSfxOnce('sweet', '啪!!', anchor.x, anchor.y, 'jade', { priority: 3 });
         this.spawnFlash('#ffe67a', 0.36, 0.28);
         this.spawnRing(anchor.x, anchor.y, 128, '#8affbc', 5.0, 0.36);
         this.spawnDust(anchor.x, anchor.y, '#ffe882', 18, 210);
-        this.spawnText(anchor.x, anchor.y - 30, `巧劲 ×${ev.sweetMult.toFixed(2)}`, '#8affbc', 16);
       }
 
       // #3 连招升调与漂浮倍率徽章
       if (ev.opts.combo >= 1 && (ev.impacts.length > 0 || ev.relayHits.length > 0)) {
         host.V4SFX.comboUp(Math.min(5, ev.opts.combo));
-        this.comboBadge = {
-          combo: ev.opts.combo,
-          mult: ev.comboMult,
-          age: 0,
-          life: 1.05
-        };
       }
 
       // #8 爆气金浪与强攻特效
@@ -1390,7 +1294,6 @@
           this._recordSynergy('gap_cup');
           this.triggerHitStop(0.052);
           this.triggerSpeedLines('#6bf2e6', 1.0, 0.40);
-          this._fireShotSfxOnce('gap_cup', '呼—掀翻!!', c.x, c.y, 'cyan', { priority: 5 });
           this.spawnSprite(4, c.x, c.y, 175, 0.34);
           this.spawnRing(c.x, c.y, 108, '#ffdf6b', 4.4, 0.34);
           this.spawnDust(c.x, c.y, '#7eeada', 16, 215);
@@ -1404,8 +1307,7 @@
 
         const flipped = this.applyDamage(c, imp.damage, angle, imp.critTag, false);
         if (!flipped) {
-          if (imp.outcome === 'press') this.spawnText(c.x, c.y - 36, '压平减伤', '#bcc6d4', 12);
-          else if (imp.outcome === 'pry') {
+          if (imp.outcome === 'pry') {
             this.shotStats.priedCount++;
             c.vz = Math.max(c.vz, 130 + 60 * imp.field);
             c.omega = (Math.random() > 0.5 ? 1 : -1) * 2.1;
@@ -1438,7 +1340,6 @@
         this.triggerHitStop(0.058);
         this.triggerSpeedLines('#ffba49', 1.06, 0.42);
         const from = rel.from, to = rel.to;
-        this._fireShotSfxOnce('iron_impact', '咚!! 连弹!!', to.x, to.y, 'iron', { priority: 5 });
         const ang = Math.atan2(to.x - from.x, -(to.y - from.y));
         const d = dist(from.x, from.y, to.x, to.y) || 1;
         this.trails.push({ x1: from.x, y1: from.y, x2: to.x, y2: to.y, color: '#78f5a3', width: 8, age: 0, life: 0.42 });
@@ -1458,36 +1359,19 @@
         this.triggerHitStop(0.064);
         this.triggerSpeedLines('#ffd85c', 1.12, 0.42);
       }
-      const synList = this.shotStats.synergiesTriggered;
-      const headLabel = this.shotStats.interruptedIntent ? '破招打断！'
-        : this.shotStats.synergyIds.includes('oil_fire') ? '火炸油膜！'
-        : ev.boosted ? '爆气炸拍！'
-        : this.shotStats.relayTriggered ? '二段连弹！'
-        : this.shotStats.synergyIds.includes('water_volt') ? '雷导水洼！'
-        : this.shotStats.synergyIds.includes('iron_impact') ? '铁撞连弹！'
-        : fc >= 3 ? `一拍 ${fc} 翻！`
-        : ev.sweet && fc > 0 ? '巧劲斩翻！'
-        : fc === 2 ? '双翻！'
-        : fc === 1 ? '翻面！'
-        : ev.sweet ? '巧劲命中！'
-        : this.shotStats.priedCount > 0 ? '撬出风口'
-        : '';
-
-      if (headLabel) {
-        const subParts = [];
-        if (synList.length) subParts.push(synList.slice(0, 2).join(' · '));
-        if (ev.sweet) subParts.push(`巧劲 ×${ev.sweetMult.toFixed(2)}`);
-        subParts.push(`总伤 ${this.shotStats.totalDamage}`);
-        this.headline = {
-          text: headLabel,
-          sub: subParts.join(' · '),
-          gold: fc > 0 || ev.sweet || ev.boosted || this.shotStats.interruptedIntent,
-          danger: false,
-          age: 0,
-          life: 0.88
-        };
-      }
-
+      // 同一拍只保留一个结果。数字跟随卡片，主结果留在井盖上沿。
+      const message = this.shotStats.interruptedIntent ? '打断成功'
+        : this.shotStats.synergyIds.includes('oil_fire') ? '油迹引爆'
+        : this.shotStats.synergyIds.includes('water_volt') ? '水洼导电'
+        : this.shotStats.relayTriggered ? '飞卡接力'
+        : this.shotStats.synergyIds.includes('iron_impact') ? '铁卡连撞'
+        : ev.boosted ? '爆气'
+        : ev.sweet ? '巧劲'
+        : this.shotStats.priedCount ? '卡角翘起' : '';
+      this.headline = {
+        text: message, hits: fc, danger: false, age: 0, life: .83,
+        missed: ev.impacts.length === 0 && ev.relayHits.length === 0
+      };
       return ev;
     }
 
@@ -1502,24 +1386,22 @@
 
       if (flipped) {
         this.shotStats.flippedCount++;
-        host.V4SFX.flip(this.shotStats.flippedCount);
+        host.V4SFX.flip(this.shotStats.flippedCount, c.x);
         this.spawnDust(c.x, c.y, '#ffe178', 14, 175);
         this.spawnSprite(1, c.x, c.y, 108, 0.28);
 
-        // #9 提前翻掉阵眼卡 → 破招打断！
+        // #9 提前翻掉阵眼卡 → 打断成功
         const hadIntent = !!c.intent;
         if (hadIntent) {
           c.intent = null;
           this.shotStats.interruptedIntent = true;
           this.triggerHitStop(0.072);
           this.triggerSpeedLines('#5ff5e6', 1.22, 0.44);
-          this._fireShotSfxOnce('interrupt', '破招!!', c.x, c.y, 'cyan', { scale: 1.1, priority: 8 });
           host.V4SFX.interrupt();
           host.V4SFX.vibrate([24, 34, 30]);
           this.spawnFlash('#7eeada', 0.34, 0.28);
           this.spawnRing(c.x, c.y, 134, '#7eeada', 5.2, 0.38);
           this.spawnDust(c.x, c.y, '#7eeada', 24, 235);
-          this.spawnText(c.x, c.y - 38, '破招打断！', '#7eeada', 19);
         }
 
         if (this.shotStats.flippedCount >= 2) {
@@ -1532,7 +1414,6 @@
         if (remainLiveTargets === 0) {
           this.triggerHitStop(0.085);
           this.triggerSpeedLines('#ff4b2b', 1.38, 0.46);
-          this._fireShotSfxOnce('table_clear', '炸翻全场!!', 0, -14, 'red', { scale: 1.18, life: 0.94, priority: 10 });
           this.shake = Math.max(this.shake, 12.5);
           this.spawnFlash('#ff7638', 0.42, 0.34);
         }
@@ -1598,7 +1479,7 @@
           this.spawnText(
             anchor.x,
             anchor.y - 34,
-            anchor.intent.turns === 1 ? '下拍发动！' : `蓄势 ${anchor.intent.turns} 拍`,
+            anchor.intent.turns === 1 ? '下一拍出招' : `还剩 ${anchor.intent.turns} 拍`,
             '#ff7866',
             13
           );
@@ -1629,7 +1510,6 @@
             t.curls = t.curls.map((v) => Math.max(0, v - 12));
             this.spawnRing(t.x, t.y, 44, '#ff7866', 2.4, 0.28);
           }
-          this.spawnText(anchor.x, anchor.y - 32, '压平全场翘角', '#ff8c7a', 15);
         } else if (move === 'armor') {
           // 加固最硬两张卡血量
           const hardest = liveTargets
@@ -1652,7 +1532,6 @@
           if (this.puddles.length < 3) {
             this.puddles.push({ x: anchor.x, y: anchor.y, rx: 72, ry: 52, rot: (Math.random() - 0.5) * 0.5 });
           }
-          this.spawnText(anchor.x, anchor.y - 32, '泼水增膜！', '#7ee8ff', 15);
         } else if (move === 'oil') {
           // 泼油覆膜
           const oilTargets = liveTargets
@@ -1666,7 +1545,6 @@
           if (this.oilSpots.length < 3) {
             this.oilSpots.push({ x: anchor.x, y: anchor.y, rx: 58, ry: 42, rot: (Math.random() - 0.5) * 0.6 });
           }
-          this.spawnText(anchor.x, anchor.y - 32, '泼洒油膜！', '#e1a8ff', 15);
         } else if (move === 'wind') {
           // 阵风偏移阵型
           for (const t of liveTargets) {
@@ -1676,7 +1554,6 @@
             t.y = Math.sin(ang) * r;
             t.angle += 0.32;
           }
-          this.spawnText(anchor.x, anchor.y - 32, '阵风移阵！', '#7eeada', 15);
         }
 
         this.headline = {
@@ -1721,11 +1598,6 @@
           this.speedLines.age += cdt * 0.35;
           if (this.speedLines.age >= this.speedLines.life) this.speedLines = null;
         }
-        for (let i = this.mangaSfx.length - 1; i >= 0; i--) {
-          const ms = this.mangaSfx[i];
-          ms.age += cdt * 0.55;
-          if (ms.age >= ms.life) this.mangaSfx.splice(i, 1);
-        }
         return;
       }
 
@@ -1737,15 +1609,9 @@
       if (this.strikeAnim) { this.strikeAnim.age += cdt; if (this.strikeAnim.age >= this.strikeAnim.life) this.strikeAnim = null; }
       if (this.mythGhost) { this.mythGhost.age += cdt; if (this.mythGhost.age >= this.mythGhost.life) this.mythGhost = null; }
       if (this.headline) { this.headline.age += cdt; if (this.headline.age >= this.headline.life) this.headline = null; }
-      if (this.comboBadge) { this.comboBadge.age += cdt; if (this.comboBadge.age >= this.comboBadge.life) this.comboBadge = null; }
       if (this.flash) { this.flash.age += cdt; if (this.flash.age >= this.flash.life) this.flash = null; }
       if (this.speedLines) { this.speedLines.age += cdt; if (this.speedLines.age >= this.speedLines.life) this.speedLines = null; }
 
-      for (let i = this.mangaSfx.length - 1; i >= 0; i--) {
-        const ms = this.mangaSfx[i];
-        ms.age += cdt;
-        if (ms.age >= ms.life) this.mangaSfx.splice(i, 1);
-      }
 
       for (let i = this.particles.length - 1; i >= 0; i--) {
         const p = this.particles[i]; p.age += cdt; p.x += p.vx * cdt; p.y += p.vy * cdt; p.vx *= 0.92; p.vy *= 0.92;
@@ -2217,9 +2083,7 @@
       }
 
       if (this.mythGhost) this._drawMythGhost(g, this.mythGhost);
-      if (this.comboBadge) this._drawComboBadge(g, this.comboBadge);
       if (this.headline) this._drawHeadline(g, this.headline);
-      if (this.mangaSfx.length) this._drawMangaSfx(g, now);
 
       for (const f of this.floatTexts) {
         const a = 1 - Math.max(0, (f.age - 0.45) / (f.life - 0.45));
@@ -2241,7 +2105,7 @@
       // 巧劲金闪 / 爆气金浪 / 破招青闪 / 气爆火闪（全屏柔和光晕，绝不刺眼）
       if (this.flash) {
         const u = clamp(this.flash.age / this.flash.life, 0, 1);
-        const a = this.flash.alpha * (1 - u) * (1 - u);
+        const a = this.flash.alpha * .6 * (1 - u) * (1 - u);
         g.save();
         g.globalCompositeOperation = 'screen';
         g.globalAlpha = a;
@@ -2332,7 +2196,7 @@
         g.restore();
       }
 
-      // 原版同款炫光瞄准描边（金=斩翻，青=撬/滑，暗=压平）
+      // 原版同款炫光瞄准描边（金=翻卡，青=撬/滑，暗=压平）
       if (previewImpact && !this.simulating) {
         const ringColor = previewImpact.willFlip ? '#ffd53c' : previewImpact.outcome === 'press' ? '#8694a8' : '#73eeff';
         g.save();
@@ -2496,7 +2360,7 @@
         g.restore();
       }
 
-      // 5. 原版同款左上圆形预演角标（对勾斩翻 / 破 / 撬 / 压；遇阵眼卡时错开到左侧中部，绝不遮挡红菱形 `!`）
+      // 5. 原版同款左上圆形预演角标（对勾翻卡 / 破 / 撬 / 压；遇阵眼卡时错开到左侧中部，绝不遮挡红菱形 `!`）
       if (previewImpact && !this.simulating) {
         const col = previewImpact.willInterrupt ? '#7eeada' : previewImpact.willFlip ? '#ffd53c' : previewImpact.outcome === 'press' ? '#95a3b5' : '#73eeff';
         const badgeY = c.intent ? c.y - c.h * 0.5 + 25 : c.y - c.h * 0.5 + 4;
@@ -2606,145 +2470,38 @@
       g.restore();
     }
 
-    _drawComboBadge(g, cb) {
-      const u = clamp(cb.age / cb.life, 0, 1);
-      const fade = 1 - Math.max(0, (u - 0.65) / 0.35);
-      const sc = 0.78 + 0.22 * easeOut(u * 5);
-      g.save();
-      g.globalAlpha = fade;
-      g.translate(114, -148 - u * 10);
-      g.scale(sc, sc);
-      g.transform(1, -0.04, -0.14, 1, 0, 0);
-      g.fillStyle = '#181020db';
-      g.strokeStyle = '#ffcf5c';
-      g.lineWidth = 2;
-      g.beginPath();
-      g.moveTo(-48, -15); g.lineTo(48, -15); g.lineTo(42, 15); g.lineTo(-54, 15);
-      g.closePath();
-      g.fill(); g.stroke();
-      g.font = `1000 14px ${fonts}`;
-      g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.lineWidth = 3.5; g.strokeStyle = '#140c10';
-      const txt = `连招 ×${cb.mult.toFixed(cb.mult % 1 === 0 ? 0 : 1)}`;
-      g.strokeText(txt, -3, 0.5);
-      g.fillStyle = '#ffe37a';
-      g.fillText(txt, -3, 0);
-      g.restore();
-    }
-
     _drawHeadline(g, hl) {
       const u = clamp(hl.age / hl.life, 0, 1);
-      const fade = 1 - Math.max(0, (u - 0.72) / 0.28);
-      const sc = 0.72 + 0.28 * easeOut(u * 4) + 0.1 * Math.sin(Math.min(1, u / 0.28) * PI);
+      const hits = hl.danger ? 0 : this.shotStats.flippedCount;
+      const text = hl.danger ? hl.text : hl.missed ? '拍空了'
+        : hits >= 2 ? `一拍翻了 ${hits} 张！`
+        : hits ? (hl.text ? hl.text + '翻卡！' : '翻过来了！') : hl.text;
+      if (!text) return;
       g.save();
-      g.globalAlpha = fade;
-      g.translate(0, -120 - 22 * u);
-      g.rotate(-0.08);
-      g.scale(sc, sc);
-      g.transform(1, 0, -0.13, 1, 0, 0);
-      g.fillStyle = hl.danger ? '#4a0b0ee0' : '#200e0ac9';
+      g.globalAlpha = Math.min(1, (1 - u) * 4);
+      g.translate(0, -127 - 8 * u);
+      g.rotate(-.055);
+      const sc = .8 + .2 * easeOut(u * 7) + .06 * Math.sin(Math.min(1,u * 6) * PI);
+      g.scale(sc,sc);
+      g.font = `900 22px ${fonts}`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      const r = g.measureText(text).width * .5 + 16;
+      const color = hl.danger ? '#ffa176' : hits ? '#ffdb61' : '#83ecdc';
+      g.fillStyle = '#0b3143';
       g.beginPath();
-      g.moveTo(-104, -15); g.lineTo(98, -18); g.lineTo(106, 14); g.lineTo(-98, 16); g.closePath(); g.fill();
-      g.font = `1000 29px ${fonts}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.lineWidth = 7; g.strokeStyle = '#140f12'; g.strokeText(hl.text, 0, 0);
-      g.fillStyle = hl.danger ? '#ff7c68' : hl.gold ? '#ffde81' : '#fffce7'; g.fillText(hl.text, 0, -1);
-      g.font = `1000 14.5px ${fonts}`; g.lineWidth = 4;
-      g.strokeText(hl.sub, 0, 27); g.fillStyle = hl.danger ? '#ffd0c4' : '#ffe990'; g.fillText(hl.sub, 0, 27);
+      g.moveTo(-r - 6, -18);
+      g.quadraticCurveTo(0,-21, r + 5,-15);
+      g.lineTo(r - 3, 16);
+      g.quadraticCurveTo(0, 20, -r, 16);
+      g.closePath();
+      g.fill();
+      g.lineWidth = 2;
+      g.strokeStyle = color;
+      g.stroke();
+      g.fillStyle = color;
+      g.fillText(text,0,0);
       g.restore();
-    }
-
-    _drawMangaSfx(g, now) {
-      for (const ms of this.mangaSfx) {
-        const u = clamp(ms.age / ms.life, 0, 1);
-        const popT = clamp(u / 0.18, 0, 1);
-        const overshoot = popT < 0.65
-          ? lerp(0.28, 1.24, easeOut(popT / 0.65))
-          : lerp(1.24, 1.0, (popT - 0.65) / 0.35);
-        const fade = u > 0.72 ? 1 - (u - 0.72) / 0.28 : 1;
-        const rattle = u < 0.22 ? (1 - u / 0.22) * 3.8 : 0;
-        const rx = rattle ? Math.sin(now * 0.12 + ms.seed) * rattle : 0;
-        const ry = rattle ? Math.cos(now * 0.14 + ms.seed) * rattle : 0;
-
-        g.save();
-        g.globalAlpha = clamp(fade, 0, 1);
-        g.translate(ms.x + rx, ms.y - u * 12 + ry);
-        g.rotate(ms.tilt);
-        g.scale(overshoot, overshoot);
-        g.transform(1, -0.05, -0.18, 1, 0, 0);
-
-        g.font = `1000 ${ms.fontSize}px ${fonts}`;
-        const textW = g.measureText ? g.measureText(ms.text).width : ms.text.length * ms.fontSize * 0.9;
-        const starRx = Math.max(46, textW * 0.66 + 18);
-        const starRy = Math.max(26, ms.fontSize * 0.88 + 10);
-
-        const traceBurst = (dx, dy, mult) => {
-          g.beginPath();
-          const totalPts = ms.spikes * 2;
-          for (let i = 0; i < totalPts; i++) {
-            const a = (i / totalPts) * TAU - PI * 0.5;
-            const rf = ms.spikeFactors[i] * mult;
-            const px = dx + Math.cos(a) * starRx * rf;
-            const py = dy + Math.sin(a) * starRy * rf;
-            if (i === 0) g.moveTo(px, py);
-            else g.lineTo(px, py);
-          }
-          g.closePath();
-        };
-
-        // 1. 硬质实心漫画黑影偏移
-        traceBurst(4.5, 5.5, 1.03);
-        g.fillStyle = 'rgba(10, 6, 10, 0.90)';
-        g.fill();
-
-        // 2. 锯齿爆裂底星 + 粗黑漫画墨边
-        traceBurst(0, 0, 1.0);
-        g.fillStyle = ms.palette.burst;
-        g.fill();
-        g.lineJoin = 'round';
-        g.lineWidth = 3.6;
-        g.strokeStyle = ms.palette.ink;
-        g.stroke();
-
-        // 3. 内层炽亮闪星（拉出双层厚涂爆发感）
-        traceBurst(0, 0, 0.68);
-        g.fillStyle = ms.palette.spark;
-        g.globalAlpha = clamp(fade, 0, 1) * 0.85;
-        g.fill();
-        g.globalAlpha = clamp(fade, 0, 1);
-
-        // 4. 外围手绘黑金飞溅墨点
-        for (let k = 0; k < 6; k++) {
-          const a = (k / 6) * TAU + (ms.seed % 7) * 0.28;
-          const distM = 1.12 + u * 0.26 + (k % 2) * 0.14;
-          const dx = Math.cos(a) * starRx * distM;
-          const dy = Math.sin(a) * starRy * distM;
-          const rDot = (k % 2 === 0 ? 3.4 : 2.3) * (1 - u * 0.4);
-          g.beginPath();
-          g.arc(dx, dy, Math.max(0.8, rDot), 0, TAU);
-          g.fillStyle = k % 2 === 0 ? ms.palette.spark : ms.palette.ink;
-          g.fill();
-        }
-
-        // 5. 漫画拟声大字：硬黑偏移影 + lineWidth 6 粗墨边 + 厚涂渐变填色
-        g.textAlign = 'center';
-        g.textBaseline = 'middle';
-        g.lineJoin = 'round';
-        g.lineCap = 'round';
-        g.fillStyle = 'rgba(10, 5, 9, 0.92)';
-        g.fillText(ms.text, 3.5, 4.5);
-
-        g.lineWidth = 6.5;
-        g.strokeStyle = ms.palette.ink;
-        g.strokeText(ms.text, 0, 0);
-
-        const tGrad = g.createLinearGradient(0, -ms.fontSize * 0.55, 0, ms.fontSize * 0.55);
-        tGrad.addColorStop(0, ms.palette.top);
-        tGrad.addColorStop(0.52, ms.palette.mid);
-        tGrad.addColorStop(1, ms.palette.bot);
-        g.fillStyle = tGrad;
-        g.fillText(ms.text, 0, -0.5);
-        g.restore();
-      }
     }
 
     _drawSpeedLines(g, now) {
@@ -2997,7 +2754,7 @@
         }
         g.restore();
       } else if (ts.step === 2 && ts.pv && ts.pv.valid && ts.pv.sweet) {
-        // Step 2 进入翡翠巧劲窗：在准星外围追加亮翡翠呼吸环
+        // Step 2 进入巧劲窗：在准星外围追加亮翡翠呼吸环
         const ax = ts.pv.anchor.x;
         const ay = ts.pv.anchor.y;
         const pulse = (now * 0.0018) % 1;
@@ -3020,28 +2777,28 @@
         const { target, isDragging, lockedOn } = ts;
         const labelY = target.y < -82 ? target.y + 38 : target.y - 36;
         if (!isDragging) {
-          this._drawMangaCalloutTag(g, target.x, labelY + bob, '按住向后拉 · 拍这儿灌风！', {
+          this._drawMangaCalloutTag(g, target.x, labelY + bob, '从这里起手', {
             fillTop: '#fff3a8',
             fillBot: '#ffb833',
             textCol: '#1b0d06',
             fontSize: 12
           });
         } else if (lockedOn) {
-          this._drawMangaCalloutTag(g, target.x, labelY + bob, '对！松手开拍！', {
+          this._drawMangaCalloutTag(g, target.x, labelY + bob, '松手！', {
             fillTop: '#b8ffea',
             fillBot: '#29d89c',
             textCol: '#07241a',
             fontSize: 12.5
           });
         } else if (ts.nearTarget) {
-          this._drawMangaCalloutTag(g, target.x, labelY + bob, '继续向后拉蓄力！', {
+          this._drawMangaCalloutTag(g, target.x, labelY + bob, '再拉远一点', {
             fillTop: '#fff0a6',
             fillBot: '#f5a830',
             textCol: '#1c0e06',
             fontSize: 12
           });
         } else {
-          this._drawMangaCalloutTag(g, target.x, labelY + bob, '拖向后方蓄力 · 瞄金靶灌风', {
+          this._drawMangaCalloutTag(g, target.x, labelY + bob, '试试金圈的位置', {
             fillTop: '#ffe9a6',
             fillBot: '#f09d30',
             textCol: '#1c0e06',
@@ -3053,7 +2810,7 @@
           const ax = ts.pv.anchor.x;
           const ay = ts.pv.anchor.y;
           const tagY = ay < -86 ? ay + 44 : ay - 54;
-          this._drawMangaCalloutTag(g, ax, tagY + bob, '绿区巧劲 · 立刻松手！', {
+          this._drawMangaCalloutTag(g, ax, tagY + bob, '松手，巧劲！', {
             fillTop: '#c4ffe1',
             fillBot: '#28dc8a',
             textCol: '#062618',
@@ -3064,7 +2821,7 @@
           const ay = ts.pv.anchor.y;
           const tagY = ay < -86 ? ay + 44 : ay - 52;
           const band = ts.pv.sweetBand || SWEET_BAND_DEFAULT;
-          const hint = ts.pv.power > band[1] ? '拉过头啦 · 略微收回进绿区！' : '继续慢拉 · 进入上方绿区巧劲！';
+          const hint = ts.pv.power > band[1] ? '往回收一点' : '再往后拉一点';
           this._drawMangaCalloutTag(g, ax, tagY, hint, {
             fillTop: '#fff0a8',
             fillBot: '#f5ad31',
@@ -3073,7 +2830,7 @@
           });
         } else if (ts.target) {
           const labelY = ts.target.y < -82 ? ts.target.y + 38 : ts.target.y - 36;
-          this._drawMangaCalloutTag(g, ts.target.x, labelY + bob, '拉进绿区巧劲窗 · 触发爆击！', {
+          this._drawMangaCalloutTag(g, ts.target.x, labelY + bob, '看下方的力度条', {
             fillTop: '#c4ffe1',
             fillBot: '#34d48c',
             textCol: '#072418',

@@ -1,18 +1,8 @@
-/* 《这卡我炸定了》v5.0.0 · Persona 5 主机级视觉、6 套 60fps 过场与成绩感系统总装引擎
- * 完整串联：
- * - V4SFX (sfx.js · 含 7 个 P5 清脆高反差拟声)
- * - V4Cine (p5-cine.js · 6 套 60fps P5 电影级过场 + 勒索信排版 + 跳表计数)
- * - V4Cards (cards-v4.js · 28 张《炽灵纪元 · 潮兽卡》独立单图零扭曲 + 永久战痕烫印)
- * - V4Physics (physics-v4.js · 2.5D 物理井盖拍卡 + 顿帧/速度线/实操金靶引导)
- * - V4Packs (pack-v4.js · 分区阶梯卡池 + 0% SSR 泄露 + 锁态 PeelRitual)
- * - V4World (world-v4.js · S+/S/A/B 评级/生涯纪录/永久战痕/3×3 战利品黑墙/存档 v5)
- * - V4Story (story-v4.js · 9 人接地气老院子递增剧本/零裂缝单图立绘/贴吧活人热评)
- * - V4MapRenderer (map-render.js · 零裂缝单图头像与 S+/S/A/B 评级据点大地图)
- */
+/* 《这卡我炸定了》· 梧桐巷。串联对战、收集、约战和街区故事。 */
 (function () {
   'use strict';
 
-  const VERSION = '5.0.0';
+  const VERSION = '5.1.0';
   const SFX = window.V4SFX;
   const Cine = window.V4Cine;
   const Cards = window.V4Cards;
@@ -31,10 +21,8 @@
   let peelRitual = null;
   let dragAim = null;
   let toastTimer = null;
-  let cheerLaneIdx = 0;
   let booted = false;
   let lastVictoryReport = null;
-  let activeVictoryCounters = [];
 
   const ui = {
     view: 'home',
@@ -75,24 +63,13 @@
     synergyCount: 0,
     cardContributions: {},
     bonusMao: 0,
-    tutorialStep: 0, // 0=关闭 | 1=翘边灌风 | 2=翡翠巧劲
+    tutorialStep: 0, // 0=关闭 | 1=瞄准翘边 | 2=巧劲
     cutsceneActive: false,
     ended: false
   };
 
-  const PACK_ART_SRC = {
-    cheap5: 'assets/pack-v5-basic.webp',
-    foil10: 'assets/pack-v5-foil.webp',
-    street20: 'assets/pack-v5-mecha.webp'
-  };
+  function packGrade(pack) { return pack.jackpotGrades.join(' / '); }
 
-  const PACK_CAPS_SHORT = {
-    cheap5: { stamp: '最高SR', strip: '五毛潮灵包上限 SR · 0阶伪标 · 绝无越级', sub: '主打 N/R/NR · 3张' },
-    foil10: { stamp: '最高HR', strip: '一元闪膜包保底 NR+ · 上限 HR · 0阶伪标', sub: '保底 NR+ · 4张' },
-    street20: { stamp: '最高UR·SP', strip: '秘藏机甲包保底 SR+ · 上限 UR·SP · SSR归天外擂', sub: '保底 SR+ · 4张' }
-  };
-
-  /* ==================== 通用工具、零裂缝单图辅助与 P5 拟声 ==================== */
   function escapeHtml(s) {
     return String(s ?? '').replace(/[&<>"']/g, (c) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -101,18 +78,6 @@
 
   function formatMoney(mao) {
     return World.formatMoney(mao);
-  }
-
-  function playP5Click() {
-    if (SFX && typeof SFX.p5Click === 'function') SFX.p5Click();
-    else if (SFX) SFX.clack(false, 0.35);
-  }
-
-  function ransomHtml(text, accentIdx) {
-    if (Cine && typeof Cine.toRansomHTML === 'function') {
-      return Cine.toRansomHTML(text, accentIdx);
-    }
-    return escapeHtml(text);
   }
 
   function rivalPortraitUrl(idx) {
@@ -199,7 +164,7 @@
         isStarUp: false,
         tag: '新收录',
         headline: cardDef.isFake
-          ? `新收录伪标「${cardDef.fakeName || title}」`
+          ? `新收录残卡「${cardDef.fakeName || title}」`
           : `新收录「${title}」`
       };
     }
@@ -208,16 +173,16 @@
       return {
         type: 'star_up',
         isStarUp: true,
-        tag: `升至 ${res.newStars}★!`,
-        headline: `升至 ${res.newStars}★！力道 ${res.oldAtk} → ${res.newAtk} (+${pct}%)`
+        tag: `升至 ${res.newStars}级!`,
+        headline: `升至 ${res.newStars}级！力道 ${res.oldAtk} → ${res.newAtk} (+${pct}%)`
       };
     }
     if (res.maxed) {
       return {
         type: 'maxed',
         isStarUp: false,
-        tag: `满3★ 退${formatMoney(res.refundMao)}`,
-        headline: `「${title}」已满 3★，退还 ${formatMoney(res.refundMao)}`
+        tag: `已满级 退${formatMoney(res.refundMao)}`,
+        headline: `「${title}」已满 3级，退还 ${formatMoney(res.refundMao)}`
       };
     }
     return {
@@ -319,13 +284,6 @@
 
   function bankPotAndGrantTickets() {
     const res = World.bankPot(state);
-    if (res.bonusPacks > 0) {
-      if (state.moneyMao >= res.bonusPacks * 5) {
-        state.moneyMao -= res.bonusPacks * 5;
-      }
-      state.freePacks = (state.freePacks || 0) + res.bonusPacks;
-      World.saveState(state);
-    }
     ensureExtendedFields();
     return res;
   }
@@ -347,7 +305,6 @@
     if (mapRenderer) mapRenderer.resize();
     if (packExp) packExp.resize();
     if (peelRitual) peelRitual.resize();
-    if (Cine && typeof Cine.resize === 'function') Cine.resize();
   }
 
   /* ==================== 音效图标同步 ==================== */
@@ -358,15 +315,43 @@
       const btn = $(id);
       if (!btn) continue;
       btn.innerHTML = `<svg><use href="${href}"></use></svg>`;
-      btn.setAttribute('aria-label', on ? '关闭音效' : '开启音效');
+      btn.setAttribute('aria-label', on ? '声音设置' : '声音设置，已静音');
     }
   }
 
-  function toggleAudio() {
-    SFX.setEnabled(!SFX.isEnabled());
-    syncAudioButtons();
-    if (SFX.isEnabled()) playP5Click();
-    toast(SFX.isEnabled() ? '音效已开启' : '已静音', 1400);
+  function openSoundSettings() {
+    SFX.tap();
+    const current = SFX.settings();
+    $('overlay').innerHTML = `<div class="layer"><section class="panel sound-options">
+      <h1>声音和振动</h1>
+      <button type="button" class="dismiss" id="ovClose" aria-label="关闭"><svg><use href="#close"></use></svg></button>
+      <label for="fxLevel">音效音量 <b id="fxReadout">${current.volume}%</b></label>
+      <input id="fxLevel" type="range" min="0" max="100" value="${current.volume}">
+      <div class="sound-row"><button id="muteAudio"></button><button id="togglePulse"></button></div>
+      <button class="simple-btn sun wide" id="soundTest">试听拍卡声</button>
+    </section></div>`;
+    const refresh = () => {
+      const prefs = SFX.settings();
+      $('fxReadout').textContent = prefs.volume + '%';
+      $('fxLevel').value = prefs.volume;
+      $('muteAudio').textContent = SFX.isEnabled() ? '音效已开' : '已静音';
+      $('muteAudio').setAttribute('aria-pressed', String(SFX.isEnabled()));
+      $('togglePulse').textContent = prefs.tactile ? '振动已开' : '振动已关';
+      $('togglePulse').setAttribute('aria-pressed', String(prefs.tactile));
+      $('soundTest').disabled = !SFX.isEnabled();
+      syncAudioButtons();
+    };
+    const save = () => {
+      state.sound = SFX.settings();
+      World.saveState(state);
+    };
+    $('fxLevel').oninput = e => { SFX.setLevel(Number(e.target.value)); refresh(); };
+    $('fxLevel').onchange = () => { save(); SFX.choose(); };
+    $('muteAudio').onclick = () => { SFX.setEnabled(!SFX.isEnabled()); refresh(); save(); SFX.tap(); };
+    $('togglePulse').onclick = () => { SFX.setTactile(!SFX.settings().tactile); refresh(); save(); SFX.vibrate(24); };
+    $('soundTest').onclick = () => { SFX.slap('cup'); SFX.flip(1); };
+    $('ovClose').onclick = () => { save(); closeOverlay(); SFX.tap(); };
+    refresh();
   }
 
   /* ==================== 全局 HUD 与 P5 刀锋斜扫切屏 ==================== */
@@ -384,37 +369,30 @@
     const crowd = World.getCrowdCount ? World.getCrowdCount(state) : (state.crowdCount || 0);
     const readyFakes = World.getReadyFakes(state);
 
-    // 1. 电影海报级开机封面
-    const titleHost = $('homeRansomTitle');
-    if (titleHost && !titleHost.dataset.ransomReady) {
-      titleHost.innerHTML = ransomHtml('这卡我炸定了', 3);
-      titleHost.dataset.ransomReady = '1';
-    }
     const prog = hasPlayProgress();
-    $('homeStartText').textContent = prog ? '继续开拍!' : '开拍!';
-    $('homeSubLabel').textContent = prog
-      ? `${rep.title} · ${World.ACTS[state.act || 1].name} · ${crowd}人围观`
-      : '放学旧井盖 · 炸穿整条街';
-    $('homeResetBtn').classList.toggle('hidden', !prog);
+    $('homeStartText').textContent = state.pendingPrize ? '继续领奖' : state.pendingPack ? '继续拆包' : prog ? '继续游戏' : '去井盖拍卡';
+    $('homeSubLabel').textContent = state.pendingPrize ? '上场赢的奖励还在等你' : state.pendingPack ? '上次没拆完的卡包还在柜台上' : prog
+      ? World.ACTS[state.act || 1].name + '　' + state.clearedNodes.length + ' 场胜利'
+      : '放学了，阿满在楼下等你';
+    $('homeResetBtn').classList.toggle('hidden', !prog || !!state.pendingPrize || !!state.pendingPack);
 
     // 2. 地图江湖名牌（点开查看 3×3 战利品黑墙）
     $('mapRepTitle').textContent = rep.title;
-    $('mapRepBadge').textContent = rep.badge || '初蹲井盖';
+    $('mapRepBadge').textContent = '我的战绩 ›';
     $('mapActPill').textContent = World.ACTS[state.act || 1].name;
     $('mapRepBarFill').style.width = `${rep.progressPct || 0}%`;
     $('mapWallet').textContent = moneyStr;
     $('mapCrowdCount').textContent = `${crowd}人围观`;
     $('mapPackPtsTag').textContent = state.freePacks > 0
-      ? `免拆 ×${state.freePacks}`
-      : `赠包 ${state.packPts || 0}/100`;
+      ? `赠包 ${state.freePacks} 个`
+      : `积分 ${state.packPts || 0}/100`;
 
     // 底栏红点
     const shopBadge = $('mapShopBadge');
-    const affordable = Math.floor(state.moneyMao / 5);
-    const packHint = state.freePacks > 0 ? state.freePacks : affordable;
-    shopBadge.textContent = state.freePacks > 0 ? `免${state.freePacks}` : String(packHint);
+    const packHint = state.freePacks;
+    shopBadge.textContent = '赠 ' + packHint;
     shopBadge.classList.toggle('hidden', packHint <= 0);
-    shopBadge.classList.toggle('red', state.freePacks > 0 || affordable >= 1);
+    shopBadge.classList.toggle('red', state.freePacks > 0);
 
     const fakeBadge = $('mapFakeBadge');
     if (readyFakes.length > 0) {
@@ -424,13 +402,13 @@
       fakeBadge.classList.add('hidden');
     }
 
-    // 连炸彩池条
+    // 连胜奖金条
     const hasPot = state.pot && state.pot.mao > 0;
     $('mapPotBar').classList.toggle('hidden', !hasPot);
     if (hasPot) {
       $('mapPotMult').textContent = `×${state.pot.mult.toFixed(1)}`;
-      $('mapPotMoney').textContent = `彩池 ${formatMoney(state.pot.mao)}`;
-      $('mapPotMeta').textContent = `${state.pot.streak} 连炸 · 落袋或继续押`;
+      $('mapPotMoney').textContent = `待领 ${formatMoney(state.pot.mao)}`;
+      $('mapPotMeta').textContent = `${state.pot.streak} 连胜 · 可随时领取`;
     }
 
     // 1 行动态院口热议
@@ -441,7 +419,7 @@
 
     const recId = World.getRecommendedNodeId(state);
     const recNode = World.NODE_MAP[recId];
-    $('mapQuickGoLabel').textContent = recNode ? (recNode.shortName || recNode.name) : '去切磋';
+    $('mapQuickGoLabel').textContent = recNode?.kid ? `找${recNode.kid}拍卡` : '去拍卡';
 
     // 3. 小卖部计数与铁皮改卡盒徽标
     $('shopWallet').textContent = moneyStr;
@@ -450,7 +428,7 @@
     $('shopPtsNum').textContent = `${state.packPts || 0}/100`;
     $('shopPtsPill').classList.toggle('hidden', state.freePacks > 0);
     const modCount = (state.unlockedMods || []).length;
-    $('shopModBadge').textContent = modCount > 0 ? `${modCount}/4 可用` : '4件改装';
+    $('shopModBadge').textContent = `${modCount} 件可用`;
     syncPityUI();
 
     // 4. 卡册计数
@@ -497,7 +475,7 @@
         if (World.consumeActUnlockFlag(state)) {
           syncZoomTabs('world');
           mapRenderer.playZoomOutReveal(() => {
-            toast('第二幕「青藤街区」散雾展开！文具街与少年宫已现身！', 3200);
+            toast('青藤街区开放了', 3200);
             syncGlobalUI();
             if (!opts.skipIntercepts) checkMapStoryIntercepts();
           });
@@ -511,16 +489,15 @@
       renderStyleTabs();
       updateBattleHUD();
     } else if (v === 'shop') {
-      ui.shopMode = 'browse';
       ui.lastPackCards = [];
       refreshAuntShenBar('enter');
-      renderShopView();
-      requestAnimationFrame(() => {
-        if (packExp) {
-          packExp.resize();
-          packExp.showShelfPreview(Packs.PACK_TYPES[ui.packIdx], { pityCount: state.pityCount || 0 });
-        }
-      });
+      if (state.pendingPack) {
+        resumePack();
+      } else {
+        ui.shopMode = 'browse';
+        renderShopView();
+        packExp.showShelfPreview(Packs.PACK_TYPES[ui.packIdx], { pityCount: state.pityCount || 0 });
+      }
     } else if (v === 'album') {
       $('albumGoBackText').textContent = ui.returnFromAlbum === 'battle' ? '回井盖' : '回地图';
       renderAlbum();
@@ -551,7 +528,8 @@
       return true;
     }
 
-    const pendingDispatch = World.getPendingDispatch ? World.getPendingDispatch(state) : null;
+    if (state.stats.totalWins > 0) return false;
+    const pendingDispatch = World.getPendingDispatch(state);
     if (pendingDispatch) {
       openDispatchOverlay(pendingDispatch);
       return true;
@@ -576,7 +554,7 @@
         <button type="button" class="comic-skip" id="chapterSkipBtn">跳过</button>
       </div>
       <div class="chapter-head">
-        <h1>${ransomHtml(ch.title || '', 0)}</h1>
+        <h1>${escapeHtml(ch.title || '', 0)}</h1>
         ${ch.subtitle ? `<small>${escapeHtml(ch.subtitle)}</small>` : ''}
       </div>
       ${linesHtml ? `<div class="chapter-lines">${linesHtml}</div>` : ''}
@@ -585,7 +563,7 @@
 
     const finish = () => {
       World.markChapterSeen(state, ch.id);
-      playP5Click();
+      SFX.tap();
       closeOverlay();
       if (typeof onDone === 'function') onDone();
     };
@@ -594,74 +572,57 @@
     $('chapterNextBtn').addEventListener('click', finish);
   }
 
-  // ③ 纯正 P5 预告信 / CALLING CARD 战书飞旋拍桌（零拉伸横图，高清独立单图 + 勒索信标题 + 3D 拍桌震屏纸屑）
+  function sceneArt(nodeId) {
+    const node = World.NODE_MAP[nodeId];
+    if (nodeId === 'lid') return '<div class="summer-scene" role="img" aria-label="阿满拿着冰棍蹲在旧井盖边"></div>';
+    const column = (node.avatarIdx - 1) % 4;
+    return `<div class="summer-scene friends-print act-${node.act}" style="--person:${column}"
+      role="img" aria-label="${escapeHtml(node.kid + '在' + node.name)}"></div>`;
+  }
+
   function openDispatchOverlay(dispatch) {
     if (!dispatch) return;
-    const styleKey = dispatch.paperStyle || 'chalk';
-    const av = typeof dispatch.avatarIdx === 'number' && dispatch.avatarIdx >= 0 ? dispatch.avatarIdx : 0;
-    const headlineRansom = dispatch.nodeId === 'lid'
-      ? `${dispatch.rival}喊你开拍!`
-      : `${dispatch.rival}下战书!`;
-
-    $('overlay').innerHTML = `<div class="dispatch-layer" id="dispatchLayer">
-      <section class="dispatch-paper paper-${escapeHtml(styleKey)}" id="dispatchPaperCard">
-        <div class="dispatch-banner-strip">
-          <span>CALLING CARD // ${escapeHtml(dispatch.badge || '预告战书')}</span>
-          <em>${escapeHtml(dispatch.kind || '踢馆')}</em>
-        </div>
-        <div class="dispatch-stamp" data-stamp="1">${escapeHtml(dispatch.stamp || dispatch.kind || '战书')}</div>
-        <div class="dispatch-ransom-head">${ransomHtml(headlineRansom, 0)}</div>
-        <div class="dispatch-head">
-          <div class="dispatch-diamond-portrait">
-            <img src="${escapeHtml(rivalPortraitUrl(av))}" alt="${escapeHtml(dispatch.rival || '')}">
-          </div>
-          <div class="dispatch-head-info">
-            <h2>${escapeHtml(dispatch.title || `${dispatch.rival}递来战书！`)}</h2>
-            <small>${escapeHtml(dispatch.place || '')}</small>
-          </div>
-        </div>
-        <div class="dispatch-quote">「${escapeHtml(dispatch.quote || '')}」</div>
-        <button type="button" class="simple-btn sun wide" id="dispatchAcceptBtn">${escapeHtml(dispatch.acceptText || '接下战书，立刻开拍!')}</button>
-        <button type="button" class="simple-btn wide" id="dispatchLaterBtn">先去整备 / 选难度</button>
+    const first = dispatch.nodeId === 'lid';
+    $('overlay').innerHTML = `<div class="dispatch-layer ${first ? 'first-summer' : ''}" id="dispatchLayer">
+      ${sceneArt(dispatch.nodeId)}
+      <section class="dispatch-paper" id="dispatchPaperCard">
+        <div class="paper-place">${escapeHtml(dispatch.place)}</div>
+        <h2>${escapeHtml(dispatch.title)}</h2>
+        <p>“${escapeHtml(dispatch.quote)}”</p>
+        <button type="button" class="ticket-cta" id="dispatchAcceptBtn">${escapeHtml(dispatch.acceptText)} <svg><use href="#next"></use></svg></button>
+        <button type="button" class="plain-action" id="dispatchLaterBtn">先看看地图</button>
       </section>
     </div>`;
 
     const cardEl = $('dispatchPaperCard');
     if (Cine && typeof Cine.callingCardSlam === 'function') {
-      Cine.callingCardSlam(cardEl, { accent: dispatch.paperMeta?.stampBg || '#E60012' });
+      Cine.callingCardSlam(cardEl);
     } else {
       SFX.telegraphWarn();
     }
 
     $('dispatchAcceptBtn').addEventListener('click', () => {
       World.markDispatchSeen(state, dispatch.id);
-      playP5Click();
+      SFX.tap();
       closeOverlay();
       if (mapRenderer && dispatch.nodeId) mapRenderer.focusNode(dispatch.nodeId);
       if (dispatch.nodeId) {
-        // 接下踢馆战书：立刻触发 ② P5 眼神斩 Cut-in，无缝落入井盖战前分镜与实拍！
+        // 第一局从邀约直接进入教学，后续对手先显示难度和可替换的手牌。
+        if (!first) { openPreBattleOverlay(dispatch.nodeId); return; }
         startBattle(dispatch.nodeId, false, { playIntro: true, playCutIn: true });
       }
     });
 
     $('dispatchLaterBtn').addEventListener('click', () => {
       World.markDispatchSeen(state, dispatch.id);
-      playP5Click();
+      SFX.tap();
       closeOverlay();
       if (mapRenderer && dispatch.nodeId) mapRenderer.focusNode(dispatch.nodeId);
-      toast('战书已收进书包，随时点据点应战或选豪赌！', 2200);
+      toast('点地图上的头像，随时都能开打。', 2200);
     });
   }
 
-  /* ==================== P5 高反差破框双立绘漫画剧场（#comicLayer） ==================== */
-  function getEmoSymbolForMood(mood) {
-    if (mood === 'angry') return '#emo-angry';
-    if (mood === 'shock') return '#emo-shock';
-    if (mood === 'smug') return '#emo-sweat';
-    if (mood === 'hype' || mood === 'cool') return '#emo-spark';
-    return '';
-  }
-
+  // 对话由玩家翻页。选择只改变回应，不消耗拍数。
   function playComicScene(scene, onComplete) {
     if (!scene || !Array.isArray(scene.frames) || !scene.frames.length) {
       battle.cutsceneActive = false;
@@ -683,99 +644,34 @@
       const f = frames[idx];
       if (!f) { finish(); return; }
 
-      const total = frames.length;
-      const mood = ['smug', 'cool', 'shock', 'hype', 'angry'].includes(f.mood) ? f.mood : 'cool';
-      const role = f.role || 'rival';
-      const roleLabel = role === 'player' ? '主角' : role === 'aunt' ? '小卖部' : role === 'crowd' ? '围观' : '对手';
-      const hasChoices = Array.isArray(f.choices) && f.choices.length > 0 && !f._choiceResolved;
-
-      if (mood === 'shock' || mood === 'angry') {
-        SFX.clack(true, 0.52);
-        SFX.vibrate(22);
-      } else {
-        playP5Click();
-      }
-
-      // 左侧高清独立零缝对手单图 & 右侧透明底破框主角半身立绘（沈婆婆发言时切 aunt-shen.webp）
-      const leftAv = (typeof f.avatarIdx === 'number' && f.avatarIdx >= 0)
-        ? f.avatarIdx
-        : (typeof scene.avatarIdx === 'number' && scene.avatarIdx >= 0 ? scene.avatarIdx : 0);
-      const leftName = (role === 'crowd' && typeof f.avatarIdx === 'number' && f.avatarIdx >= 0)
-        ? f.speaker
-        : (scene.rival || '对手');
-      const isRightAunt = role === 'aunt';
-      const rightName = isRightAunt ? '沈婆婆' : '你';
-
-      const leftSpeaking = role === 'rival' || (role === 'crowd' && typeof f.avatarIdx === 'number' && f.avatarIdx >= 0);
-      const rightSpeaking = role === 'player' || role === 'aunt';
-      const emoSym = getEmoSymbolForMood(mood);
-
-      const leftEmoHtml = leftSpeaking && emoSym
-        ? `<svg class="comic-emo-badge"><use href="${emoSym}"></use></svg>` : '';
-      const rightEmoHtml = rightSpeaking && emoSym
-        ? `<svg class="comic-emo-badge"><use href="${emoSym}"></use></svg>` : '';
-
-      const sfxHtml = f.sfxWord
-        ? `<div class="comic-sfx-pop mood-${mood}">${escapeHtml(f.sfxWord)}</div>`
+      const hasChoices = !!f.choices?.length && !f._choiceResolved;
+      const total = frames.length + (frames.some(x => x.choices?.length && !x._choiceResolved) ? 2 : 0);
+      const avatar = f.role === 'player' ? Story.HERO_PORTRAIT
+        : f.role === 'aunt' ? Story.AUNT_PORTRAIT : rivalPortraitUrl(scene.avatarIdx);
+      const choices = hasChoices
+        ? `<div class="comic-choices">${f.choices.map((choice, i) =>
+          `<button type="button" data-comic-choice="${i}" class="comic-choice-btn">
+            ${escapeHtml(choice.label)}<svg><use href="#next"></use></svg></button>`).join('')}</div>`
         : '';
-
-      const choicesHtml = hasChoices
-        ? `<div class="comic-choices">
-            ${f.choices.map((ch, cIdx) => `
-              <button type="button" class="comic-choice-btn" data-comic-choice="${cIdx}">
-                <span class="comic-choice-key">${cIdx === 0 ? '回怼 A' : '回怼 B'}</span>
-                <span>${escapeHtml(ch.label || ch.reply || '')}</span>
-              </button>
-            `).join('')}
-          </div>`
-        : '';
-
-      const footHtml = hasChoices
-        ? `<div class="comic-foot"><span>${idx + 1} / ${total}</span><span class="comic-next">选一句回怼亮气势!</span></div>`
-        : `<div class="comic-foot"><span>${idx + 1} / ${total}</span><span class="comic-next">${idx + 1 < total ? '点屏继续' : '继续!'} <svg><use href="#next"></use></svg></span></div>`;
-
-      const rightPortraitHtml = isRightAunt
-        ? `<div class="duel-portrait side-right is-aunt ${rightSpeaking ? `speaking mood-${mood}` : 'dimmed'}">
-             ${rightEmoHtml}
-             <img class="dp-aunt-img" src="assets/aunt-shen.webp" alt="沈婆婆">
-             <span class="dp-name">${escapeHtml(rightName)}</span>
-           </div>`
-        : `<div class="duel-portrait side-right is-hero ${rightSpeaking ? `speaking mood-${mood}` : 'dimmed'}">
-             ${rightEmoHtml}
-             <img class="dp-hero-cutout" src="assets/v5-hero-victory.webp" alt="主角">
-             <span class="dp-name">${escapeHtml(rightName)}</span>
-           </div>`;
-
-      $('overlay').innerHTML = `<div class="comic-layer" id="comicLayer">
+      const next = idx + 1 < total ? '继续' : battle.ended ? '挑奖励' : '开始拍卡';
+      if (idx > 0) SFX.page();
+      $('overlay').innerHTML = `<div class="comic-layer ${scene.nodeId === 'lid' ? 'first-summer' : ''}" id="comicLayer">
+        ${sceneArt(scene.nodeId)}
         <div class="comic-meta-row">
-          <div class="comic-place">${escapeHtml(scene.place || '')}</div>
-          <button type="button" class="comic-skip" id="comicSkipBtn">跳过</button>
+          <span class="comic-place">${escapeHtml(scene.place)}</span>
+          <button type="button" class="comic-skip" id="comicSkipBtn">跳过对话</button>
         </div>
-
-        <div class="comic-stage-portraits">
-          <div class="duel-portrait side-left ${leftSpeaking ? `speaking mood-${mood}` : 'dimmed'}">
-            ${leftEmoHtml}
-            <img class="dp-rival-img" src="${escapeHtml(rivalPortraitUrl(leftAv))}" alt="${escapeHtml(leftName)}">
-            <span class="dp-name">${escapeHtml(leftName)}</span>
-          </div>
-          ${rightPortraitHtml}
-        </div>
-
-        <div class="comic-box mood-${mood}">
-          ${sfxHtml}
-          <div class="comic-nameplate">
-            <span class="comic-speaker">${escapeHtml(f.speaker || '')}</span>
-            <em class="comic-role-tag role-${role}">${roleLabel}</em>
-          </div>
-          <p class="comic-text">${escapeHtml(f.text || '')}</p>
-          ${choicesHtml}
-          ${footHtml}
+        <div class="comic-box">
+          <header><img src="${escapeHtml(avatar)}" alt=""><b>${escapeHtml(f.speaker)}</b>
+          <small>${idx + 1} / ${total}</small></header>
+          <p class="comic-text">${escapeHtml(f.text)}</p>
+          ${choices || `<button type="button" class="comic-next">${next} <svg><use href="#next"></use></svg></button>`}
         </div>
       </div>`;
 
       $('comicSkipBtn').addEventListener('click', (e) => {
         e.stopPropagation();
-        playP5Click();
+        SFX.tap();
         finish();
       });
 
@@ -791,7 +687,6 @@
             if (extra.length) {
               frames.splice(idx + 1, 0, ...extra);
             }
-            SFX.perfectHit();
             idx += 1;
             if (idx >= frames.length) finish();
             else renderFrame();
@@ -824,7 +719,7 @@
       <section class="crown-card" style="--crown-c:${escapeHtml(accent)}">
         <div class="crown-icon-ring"><svg><use href="#crown"></use></svg></div>
         <div class="crown-ribbon">${escapeHtml(crown.badge || '里程碑加冕')}</div>
-        <h1 class="crown-title">${ransomHtml(crown.title || '', 0)}</h1>
+        <h1 class="crown-title">${escapeHtml(crown.title || '', 0)}</h1>
         <p class="crown-sub">${escapeHtml(crown.subtitle || '')}</p>
         ${crown.unlockNote ? `<div class="crown-unlock">${escapeHtml(crown.unlockNote)}</div>` : ''}
         <button type="button" class="simple-btn sun wide" id="crownAcceptBtn">收下威名!</button>
@@ -850,7 +745,7 @@
     $('overlay').innerHTML = `<div class="crown-showcase">
       <div class="radiant"></div>
       <section class="crown-card" style="--crown-c:#E60012">
-        <div class="crown-icon-ring"><svg><use href="#star"></use></svg></div>
+        <div class="crown-icon-ring"><svg><use href="#lid"></use></svg></div>
         <div class="crown-ribbon">RANK UP // ${escapeHtml(rankUp.badge || '声名鹊起')}</div>
         <div class="rankup-arrow-row">
           <span class="rankup-old">${escapeHtml(rankUp.fromTitle || '')}</span>
@@ -876,7 +771,7 @@
   /* ==================== 地图视角与据点交互 ==================== */
   function applyMapZoomMode(mode) {
     if (!mapRenderer) return;
-    playP5Click();
+    SFX.tap();
     syncZoomTabs(mode);
     if (mode === 'act1') {
       mapRenderer.setActZoom(1, { sfx: true });
@@ -887,7 +782,7 @@
       mapRenderer.setZoom(1.24);
       SFX.mapZoom();
       if ((state.act || 1) < 2) {
-        toast('称霸梧桐老院子（打赢夏燃）即可推开北门！');
+        toast('赢过篮球场的夏燃后，可以去青藤街区。');
       }
     } else {
       mapRenderer.setActZoom(2, { zoom: 1.0, sfx: true });
@@ -904,7 +799,7 @@
     World.saveState(state);
 
     if (st.isShop) {
-      playP5Click();
+      SFX.tap();
       ui.returnFromShop = 'map';
       switchView('shop');
       return;
@@ -916,7 +811,12 @@
       return;
     }
 
-    playP5Click();
+    const dispatch = World.getPendingDispatch(state);
+    if (dispatch?.nodeId === nodeId) {
+      openDispatchOverlay(dispatch);
+      return;
+    }
+    SFX.tap();
     openPreBattleOverlay(nodeId);
   }
 
@@ -933,11 +833,11 @@
         </div>
       </div>
       <div class="intent-line"><svg><use href="#lock"></use></svg><span>${escapeHtml(st.lockReason)}</span></div>
-      <button type="button" class="simple-btn sun wide" id="lockedGoRec">去推荐据点</button>
+      <button type="button" class="simple-btn sun wide" id="lockedGoRec">去下一场</button>
     </section></div>`;
-    $('ovClose').addEventListener('click', () => { playP5Click(); closeOverlay(); });
+    $('ovClose').addEventListener('click', () => { SFX.tap(); closeOverlay(); });
     $('lockedGoRec').addEventListener('click', () => {
-      playP5Click();
+      SFX.tap();
       closeOverlay();
       const rec = World.getRecommendedNodeId(state);
       if (mapRenderer) mapRenderer.focusNode(rec);
@@ -946,7 +846,7 @@
   }
 
   function openLandmarkOverlay(lm) {
-    playP5Click();
+    SFX.tap();
     $('overlay').innerHTML = `<div class="layer"><section class="panel">
       <h1>${escapeHtml(lm.name)}</h1>
       <button type="button" class="dismiss" id="ovClose"><svg><use href="#close"></use></svg></button>
@@ -955,13 +855,13 @@
       <div class="card-callout">${escapeHtml(lm.unlockHint)}</div>
       <button type="button" class="simple-btn sun wide" id="lmCloseBtn">记下了</button>
     </section></div>`;
-    $('ovClose').addEventListener('click', () => { playP5Click(); closeOverlay(); });
-    $('lmCloseBtn').addEventListener('click', () => { playP5Click(); closeOverlay(); });
+    $('ovClose').addEventListener('click', () => { SFX.tap(); closeOverlay(); });
+    $('lmCloseBtn').addEventListener('click', () => { SFX.tap(); closeOverlay(); });
   }
 
   /* ==================== 五、P5「怪盗档案 · 3×3 手下败将战利品黑墙」（openReputationOverlay） ==================== */
   function openReputationOverlay() {
-    playP5Click();
+    SFX.tap();
     const rep = World.getReputationInfo(state.reputation);
     const crowd = World.getCrowdCount ? World.getCrowdCount(state) : (state.crowdCount || 0);
     const rec = World.getCareerRecords ? World.getCareerRecords(state) : {
@@ -975,7 +875,7 @@
     const styleTags = ['cup', 'knuckle', 'slice', 'throw'].map((k) => {
       const unlocked = (state.unlockedStyles || []).includes(k);
       const meta = World.STYLE_META[k];
-      return `<span class="tag-chip" style="--chip-c:${unlocked ? '#FFD43B' : '#585668'}">${meta.name}${unlocked ? '' : '·未悟'}</span>`;
+      return `<span class="tag-chip" style="--chip-c:${unlocked ? '#FFD43B' : '#585668'}">${meta.name}${unlocked ? '' : ' · 未学'}</span>`;
     }).join('');
 
     const relicsHtml = (state.relics || []).length
@@ -987,7 +887,7 @@
             <div><b>${escapeHtml(r.name)}</b><small>${escapeHtml(r.desc)}</small></div>
           </div>`;
         }).join('')
-      : `<p class="card-desc" style="margin:2px 0;text-align:left;color:#A9A6B2">赢局后三选一可得街区法宝</p>`;
+      : `<p class="card-desc" style="margin:2px 0;text-align:left;color:#A9A6B2">获胜后，可以从三件奖励里挑一件法宝。</p>`;
 
     const trophyCellsHtml = wall.map((item) => {
       const sigCard = Cards.CARD_MAP[item.cardId];
@@ -998,7 +898,7 @@
           <div class="trophy-art-box">
             <span class="trophy-grade ${gCls}">${escapeHtml(item.grade || 'A')}</span>
             <img src="${escapeHtml(item.portrait || rivalPortraitUrl(item.avatarIdx))}" alt="${escapeHtml(item.rival)}">
-            <span class="trophy-tape">已炸穿</span>
+            <span class="trophy-tape">已取胜</span>
           </div>
           <div class="trophy-foot">
             <b>${escapeHtml(item.rival)}</b>
@@ -1011,7 +911,7 @@
           <img src="${escapeHtml(item.portrait || rivalPortraitUrl(item.avatarIdx))}" alt="${escapeHtml(item.rival)}">
           <div class="trophy-chains">
             <svg><use href="#lock"></use></svg>
-            <small>未征服</small>
+            <small>未取胜</small>
           </div>
         </div>
         <div class="trophy-foot">
@@ -1025,7 +925,7 @@
 
     $('overlay').innerHTML = `<div class="p5-dossier-layer" id="dossierLayer">
       <header class="topbar dossier-topbar">
-        <h1>怪盗档案 · 战利品黑墙</h1>
+        <h1>我的战绩</h1>
         <button type="button" class="round mini" id="ovClose" aria-label="关闭档案"><svg><use href="#close"></use></svg></button>
       </header>
       <div class="p5-dossier-scroll scroll-area">
@@ -1034,7 +934,7 @@
             <img src="assets/v5-hero-victory.webp" alt="主角">
           </div>
           <div class="dossier-hero-meta">
-            <div class="dossier-rank-title">${ransomHtml(rep.title, 0)}</div>
+            <div class="dossier-rank-title">${escapeHtml(rep.title, 0)}</div>
             <div class="dossier-heat-row">
               <span class="dossier-heat-pill">${escapeHtml(rep.badge || '初蹲井盖')}</span>
               <span class="dossier-heat-pill gold">围观 ${crowd} 人 · ${escapeHtml(rep.crowdLabel || '巷口围圈')}</span>
@@ -1047,36 +947,36 @@
         </div>
 
         <div class="dossier-records-grid">
-          <div class="dossier-rec-box"><b>${rec.bestShotDmg || 0}</b><small>单掌最高伤</small></div>
-          <div class="dossier-rec-box"><b>${rec.bestStreak || 0}连</b><small>最高连炸</small></div>
+          <div class="dossier-rec-box"><b>${rec.bestShotDmg || 0}</b><small>最高伤害</small></div>
+          <div class="dossier-rec-box"><b>${rec.bestStreak || 0}连</b><small>最高连胜</small></div>
           <div class="dossier-rec-box"><b>${rec.totalFlips || 0}</b><small>累计翻牌</small></div>
-          <div class="dossier-rec-box"><b>${sPlusTotal}</b><small>S+ 神掌</small></div>
+          <div class="dossier-rec-box"><b>${sPlusTotal}</b><small>S+ 次数</small></div>
         </div>
 
         <div class="trophy-wall-head">
-          <b>手下败将 · 战利品黑墙</b>
-          <span>${trophySum.defeatedCount} / ${trophySum.total || 9} 已炸穿</span>
+          <b>挑战记录</b>
+          <span>${trophySum.defeatedCount} / ${trophySum.total || 9} 已取胜</span>
         </div>
         <div class="trophy-wall-grid">${trophyCellsHtml}</div>
 
         <div class="intel-block" style="margin-top:4px">
-          <h2>已悟手法</h2>
+          <h2>拍卡手法</h2>
           <div class="feature-row">${styleTags}</div>
         </div>
         <div class="intel-block">
-          <h2>街区法宝 (${(state.relics || []).length}/${World.getRelicList().length})</h2>
+          <h2>法宝 (${(state.relics || []).length}/${World.getRelicList().length})</h2>
           <div class="syn-list">${relicsHtml}</div>
         </div>
       </div>
     </div>`;
 
-    $('ovClose').addEventListener('click', () => { playP5Click(); closeOverlay(); });
+    $('ovClose').addEventListener('click', () => { SFX.tap(); closeOverlay(); });
   }
 
   /* ==================== 约战弹层（零裂缝独立对手单图 + 战痕手牌快选） ==================== */
   function formatShortIntentWarn(move) {
     if (!move) return '';
-    return `${move.turns}拍后「${move.name}」· 翻红框破招`;
+    return `${move.desc}。提前翻掉红框卡就能阻止。`;
   }
 
   function openPreBattleOverlay(nodeId, defaultRisky = false) {
@@ -1087,75 +987,36 @@
     const preview = World.getBattlePreview(nodeId);
     const safeCfg = preview.safe;
     const riskyCfg = preview.risky;
-    const dispatch = Story?.getDispatchEvent ? Story.getDispatchEvent(nodeId) : null;
-    const isCrush = Story?.isCrushMatch ? Story.isCrushMatch(nodeId, state) : false;
-    const crushLine = isCrush && Story?.getCrushLine ? Story.getCrushLine(nodeId, state) : '';
-    const bestGrade = st.bestGrade;
     let pickRisky = !!defaultRisky;
     let swapSlot = -1;
-
-    const dispatchTagHtml = dispatch
-      ? `<div class="pre-dispatch-wrap"><span class="pre-dispatch-tag">${escapeHtml(node.kid)} · ${escapeHtml(dispatch.kind || dispatch.stamp)}${bestGrade ? ` · 最高 ${escapeHtml(bestGrade)}` : ''}</span></div>`
-      : '';
-
-    const crushHtml = crushLine
-      ? `<div class="pre-crush-callout">高阶碾压 · ${escapeHtml(crushLine)}</div>`
-      : '';
-
-    const intentHtml = safeCfg.enemyMove
-      ? `<div class="intent-line">
-           <svg><use href="#warn"></use></svg>
-           <span>${escapeHtml(formatShortIntentWarn(safeCfg.enemyMove))}</span>
-         </div>`
-      : '';
-
-    const potLine = (state.pot && state.pot.mao > 0)
-      ? `<div class="pot-mini-line">彩池 <b>${formatMoney(state.pot.mao)}</b> (${state.pot.mult.toFixed(1)}×) · 再赢冲 <b>×${World.getPotMultiplier(state.pot.streak + 1).toFixed(1)}</b></div>`
-      : '';
-
-    $('overlay').innerHTML = `<div class="layer"><section class="panel">
-      <h1>${escapeHtml(node.name)}</h1>
-      <button type="button" class="dismiss" id="ovClose"><svg><use href="#close"></use></svg></button>
-      ${dispatchTagHtml}
-
+    const route = (cfg, id, label) => `<button type="button" class="route-card" id="${id}">
+        <b>${label}</b><span>${cfg.maxShots} 拍内翻 ${cfg.cardCount} 张</span>
+        <strong>奖金 ${formatMoney(cfg.rewardMao)}</strong>
+      </button>`;
+    $('overlay').innerHTML = `<div class="layer"><section class="panel match-sheet">
+      <button type="button" class="dismiss" id="ovClose" aria-label="关闭"><svg><use href="#close"></use></svg></button>
       <div class="pre-head">
         ${renderPortraitHtml(node.avatarIdx)}
         <div class="pre-head-txt">
-          <b>${escapeHtml(node.kid)} ${node.isBoss ? '<em class="badge" style="--g-col:#FFD43B;--g-ink:#E60012">首领</em>' : ''}</b>
-          <small>${escapeHtml(node.kidTitle)}</small>
+          <b>${escapeHtml(node.kid)}</b>
+          <small>${escapeHtml(node.name)}${st.bestGrade ? `　最佳 ${escapeHtml(st.bestGrade)}` : ''}</small>
         </div>
       </div>
-
-      ${crushHtml}
       <div class="pre-quote">${escapeHtml(node.intro)}</div>
-      ${intentHtml}
-      ${potLine}
-
+      ${safeCfg.enemyMove ? `<div class="intent-line"><svg><use href="#warn"></use></svg>
+        <span>${escapeHtml(formatShortIntentWarn(safeCfg.enemyMove))}</span></div>` : ''}
+      ${state.pot?.mao ? `<div class="intent-line">输了将失去未领的 ${formatMoney(state.pot.mao)} 和积分。</div>` : ''}
       <div class="route-grid">
-        <button type="button" class="route-card ${!pickRisky ? 'active' : ''}" id="routeSafe">
-          <div class="route-head"><b>常规</b><span class="route-tag">稳</span></div>
-          <div class="route-meta">${safeCfg.cardCount} 张 · ${safeCfg.maxShots} 拍</div>
-          <div class="route-reward">赏 ${formatMoney(safeCfg.rewardMao)}</div>
-        </button>
-
-        <button type="button" class="route-card risky ${pickRisky ? 'active' : ''}" id="routeRisky">
-          <div class="route-head"><b>豪赌</b><span class="route-tag">×2.5</span></div>
-          <div class="route-meta">+1厚卡 · ${riskyCfg.maxShots} 拍</div>
-          <div class="route-reward">赏 ${formatMoney(riskyCfg.rewardMao)}</div>
-        </button>
+        ${route(safeCfg, 'routeSafe', '常规')}
+        ${route(riskyCfg, 'routeRisky', '加难')}
       </div>
-
       <div class="pre-hand-section">
-        <div class="pre-hand-head">
-          <span>首发手牌</span>
-          <small>点卡快换</small>
-        </div>
+        <div class="pre-hand-head"><span>上场的卡</span><small>点一张更换</small></div>
         <div class="pre-hand-grid" id="preHandCards"></div>
         <div class="pre-swap-drawer hidden" id="preSwapDrawer"></div>
       </div>
-
-      <button type="button" class="simple-btn sun wide" id="preStartBtn">蹲下开拍!</button>
-      ${node.canShop ? `<button type="button" class="simple-btn wide" id="preOpenShopBtn">逛秘藏摊</button>` : ''}
+      <button type="button" class="simple-btn sun wide" id="preStartBtn">开始拍卡</button>
+      ${node.canShop ? '<button type="button" class="simple-btn wide" id="preOpenShopBtn">去小卖部</button>' : ''}
     </section></div>`;
 
     const paintSwapDrawer = () => {
@@ -1194,7 +1055,7 @@
         opt.innerHTML = `
           <div class="pre-swap-opt-top">
             <span class="pre-hand-sch" style="--tone:${sch.color}">${sch.key}</span>
-            <span class="pre-hand-star">${entry.stars || 1}★</span>
+            <span class="pre-hand-star">${entry.stars || 1}级</span>
             ${mat.tag ? `<span style="font-size:9px;color:${mat.color}">${mat.tag}</span>` : ''}
           </div>
           <b>${stats.atk}</b>
@@ -1202,7 +1063,7 @@
         `;
         opt.addEventListener('click', () => {
           World.equipCardToHand(state, swapSlot, entry.cardId);
-          playP5Click();
+          SFX.tap();
           swapSlot = -1;
           paintPreHand();
           paintSwapDrawer();
@@ -1210,7 +1071,7 @@
         list.appendChild(opt);
       });
       $('preSwapClose').addEventListener('click', () => {
-        playP5Click();
+        SFX.tap();
         swapSlot = -1;
         paintPreHand();
         paintSwapDrawer();
@@ -1236,14 +1097,7 @@
         btn.setAttribute('aria-label', `更换 ${idx + 1} 号位首发卡`);
         btn.innerHTML = `
           <div class="pre-hand-thumb"><canvas></canvas></div>
-          <div class="pre-hand-stats">
-            <div class="pre-hand-top">
-              <span class="pre-hand-sch">${sch.key}</span>
-              <span class="pre-hand-star">${entry.stars || 1}★</span>
-            </div>
-            <b class="pre-hand-atk">${stats.atk}</b>
-          </div>
-          ${mat.tag ? `<span class="pre-hand-mat" style="--mat-c:${mat.color}">${mat.tag}</span>` : ''}
+          <b>${escapeHtml(cardTitle(cid))}</b><small>${sch.key}系 · 力道 ${stats.atk}</small>
         `;
         const cv = btn.querySelector('canvas');
         Cards.paintPreview(cv, def, {
@@ -1254,7 +1108,7 @@
           showAnomaly: true
         });
         btn.addEventListener('click', () => {
-          playP5Click();
+          SFX.tap();
           swapSlot = swapSlot === idx ? -1 : idx;
           paintPreHand();
           paintSwapDrawer();
@@ -1267,15 +1121,17 @@
     const refreshRouteUI = () => {
       $('routeSafe').classList.toggle('active', !pickRisky);
       $('routeRisky').classList.toggle('active', pickRisky);
-      $('preStartBtn').textContent = pickRisky ? '豪赌 · 蹲下开拍!' : '蹲下开拍!';
-      $('preStartBtn').className = `simple-btn ${pickRisky ? 'danger' : 'sun'} wide`;
+      $('routeSafe').setAttribute('aria-pressed', String(!pickRisky));
+      $('routeRisky').setAttribute('aria-pressed', String(pickRisky));
+      $('preStartBtn').textContent = pickRisky ? '开始加难场' : '开始常规场';
+
     };
     refreshRouteUI();
 
-    $('ovClose').addEventListener('click', () => { playP5Click(); closeOverlay(); });
+    $('ovClose').addEventListener('click', () => { SFX.tap(); closeOverlay(); });
     $('routeSafe').addEventListener('click', () => {
       pickRisky = false;
-      playP5Click();
+      SFX.tap();
       refreshRouteUI();
     });
     $('routeRisky').addEventListener('click', () => {
@@ -1290,7 +1146,7 @@
     });
     if (node.canShop && $('preOpenShopBtn')) {
       $('preOpenShopBtn').addEventListener('click', () => {
-        playP5Click();
+        SFX.tap();
         closeOverlay();
         ui.returnFromShop = 'map';
         switchView('shop');
@@ -1310,21 +1166,19 @@
       if (sim && typeof sim.setTutorialGuide === 'function') {
         sim.setTutorialGuide({ step: s });
       }
-      const stepMeta = Story?.getTutorialStep ? Story.getTutorialStep(s) : null;
+
       $('battleTutStepTag').textContent = s === 1 ? '教学 1/2' : '教学 2/2';
-      const rawTutText = s === 1
-        ? '拍翘边灌风：按住向后拉，瞄准金圈外侧松手！'
-        : '翡翠巧劲：蓄力停在绿色区域松手，盯紧卡下闪烁血条斩翻！';
-      $('battleTutText').textContent = String(rawTutText).replace(/^\s*\d+\s*\/\s*\d+\s*/, '');
-      if (stepMeta && stepMeta.hint) {
-        $('hintSpan').textContent = stepMeta.hint;
-      }
+      $('battleTutText').textContent = s === 1
+        ? '按住金圈，沿箭头往后拖，再松手。'
+        : '把力度拉进绿色区域再松手，打出巧劲。';
+      $('hintSpan').textContent = s === 1 ? '手指按下的位置，就是落掌点' : '想取消，就把手指拖回原处';
       if (banner) banner.classList.remove('hidden');
     } else {
       if (sim && typeof sim.setTutorialGuide === 'function') {
         sim.setTutorialGuide(null);
       }
       if (banner) banner.classList.add('hidden');
+      $('hintSpan').textContent = Phys.STYLES[battle.style].tip;
     }
   }
 
@@ -1339,54 +1193,18 @@
     const line = opts.customText || (Story?.getCrowdCheer ? Story.getCrowdCheer(eventType, opts) : '');
     if (!line) return;
 
-    const toneMap = {
-      oil_fire: '#FF5533',
-      water_volt: '#B87CFF',
-      gap_cup: '#3CE8D5',
-      iron_impact: '#FFB830',
-      interrupt: '#3CE8D5',
-      sweet: '#4AF0A8',
-      multi_flip: '#FFD43B',
-      kill: '#E60012',
-      comeback: '#E60012',
-      myth: '#FFD43B'
-    };
-    const tagMap = {
-      oil_fire: '爆燃!',
-      water_volt: '感电!',
-      gap_cup: '灌风!',
-      iron_impact: '连弹!',
-      interrupt: '破招!',
-      sweet: '巧劲!',
-      multi_flip: '连翻!',
-      kill: '清桌!',
-      comeback: '背水!',
-      myth: '炽灵!'
-    };
-    const col = toneMap[eventType] || '#FFD43B';
-    const tag = tagMap[eventType] || '围观';
-
+    if (battle.tutorialStep || dragAim) return;
     const el = document.createElement('div');
     el.className = 'crowd-barrage';
-    el.style.setProperty('--cheer-c', col);
-    el.style.setProperty('--lane-y', `${(cheerLaneIdx % 2) * 28 + 2}px`);
-    cheerLaneIdx += 1;
-    el.innerHTML = `<b>${escapeHtml(tag)}</b>${escapeHtml(line)}`;
-    track.appendChild(el);
-
-    while (track.children.length > 4) {
-      track.removeChild(track.firstChild);
-    }
-    setTimeout(() => {
-      if (el.parentNode) el.parentNode.removeChild(el);
-    }, 3400);
+    el.textContent = line;
+    track.replaceChildren(el);
+    setTimeout(() => el.remove(), 2200);
   }
 
-  /* ==================== 1 页纯视觉 4 格漫画招式图解 ==================== */
   function openMoveGuideOverlay() {
-    playP5Click();
+    SFX.tap();
     $('overlay').innerHTML = `<div class="layer"><section class="panel">
-      <h1>漫画招式图解</h1>
+      <h1>拍卡怎么玩</h1>
       <button type="button" class="dismiss" id="ovClose"><svg><use href="#close"></use></svg></button>
       <div class="guide-grid">
         <div class="guide-cell" style="--gc:#3CE8D5">
@@ -1399,8 +1217,8 @@
               <polygon points="52,19 42,16 45,25" fill="#3CE8D5" stroke="#0B0B0F" stroke-width="1.2"/>
             </svg>
           </div>
-          <b>1. 翘边灌风</b>
-          <small>拍金圈翘边外侧<br>风口暴击 ×2.4</small>
+          <b>1. 瞄准翘边</b>
+          <small>按在翘边外侧<br>向外拖，再松手</small>
         </div>
 
         <div class="guide-cell" style="--gc:#4AF0A8">
@@ -1412,8 +1230,8 @@
               <rect x="74" y="14" width="5" height="32" fill="#FAF6EE" stroke="#0B0B0F" stroke-width="2"/>
             </svg>
           </div>
-          <b>2. 翡翠巧劲</b>
-          <small>蓄力停进绿区松手<br>伤害暴涨稳斩翻</small>
+          <b>2. 巧劲</b>
+          <small>力度进绿区时松手<br>比拉满更有力</small>
         </div>
 
         <div class="guide-cell" style="--gc:#E60012">
@@ -1425,27 +1243,27 @@
               <path d="M22 44 L88 12" stroke="#FFD43B" stroke-width="3.2" stroke-linecap="square"/>
             </svg>
           </div>
-          <b>3. 破红框断招</b>
-          <small>优先翻红框阵眼<br>打断大招 +2毛</small>
+          <b>3. 先翻红框</b>
+          <small>倒计时结束前翻掉<br>能打断对手出招</small>
         </div>
 
         <div class="guide-cell" style="--gc:#FFD43B">
           <div class="guide-svg-box" style="padding:3px">
             <div class="guide-school-pills">
-              <span class="guide-sp" style="--sp-c:#3CE8D5">风·灌翘</span>
-              <span class="guide-sp" style="--sp-c:#FF5533">火·炸油</span>
-              <span class="guide-sp" style="--sp-c:#B87CFF">雷·导水</span>
-              <span class="guide-sp" style="--sp-c:#FFB830">铁·撞厚</span>
+              <span class="guide-sp" style="--sp-c:#3CE8D5">风 · 翘边</span>
+              <span class="guide-sp" style="--sp-c:#FF5533">火 · 油渍</span>
+              <span class="guide-sp" style="--sp-c:#B87CFF">雷 · 积水</span>
+              <span class="guide-sp" style="--sp-c:#FFB830">铁 · 厚卡</span>
             </div>
           </div>
-          <b>4. 4 流派克制</b>
-          <small>对地形切流派出牌<br>物理反应伤害翻倍</small>
+          <b>4. 按场地换卡</b>
+          <small>点下方手牌切换<br>例如火能点燃油渍</small>
         </div>
       </div>
-      <button type="button" class="simple-btn sun wide" id="guideGotItBtn">秒懂，继续炸!</button>
+      <button type="button" class="simple-btn sun wide" id="guideGotItBtn">继续拍卡</button>
     </section></div>`;
-    $('ovClose').addEventListener('click', () => { playP5Click(); closeOverlay(); });
-    $('guideGotItBtn').addEventListener('click', () => { playP5Click(); closeOverlay(); });
+    $('ovClose').addEventListener('click', () => { SFX.tap(); closeOverlay(); });
+    $('guideGotItBtn').addEventListener('click', () => { SFX.tap(); closeOverlay(); });
   }
 
   /* ==================== 井盖 2.5D 战斗核心循环 + ② P5 眼神斩 Cut-in ==================== */
@@ -1521,10 +1339,9 @@
       battle.cutsceneActive = true;
       Cine.battleCutIn({
         rivalName: cfg.kid,
-        rivalTag: cfg.isRisky ? 'ALL-IN // 豪赌' : (cfg.isBoss ? 'BOSS // 首领战' : 'CHALLENGER'),
+        rivalTag: cfg.isRisky ? '加难挑战' : cfg.isBoss ? '擂主挑战' : cfg.place,
         rivalImg: rivalPortraitUrl(cfg.avatarIdx),
-        heroEyesImg: 'assets/v5-hero-eyes-cutin.webp',
-        slogan: cfg.isRisky ? '押命拍翻!' : '拍定了!'
+        slogan: cfg.maxShots + ' 拍内翻完所有卡'
       }).then(() => {
         battle.cutsceneActive = false;
         enterPreSceneOrPlay();
@@ -1559,7 +1376,7 @@
           return;
         }
         battle.style = k;
-        playP5Click();
+        SFX.tap();
         renderStyleTabs();
         $('hintSpan').textContent = Phys.STYLES[k].tip;
       });
@@ -1604,12 +1421,13 @@
 
       const pill = document.createElement('div');
       pill.className = 'hand-stat-pill';
-      pill.innerHTML = `<em>${entry.stars || 1}★</em><b>${stats.atk}</b>`;
+      pill.innerHTML = `<em>${entry.stars || 1}级</em><b>${stats.atk}</b>`;
       btn.appendChild(pill);
 
       btn.addEventListener('click', () => {
+        if (sim.simulating || dragAim || battle.ended) return;
         state.activeSlot = idx;
-        playP5Click();
+        SFX.choose();
         renderHand();
       });
       wrap.appendChild(btn);
@@ -1624,8 +1442,8 @@
     $('activeSchool').textContent = sch.key;
     $('activeSchool').style.setProperty('--tone', sch.color);
     $('activeName').textContent = info.title;
-    $('activeStarTag').textContent = `${st.stars || 1}★`;
-    $('activeAtkTag').textContent = `力 ${stats.atk}`;
+    $('activeStarTag').textContent = `${st.stars || 1}级`;
+    $('activeAtkTag').textContent = `力道 ${stats.atk}`;
 
     const matChip = $('activeMatTag');
     if (mat.tag) {
@@ -1636,7 +1454,7 @@
       matChip.classList.add('hidden');
     }
 
-    $('activePerk').textContent = st.def.isFake ? st.def.stages[st.peelStage].desc : st.def.perk;
+    $('activePerk').textContent = '卡牌详情';
 
     const modObj = World.getModById(st.modId);
     const modChip = $('activeModChip');
@@ -1657,7 +1475,7 @@
     const potBox = $('battlePotBox');
     if (state.pot && state.pot.mao > 0) {
       potBox.classList.add('has-pot');
-      $('battlePotNum').textContent = `彩池 ${formatMoney(state.pot.mao)}`;
+      $('battlePotNum').textContent = `待领 ${formatMoney(state.pot.mao)}`;
     } else {
       potBox.classList.remove('has-pot');
       $('battlePotNum').textContent = formatMoney(state.moneyMao);
@@ -1666,12 +1484,12 @@
     const comeback = isComebackActive();
     const shotsBox = $('shotsBox');
     shotsBox.classList.toggle('comeback', comeback);
-    $('shotsPrefix').textContent = comeback ? '背水' : '剩';
+    $('shotsPrefix').textContent = '剩';
 
     const comboPill = $('comboPill');
     if (battle.combo >= 1) {
       const mult = [1.0, 1.3, 1.75, 2.3, 3.0, 4.0][Math.min(5, battle.combo)];
-      comboPill.textContent = `连炸 ×${mult.toFixed(mult % 1 === 0 ? 0 : mult === 1.75 ? 2 : 1)}`;
+      comboPill.textContent = `连击 ×${mult.toFixed(mult % 1 === 0 ? 0 : mult === 1.75 ? 2 : 1)}`;
       comboPill.classList.remove('hidden');
     } else {
       comboPill.classList.add('hidden');
@@ -1689,7 +1507,7 @@
     boostBtn.disabled = !canSpend;
     boostBtn.classList.toggle('ready', canSpend && !battle.boostOn);
     boostBtn.classList.toggle('on', battle.boostOn && canSpend);
-    boostBtn.querySelector('small').textContent = battle.boostOn ? '已蓄爆气!' : '耗2 · ×1.65';
+    boostBtn.querySelector('small').textContent = battle.boostOn ? '已准备' : '×1.65';
 
     extendBtn.disabled = !canSpend;
     extendBtn.classList.toggle('ready', canSpend);
@@ -1701,40 +1519,19 @@
       battle.qi = 3;
       SFX.reveal(4);
       SFX.vibrate([22, 30, 26]);
-      $('kidBubble').textContent = `${battle.config.kid}：「最后 1 拍！气势补满——爆气翻盘还是续拍？」`;
+      $('kidBubble').textContent = '最后一拍，可以加力或多拍一次。';
       spawnCrowdCheer('comeback', { rival: battle.config.kid, nodeId: battle.nodeId });
-      toast('背水一搏！气势补满 3 格 · 巧劲窗扩宽！', 2400);
+      toast('气势已满，绿色力度区变宽了', 2400);
       updateBattleHUD();
     }
   }
 
-  function pickBestHandSlotForBoard() {
-    const targets = getRemainTargets();
-    if (!targets.length) return state.activeSlot;
-    const hasWet = targets.some((t) => t.wet || Phys.inPuddle(t.x, t.y, sim.puddles));
-    const hasOil = targets.some((t) => t.oil || Phys.inOilSpot(t.x, t.y, sim.oilSpots));
-    const hasHeavy = targets.some((t) => t.mat.id === 'thick');
-
-    let bestSlot = state.activeSlot;
-    let bestScore = -1;
-    state.handIds.forEach((cid, idx) => {
-      const entry = getEntry(cid);
-      const def = Cards.CARD_MAP[cid];
-      if (!entry || !def) return;
-      const sch = Cards.normalizeSchool(def.school);
-      const modObj = World.getModById(entry.modId);
-      const modSch = modObj?.school || '';
-      const stats = getCardRealStats(cid, entry);
-      let sc = stats.atk * 0.6;
-      if (hasOil && (sch === 'fire' || modSch === 'fire')) sc += 55;
-      if (hasWet && (sch === 'volt' || modSch === 'volt')) sc += 55;
-      if (hasHeavy && (sch === 'iron' || modSch === 'iron')) sc += 36;
-      if (sc > bestScore) { bestScore = sc; bestSlot = idx; }
-    });
-    return bestSlot;
-  }
-
   function setGaugeVisible(on) {
+    if (!on) {
+      $('aimGauge').classList.remove('is-sweet');
+      $('hintSpan').textContent = battle.tutorialStep === 1 ? '手指按下的位置，就是落掌点'
+        : battle.tutorialStep === 2 ? '想取消，就把手指拖回原处' : Phys.STYLES[battle.style].tip;
+    }
     $('hintSpan').classList.toggle('hidden', on);
     $('aimGauge').classList.toggle('hidden', !on);
     $('view-battle').classList.toggle('aiming', on);
@@ -1744,15 +1541,15 @@
     const cv = $('field');
 
     cv.addEventListener('pointerdown', (e) => {
-      if (ui.view !== 'battle' || sim.simulating || battle.ended || battle.cutsceneActive || Cine?.isBusy?.()) return;
+      if (dragAim || !e.isPrimary || e.button !== 0 || ui.view !== 'battle' || sim.simulating || battle.ended || battle.cutsceneActive || Cine?.isBusy?.()) return;
       try { cv.setPointerCapture(e.pointerId); } catch (_) {}
       const pt = sim.screenToTable(e.clientX, e.clientY);
-      dragAim = { anchor: pt, pull: pt };
+      dragAim = { anchor: pt, pull: pt, pointerId: e.pointerId };
       sim.preview = Phys.evaluateShot(sim, { ...dragAim, style: battle.style }, getActiveStriker(), getShotOpts());
     });
 
     cv.addEventListener('pointermove', (e) => {
-      if (!dragAim || sim.simulating || battle.ended || battle.cutsceneActive) return;
+      if (!dragAim || e.pointerId !== dragAim.pointerId || sim.simulating || battle.ended || battle.cutsceneActive) return;
       dragAim.pull = sim.screenToTable(e.clientX, e.clientY);
       const pv = Phys.evaluateShot(sim, { ...dragAim, style: battle.style }, getActiveStriker(), getShotOpts());
       sim.preview = pv;
@@ -1772,6 +1569,7 @@
 
       $('gaugeFill').style.width = `${pct}%`;
       $('gaugePin').style.left = `calc(${pct}% - 2px)`;
+      if (pv.sweet && !$('aimGauge').classList.contains('is-sweet')) SFX.clack(false, .36);
       $('aimGauge').classList.toggle('is-sweet', pv.sweet);
       $('gaugeLeft').textContent = pv.sweet
         ? `巧劲! ${pct}%`
@@ -1795,16 +1593,16 @@
 
       const totalFlips = flips.length + pv.relayHits.filter((r) => r.willFlip).length;
       if (totalFlips > 0) {
-        $('gaugeRight').textContent = `斩翻 ${totalFlips} 张 (-${totalDmg})`;
+        $('gaugeRight').textContent = `预计翻 ${totalFlips} 张`;
       } else if (totalDmg > 0) {
-        $('gaugeRight').textContent = `预计 -${totalDmg}`;
+        $('gaugeRight').textContent = `伤害 ${totalDmg}`;
       } else {
         $('gaugeRight').textContent = '未命中';
       }
     });
 
-    const release = () => {
-      if (!dragAim) return;
+    const release = (e) => {
+      if (!dragAim || e.pointerId !== dragAim.pointerId) return;
       const aim = { ...dragAim, style: battle.style };
       dragAim = null;
       setGaugeVisible(false);
@@ -1827,7 +1625,12 @@
     };
 
     cv.addEventListener('pointerup', release);
-    cv.addEventListener('pointercancel', release);
+    cv.addEventListener('pointercancel', (e) => {
+      if (e.pointerId !== dragAim?.pointerId) return;
+      dragAim = null;
+      sim.preview = null;
+      setGaugeVisible(false);
+    });
   }
 
   function handleShotSettled(stats) {
@@ -1957,15 +1760,7 @@
           })
         : null;
 
-      // 首通演完整活人打脸分镜；重复刷图自动精简为 2 帧短平快，不拖节奏
-      const postScene = postSceneRaw
-        ? {
-            ...postSceneRaw,
-            frames: winInfo.isFirstClear
-              ? postSceneRaw.frames
-              : (postSceneRaw.frames || []).slice(0, 2)
-          }
-        : null;
+      const postScene = winInfo.isFirstClear ? postSceneRaw : null;
 
       lastVictoryReport = {
         nodeId: battle.nodeId,
@@ -1976,12 +1771,7 @@
         postScene
       };
 
-      const firstRivalFrame = postSceneRaw?.frames?.find((f) => f.role === 'rival') || postSceneRaw?.frames?.[0];
-      const rawLoser = firstRivalFrame?.text || cfg.winLine || '';
-      const loserLine = rawLoser
-        ? `${cfg.kid}：「${rawLoser.length > 34 ? rawLoser.slice(0, 34) + '…' : rawLoser}」`
-        : '';
-
+      preparePrize(cfg, winInfo, potRes, battleStats);
       const proceedToVictory = () => openVictoryOverlay(cfg, winInfo, potRes, battleStats);
       const afterAllOut = () => {
         if (postScene && postScene.frames && postScene.frames.length) {
@@ -1993,10 +1783,8 @@
 
       if (Cine && typeof Cine.allOutFinish === 'function') {
         Cine.allOutFinish({
-          title: '炸穿全场!',
-          sub: 'ALL-OUT FLIP // 拍翻清桌',
-          heroImg: 'assets/v5-hero-victory.webp',
-          loserLine
+          title: '全翻了！',
+          sub: cfg.kid + '的' + battle.flipsTotal + '张卡'
         }).then(afterAllOut);
       } else {
         SFX.awaken();
@@ -2024,32 +1812,20 @@
     const intentRes = sim.advanceEnemyIntent();
     const firedEv = intentRes.events.find((e) => e.fired);
 
-    // 4. 实时对战气泡
-    if (firedEv) {
-      $('kidBubble').textContent = `${kid}：「吃我一招『${firedEv.name}』！」`;
-    } else if (stats.interruptedIntent) {
-      $('kidBubble').textContent = `${kid}：「阵眼被破招打断了！(+1气势/+2毛)」`;
-    } else if (synIds.includes('oil_fire')) {
-      $('kidBubble').textContent = `${kid}：「火炸油膜 ×2.1！轰飞一片！」`;
-    } else if (synIds.includes('water_volt')) {
-      $('kidBubble').textContent = `${kid}：「雷导水洼 ×1.8！湿卡全震翘了！」`;
-    } else if (stats.relayTriggered || synIds.includes('iron_impact')) {
-      $('kidBubble').textContent = `${kid}：「铁撞连弹 ×1.7！半桌都在震！」`;
-    } else if (stats.triggeredMyth) {
-      $('kidBubble').textContent = `${kid}：「那道炽焰虚影是什么？！这卡绝不简单！」`;
-    } else if (synIds.includes('gap_cup')) {
-      $('kidBubble').textContent = `${kid}：「风吹翘边 ×2.4！这掌风太狠！」`;
-    } else if (stats.sweet) {
-      $('kidBubble').textContent = `${kid}：「巧劲暴击！手感太准了！」`;
-    } else if (shotFlips >= 2) {
-      $('kidBubble').textContent = `${kid}：「一拍连翻 ${shotFlips} 张，还剩 ${left} 张！」`;
-    } else if (stats.priedCount > 0) {
-      $('kidBubble').textContent = `${kid}：「边角被撬翘了，小心被灌风！」`;
-    } else if (shotFlips === 0) {
-      $('kidBubble').textContent = `${kid}：「瞄翘边外侧，或先扣角撬边！」`;
-    } else {
-      $('kidBubble').textContent = `${kid}：「翻了 1 张，还剩 ${left} 张！」`;
-    }
+    // 只留一句和这一拍有关的提示。拍数和剩余卡数由顶部计数器显示。
+    const note = firedEv ? `${firedEv.name}，下一次先翻红框卡。`
+      : stats.interruptedIntent ? '成功阻止对手出招，奖金多 2 毛。'
+      : synIds.includes('oil_fire') ? '油渍被点燃，旁边的卡也会动。'
+      : synIds.includes('water_volt') ? '电流传过去了，湿卡的边翘了起来。'
+      : stats.relayTriggered || synIds.includes('iron_impact') ? '撞开了！看看后排还有哪张能碰到。'
+      : stats.triggeredMyth ? '你看到了吗？刚才卡上有个影子。'
+      : synIds.includes('gap_cup') ? '风钻进去了，再找一条翘边。'
+      : stats.sweet ? '巧劲！就照这个力度拍。'
+      : shotFlips >= 2 ? `一掌翻了 ${shotFlips} 张。`
+      : stats.priedCount > 0 ? '边角撬起来了，换拱掌试试。'
+      : shotFlips === 0 ? '试着拍在翘起的卡边外面。'
+      : '翻过来了，再来！';
+    $('kidBubble').textContent = note;
 
     // 5. 拍数耗尽 → 败北
     if (battle.shotsLeft <= 0) {
@@ -2068,418 +1844,270 @@
     triggerComebackIfNeeded();
   }
 
-  /* ==================== ⑤ P5 动感 1 屏战后成绩结算剧场（核心拉满成绩感！） ==================== */
-  function stopVictoryCounters(commitFinal = true) {
-    if (!activeVictoryCounters.length) return;
-    const list = activeVictoryCounters.slice();
-    activeVictoryCounters = [];
-    list.forEach((h) => {
-      try { if (h && typeof h.cancel === 'function') h.cancel(commitFinal); } catch (_) {}
-    });
+  // 先看三项各自的用途，再决定给哪张卡。预览只用计算副本，不写存档。
+  function cardTitle(id) {
+    return Cards.displayInfo(Cards.CARD_MAP[id], getEntry(id)?.peelStage || 0).title;
   }
 
-  function buildFallbackVictoryReport() {
-    if (lastVictoryReport) return lastVictoryReport;
-    const nodeId = battle.nodeId || state.lastBattleNodeId || 'lid';
-    const cfg = World.buildBattleConfig(nodeId, false);
-    const rep = World.getReputationInfo(state.reputation || 0);
-    const crowd = World.getCrowdCount ? World.getCrowdCount(state) : (state.crowdCount || 5);
-    const gradeInfo = World.evaluateBattleGrade
-      ? World.evaluateBattleGrade({ shotsLeft: 2, shotsMax: 5, shotsUsed: 3, sweetHits: 2, maxSingleFlip: 2, maxShotDmg: 128, synergyCount: 1 })
-      : { grade: 'S', label: '绝杀', badges: ['巧劲神掌', '双飞连翻'] };
-    const hotComments = Story?.getHotComments ? Story.getHotComments(nodeId, { grade: gradeInfo.grade }) : [];
+  function skillTip(def) {
+    const school = Cards.normalizeSchool(def.school);
+    if (def.id === 'r_horse') return '斜切时滑得更远，适合撞开一排卡。';
+    if (def.id === 'n_bear') return '用扣角撬起厚卡，再从翘边拍进去。';
+    if (def.id === 'sp_fan') return '蓄力条的绿色区域更宽，更容易打出巧劲。';
     return {
-      nodeId,
-      cfg,
-      winInfo: {
-        nodeId,
-        isFirstClear: false,
-        repEarned: cfg.rewardRep || 18,
-        reputationInfo: rep,
-        rankUp: null,
-        prevCrowdCount: Math.max(0, crowd - 5),
-        crowdCount: crowd,
-        crowdDelta: 5,
-        newlyUnlockedStyles: [],
-        craftJustUnlocked: false,
-        act2JustUnlocked: false,
-        resonanceUpdates: [],
-        crownEvent: null,
-        gradeInfo,
-        isNewBestGrade: true,
-        newRecords: ['bestShotDmg'],
-        scarUpdate: null,
-        hotComments
-      },
-      potRes: {
-        mao: Math.max(cfg.rewardMao || 5, state.pot?.mao || 0),
-        packPts: Math.max(cfg.rewardPackPts || 25, state.pot?.packPts || 0),
-        streak: Math.max(1, state.pot?.streak || 1),
-        mult: Math.max(1.0, state.pot?.mult || 1.0),
-        nextMult: World.getPotMultiplier((state.pot?.streak || 1) + 1)
-      },
-      battleStats: {
-        shotsUsed: 3,
-        shotsLeft: 2,
-        shotsMax: 5,
-        sweetHits: 2,
-        maxSingleFlip: 2,
-        maxShotDmg: 128,
-        synergyCount: 1,
-        interrupted: 0,
-        flipsTotal: 3,
-        bonusMao: 0
-      }
-    };
+      wind: '用拱掌拍在翘边外侧，风更容易掀翻卡。',
+      fire: '拍中油迹会爆开，能把旁边的卡一起掀起。',
+      volt: '拍进水洼时，电流会把湿卡的边角震起来。',
+      iron: '用扣角或飞卡打厚卡，还能带动旁边的卡。'
+    }[school];
   }
 
-  function openVictoryOverlay(cfgArg, winInfoArg, potResArg, battleStatsArg) {
-    stopVictoryCounters(false);
-    const fb = (!cfgArg || !winInfoArg || !potResArg) ? buildFallbackVictoryReport() : null;
-    const cfg = cfgArg || fb.cfg;
-    const winInfo = winInfoArg || fb.winInfo;
-    const potRes = potResArg || fb.potRes;
-    const bStats = battleStatsArg || fb?.battleStats || {
-      shotsUsed: Math.max(1, battle.shotsUsed),
-      shotsLeft: Math.max(0, battle.shotsLeft),
-      shotsMax: battle.shotsMax || cfg.maxShots || 5,
-      sweetHits: battle.sweetHits || 0,
-      maxSingleFlip: battle.maxSingleFlip || 1,
-      maxShotDmg: battle.maxShotDmg || 0,
-      synergyCount: battle.synergyCount || 0,
-      flipsTotal: battle.flipsTotal || 0
-    };
-
-    const gradeInfo = winInfo.gradeInfo || { grade: 'A', label: '狠人', badges: ['破阵过关', '手感在线'] };
-    const gradeCode = gradeInfo.grade || 'A';
-    const newRecords = Array.isArray(winInfo.newRecords) ? winInfo.newRecords : [];
-    const sweetPct = Math.min(100, Math.round(((bStats.sweetHits || 0) / Math.max(1, bStats.shotsUsed || 1)) * 100));
-    const maxShotDmg = Math.max(0, Math.round(bStats.maxShotDmg || gradeInfo.breakdown?.maxShotDmg || 0));
-    const maxSingleFlip = Math.max(1, Math.round(bStats.maxSingleFlip || gradeInfo.breakdown?.maxSingleFlip || 1));
-    const rep = winInfo.reputationInfo || World.getReputationInfo(state.reputation || 0);
-    const prevCrowd = Math.max(0, Math.round(winInfo.prevCrowdCount ?? Math.max(0, (winInfo.crowdCount || 0) - (winInfo.crowdDelta || 0))));
-    const crowdNow = Math.max(prevCrowd, Math.round(winInfo.crowdCount ?? (World.getCrowdCount ? World.getCrowdCount(state) : 0)));
-    const crowdDelta = Math.max(0, crowdNow - prevCrowd);
-
-    // 提炼 1 条院口/贴吧活人热评
-    const comments = (Array.isArray(winInfo.hotComments) && winInfo.hotComments.length)
-      ? winInfo.hotComments
-      : (Story?.getHotComments ? Story.getHotComments(winInfo.nodeId || cfg.nodeId || battle.nodeId, {
-          rival: cfg.kid,
-          grade: gradeCode,
-          risky: !!cfg.isRisky,
-          maxSingleFlip,
-          maxShotDmg,
-          newRecords
-        }) : []);
-    const hotComment = comments.find((c) => c && c.hot && c.tag !== '置顶') || comments[1] || comments[0] || null;
-
-    // 提炼解锁与永久战痕快讯
-    const newsItems = [];
-    if (winInfo.newlyUnlockedStyles && winInfo.newlyUnlockedStyles.length) {
-      for (const s of winInfo.newlyUnlockedStyles) {
-        const meta = World.STYLE_META[s];
-        newsItems.push(`领悟手法<b>「${escapeHtml(meta ? meta.name : s)}」</b>`);
-      }
-    }
-    if (winInfo.craftJustUnlocked) {
-      ensureExtendedFields();
-      World.saveState(state);
-      newsItems.push('解锁<b>4 种手工改卡</b>');
-    }
-    if (winInfo.act2JustUnlocked) {
-      newsItems.push('推开北门！解锁第二幕<b>「青藤街区」</b> · 二阶 UR 解禁');
-    }
-    const readyNow = (winInfo.resonanceUpdates || []).filter((u) => u.justBecameReady);
-    if (readyNow.length) {
-      const def = Cards.CARD_MAP[readyNow[0].cardId];
-      newsItems.push(`残卡<b>「${escapeHtml(def?.fakeName || '灰壳残麟')}」</b>共鸣已满，回卡册撕壳觉醒！`);
-    }
-    if (winInfo.scarUpdate && winInfo.scarUpdate.newBossKill) {
-      const sDef = Cards.CARD_MAP[winInfo.scarUpdate.cardId];
-      const sEntry = getEntry(winInfo.scarUpdate.cardId);
-      const sTitle = sDef ? Cards.displayInfo(sDef, sEntry?.peelStage || 0).title : '主力卡';
-      newsItems.push(`战痕铭刻：<b>《${escapeHtml(sTitle)}》</b>永久烫印斩落 ${escapeHtml(winInfo.scarUpdate.newBossKill)}`);
-    }
-
-    const badgesHtml = (gradeInfo.badges || []).slice(0, 3)
-      .map((b) => `<span class="p5-vic-badge-chip">${escapeHtml(b)}</span>`).join('');
-
-    const recNextId = World.getRecommendedNodeId(state);
-    const nextNode = World.NODE_MAP[recNextId] || World.NODE_MAP[battle.nodeId] || World.NODES[0];
-    const nextMult = potRes.nextMult || World.getPotMultiplier((potRes.streak || 1) + 1);
-
-    const commentHtml = hotComment
-      ? `<div class="p5-vic-comment">
-          <div class="p5-vic-comment-head">
-            <em>${escapeHtml(hotComment.tag || '热评')}</em>
-            <span>${escapeHtml(hotComment.author || '院口目击者')}</span>
-            <b>赞 ${hotComment.likes || 99}</b>
-          </div>
-          <p>${escapeHtml(hotComment.text || '')}</p>
-        </div>`
-      : '';
-
-    const newsHtml = newsItems.length
-      ? `<div class="p5-vic-news">${newsItems.slice(0, 2).join(' · ')}</div>`
-      : '';
-
-    $('overlay').innerHTML = `<div class="p5-victory-layer" id="p5VictoryLayer">
-      <div class="p5-vic-starburst" aria-hidden="true"></div>
-      <div class="p5-vic-slash-bg" aria-hidden="true"></div>
-      <img class="p5-vic-hero" src="assets/v5-hero-victory.webp" alt="">
-
-      <div class="p5-vic-content">
-        <div class="p5-vic-header">
-          <div class="p5-vic-banner">
-            <span class="p5-vic-kicker">STAGE CLEAR // 据点制霸</span>
-            <div class="p5-vic-title-wrap">${ransomHtml(`${cfg.kid}认输!`, 0)}</div>
-            <div class="p5-vic-sub">${escapeHtml(cfg.place || '')} · ${bStats.shotsUsed} 拍清桌</div>
-          </div>
-          <div class="p5-grade-wrap ${gradeCssClass(gradeCode)}">
-            ${winInfo.isNewBestGrade ? '<span class="p5-grade-newbest">NEW BEST!</span>' : ''}
-            <div class="p5-grade-diamond"></div>
-            <span class="p5-grade-letter">${escapeHtml(gradeCode)}</span>
-            <span class="p5-grade-label">${escapeHtml(gradeInfo.label || '制霸')}</span>
-          </div>
-        </div>
-
-        <div class="p5-vic-badges">${badgesHtml}</div>
-
-        <div class="p5-vic-stats">
-          <div class="p5-stat-row">
-            ${newRecords.includes('bestShotDmg') ? '<span class="p5-rec-stamp">NEW RECORD!</span>' : ''}
-            <span class="p5-stat-lbl">一掌最高伤</span>
-            <div class="p5-stat-val-wrap">
-              <b class="p5-stat-num gold" id="vicNumDmg">0</b>
-              <span class="p5-stat-sub">MAX DMG</span>
-            </div>
-          </div>
-
-          <div class="p5-stat-row">
-            ${newRecords.includes('bestSingleFlip') ? '<span class="p5-rec-stamp">NEW RECORD!</span>' : ''}
-            <span class="p5-stat-lbl">巧劲率 / 连翻</span>
-            <div class="p5-stat-val-wrap">
-              <b class="p5-stat-num cyan" id="vicNumSweet">0%</b>
-              <span class="p5-stat-sub">单拍最高 ${maxSingleFlip} 翻</span>
-            </div>
-          </div>
-
-          <div class="p5-stat-row">
-            <span class="p5-stat-lbl">围观人数飙升</span>
-            <div class="p5-stat-val-wrap">
-              <b class="p5-stat-num" id="vicNumCrowd">${prevCrowd}人</b>
-              <span class="p5-stat-sub">${crowdDelta > 0 ? `+${crowdDelta}人沸腾` : '全员膜拜'}</span>
-            </div>
-          </div>
-
-          <div class="p5-stat-row">
-            <div class="p5-stat-row-top">
-              <span class="p5-stat-lbl">声望 · ${escapeHtml(rep.title)} (+${winInfo.repEarned || 0})</span>
-              ${winInfo.rankUp
-                ? `<span class="p5-rankup-stamp">RANK UP!</span>`
-                : `<span class="p5-stat-sub">${rep.progressPct || 0}%</span>`}
-            </div>
-            <div class="p5-vic-rep-track"><i id="vicRepFill" style="width:${winInfo.rankUp ? 100 : (rep.progressPct || 0)}%"></i></div>
-          </div>
-
-          <div class="p5-stat-row">
-            ${newRecords.includes('bestStreak') ? '<span class="p5-rec-stamp">NEW RECORD!</span>' : ''}
-            <span class="p5-stat-lbl">彩池 ×${(potRes.mult || 1).toFixed(1)} (${potRes.streak || 1}连炸)</span>
-            <div class="p5-stat-val-wrap">
-              <b class="p5-stat-num gold" id="vicNumPot">0毛</b>
-              <span class="p5-stat-sub">赠包 +${potRes.packPts || 0}</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="p5-vic-bottom-stack">
-          ${commentHtml}
-          ${newsHtml}
-          <div class="p5-vic-actions">
-            <button type="button" class="simple-btn ivory" id="winCashOut">落袋揣兜 (${formatMoney(potRes.mao)})</button>
-            <button type="button" class="simple-btn sun" id="winPressLuck">押命冲 ×${nextMult.toFixed(1)} · ${escapeHtml(nextNode.shortName || nextNode.name)}</button>
-          </div>
-          <div class="p5-vic-tap-hint">轻触空白处快进数字跳表 · 败北未落袋彩池清零</div>
-        </div>
-      </div>
-    </div>`;
-
-    // 巨型评级章砸落音效 + 震屏微抖
-    setTimeout(() => {
-      if ($('p5VictoryLayer')) {
-        if (SFX?.p5Stamp) SFX.p5Stamp();
-        SFX?.vibrate?.(24);
-        const stEl = $('stage');
-        if (stEl) {
-          stEl.classList.remove('p5-stage-shake');
-          void stEl.offsetWidth;
-          stEl.classList.add('p5-stage-shake');
-          setTimeout(() => stEl.classList.remove('p5-stage-shake'), 210);
-        }
-      }
-    }, 150);
-
-    // 60fps 错位战绩数字跳表
-    const runCount = (el, from, to, ms, fmt) => {
-      if (!el) return;
-      if (Cine && typeof Cine.animateCount === 'function') {
-        const handle = Cine.animateCount(el, from, to, ms, fmt, { sound: true });
-        activeVictoryCounters.push(handle);
-      } else {
-        el.textContent = fmt ? fmt(to) : String(Math.round(to));
-      }
-    };
-    runCount($('vicNumDmg'), 0, maxShotDmg, 520, (v) => String(Math.round(v)));
-    runCount($('vicNumSweet'), 0, sweetPct, 460, (v) => `${Math.round(v)}%`);
-    runCount($('vicNumCrowd'), prevCrowd, crowdNow, 580, (v) => `${Math.round(v)}人`);
-    runCount($('vicNumPot'), 0, potRes.mao || 0, 620, (v) => formatMoney(Math.round(v)));
-
-    // 点击空白区快进数字跳表
-    $('p5VictoryLayer').addEventListener('click', (e) => {
-      if (e.target.closest('button')) return;
-      stopVictoryCounters(true);
-    });
-
-    const isMajorCrown = Boolean(winInfo.crownEvent && (winInfo.nodeId === 'court' || winInfo.nodeId === 'palace'));
-    const finishAfterDraft = (goNextBattle) => {
-      const finalizeNav = () => {
-        closeOverlay();
-        if (!goNextBattle || winInfo.act2JustUnlocked || (World.getPendingDispatch && World.getPendingDispatch(state)) || (World.getPendingChapter && World.getPendingChapter(state))) {
-          switchView('map');
-        } else {
-          openPreBattleOverlay(nextNode.id, false);
-        }
+  function prizeView(ch, slot) {
+    if (ch.type === 'mod') {
+      const mod = World.getModById(ch.modId);
+      const id = state.handIds[slot];
+      const old = getEntry(id), from = getCardRealStats(id, old);
+      const to = getCardRealStats(id, { ...old, modId: mod.id });
+      const oldMod = World.getModById(old.modId);
+      return {
+        kind: '改装', name: mod.name, summary: mod.use, pick: '装到哪张卡上？',
+        note: `${oldMod ? '替换' + oldMod.name + '，' : ''}力道 ${from.atk} → ${to.atk}。以后可在卡册换装。`,
+        action: `给${cardTitle(id)}装上${mod.name}`,
+        received: `${cardTitle(id)}已装上${mod.name}`, detail: `力道 ${from.atk} → ${to.atk}`,
+        art: `<svg class="prize-tool"><use href="#tool-${mod.id}"></use></svg>`
       };
-      if (isMajorCrown) {
-        openCrownOverlay(winInfo.crownEvent, finalizeNav);
-      } else {
-        finalizeNav();
-      }
+    }
+    if (ch.type === 'relic') {
+      const rel = World.getRelicById(ch.relicId);
+      if (!rel) return {
+        kind: '补给', name: '零花钱和卡包积分', summary: `${formatMoney(ch.fallbackMao)}，另加 ${ch.fallbackPackPts} 积分`,
+        pick: '立即存入钱包', note: '法宝已集齐。每攒够 100 积分，小卖部送一包平装卡。',
+        action: '领取补给', received: `已收下 ${formatMoney(ch.fallbackMao)}`,
+        detail: `卡包积分 +${ch.fallbackPackPts}`, art: '<i class="prize-coins"></i>'
+      };
+      return {
+        kind: '法宝', name: rel.name, summary: rel.use, pick: '每场自动生效',
+        note: rel.desc + '。换卡也有效，不占手牌位置。', action: `收下${rel.name}`,
+        received: `已获得${rel.name}`, detail: '每场自动生效', art: renderRelicIconHtml(rel, 52)
+      };
+    }
+    const id = ch.cardId, def = Cards.CARD_MAP[id], old = getEntry(id);
+    const name = cardTitle(id), stats = getCardRealStats(id, old);
+    const art = '<canvas id="rewardCard"></canvas>';
+    if (ch.isShard || ch.isUpgrade) {
+      const next = (old.shards || 0) + 1, need = World.getStarNeed(old.stars);
+      const upgrade = ch.isUpgrade || next >= need;
+      const after = ch.isUpgrade
+        ? getCardRealStats(id, { ...old, bonusPower: (old.bonusPower || 0) + ch.powerBonus }).atk
+        : stats.nextStarAtk;
+      const summary = upgrade ? `力道 ${stats.atk} → ${after}` : `升级进度 ${next - 1}/${need} → ${next}/${need}`;
+      return {
+        kind: upgrade ? '强化' : '同名卡', name, art, summary,
+        pick: upgrade ? '立即强化这张卡' : `还差 ${need - next} 张同名卡就能升级`,
+        note: upgrade ? `下次用${name}出手，力道增加 ${after - stats.atk}。`
+          : `这次先攒进度，集齐后力道从 ${stats.atk} 提到 ${after}。`,
+        action: upgrade ? `强化${name}` : `收下${name}`,
+        received: upgrade ? `${name}强化成功` : `已收下${name}`, detail: summary
+      };
+    }
+    const inHand = slot >= 0, out = state.handIds[slot];
+    return {
+      kind: '新卡', name, art, summary: `${def.grade} 级 · 力道 ${stats.atk}　${Cards.SCHOOLS[Cards.normalizeSchool(def.school)].key}系`,
+      pick: '放进卡册，或替换一张首发卡',
+      note: inHand ? `换下${cardTitle(out)}（力道 ${getCardRealStats(out).atk}），原卡仍在卡册。` : skillTip(def),
+      action: inHand ? `让${name}上场` : `把${name}收进卡册`,
+      received: `已获得${name}`, detail: inHand ? `已换下${cardTitle(out)}，下场可直接用` : '在卡册点这张卡，就能换进首发'
     };
-
-    $('winCashOut').addEventListener('click', () => {
-      stopVictoryCounters(true);
-      const banked = bankPotAndGrantTickets();
-      SFX.bankPot();
-      const extraMsg = banked.bonusPacks > 0
-        ? `落袋 ${formatMoney(banked.bankedMao)} · 获免费赠包 ×${banked.bonusPacks}！`
-        : `彩池 ${formatMoney(banked.bankedMao)} 已揣兜！`;
-      toast(extraMsg, 2600);
-      openDraftOverlay(() => finishAfterDraft(false));
-    });
-
-    $('winPressLuck').addEventListener('click', () => {
-      stopVictoryCounters(true);
-      playP5Click();
-      openDraftOverlay(() => finishAfterDraft(true));
-    });
   }
 
-  // 保留旧函数别名兼容外部调试钩子
-  function openWinPotOverlay(cfg, winInfo, potRes) {
-    openVictoryOverlay(cfg, winInfo, potRes);
+  function preparePrize(cfgArg, infoArg, potArg, statsArg) {
+    const report = cfgArg ? { cfg: cfgArg, winInfo: infoArg, potRes: potArg, battleStats: statsArg } : lastVictoryReport;
+    // Reopening a result must show the same offers, including after an interrupted animation.
+    if (!state.pendingPrize && report) {
+      const { cfg, winInfo, battleStats = battle } = report;
+      state.pendingPrize = {
+        node: winInfo.nodeId, kid: cfg.kid, grade: winInfo.gradeInfo.grade,
+        shots: battleStats.shotsUsed, flips: battleStats.flipsTotal, best: battleStats.maxSingleFlip,
+        damage: battleStats.maxShotDmg, sweet: battleStats.sweetHits,
+        rep: winInfo.repEarned, crowd: winInfo.crowdCount,
+        news: winInfo.newlyUnlockedStyles.map(id => '学会了' + World.STYLE_META[id].name),
+        crown: winInfo.crownEvent, choices: World.rollDraftChoices(state)
+      };
+      if (winInfo.act2JustUnlocked) state.pendingPrize.news.push('青藤街区已开放');
+      if (winInfo.craftJustUnlocked) state.pendingPrize.news.push('已解锁全部改装');
+      if (winInfo.resonanceUpdates.some(u => u.justBecameReady)) state.pendingPrize.news.push('卡册里有残卡可以揭开了');
+      World.saveState(state);
+    }
   }
 
-  /* ==================== 弹层 3：三选一构筑（贯通叠卡升星与战痕预览） ==================== */
+  function openVictoryOverlay(...args) {
+    preparePrize(...args);
+    if (!state.pendingPrize) return;
+    if (state.pendingPrize.received) openReceipt();
+    else openDraftOverlay(openReceipt);
+  }
+
   function openDraftOverlay(onDone) {
-    const choices = World.rollDraftChoices(state);
-
-    const rowsHtml = choices.map((ch, idx) => {
-      const typeClass = ch.type === 'mod' ? 'type-mod' : ch.type === 'relic' ? 'type-relic' : 'type-card';
-      let visualHtml = '';
-      let subLine = ch.subtitle || ch.badge || '';
-
-      if (ch.type === 'card') {
-        visualHtml = `<div class="draft-visual"><canvas id="draftCardCv_${idx}"></canvas></div>`;
-        if (ch.cardId && !ch.isUpgrade) {
-          const entry = getEntry(ch.cardId);
-          const def = Cards.CARD_MAP[ch.cardId];
-          if (entry && def) {
-            const st = getCardRealStats(ch.cardId, entry);
-            const need = World.getStarNeed(entry.stars || 1);
-            if ((entry.shards || 0) + 1 >= need && st.nextStarAtk) {
-              const pct = formatGainPct(st.atk, st.nextStarAtk);
-              subLine = `力道 ${st.atk} → ${st.nextStarAtk} (+${pct}%)`;
-            } else {
-              subLine = `力道 ${st.atk} · 碎片 ${(entry.shards || 0) + 1}/${need}`;
-            }
-          } else if (def) {
-            const st = Cards.getCardStats(def, { peelStage: 0, stars: 1 });
-            subLine = `新收录 · 力道 ${st.atk}`;
-          }
-        }
-      } else if (ch.type === 'mod') {
-        visualHtml = `<div class="draft-visual"><div class="draft-emblem" style="--emblem-c:${ch.color || '#FFD43B'}"><svg><use href="#wrench"></use></svg></div></div>`;
-      } else if (ch.relicId) {
-        const relObj = World.getRelicById(ch.relicId) || { id: ch.relicId, color: ch.color || '#3CE8D5' };
-        visualHtml = `<div class="draft-visual">${renderRelicIconHtml(relObj, 46)}</div>`;
-      } else {
-        visualHtml = `<div class="draft-visual"><div class="draft-emblem" style="--emblem-c:#3CE8D5"><svg><use href="#star"></use></svg></div></div>`;
-      }
-
-      return `<button type="button" class="draft-card ${typeClass}" data-draft="${idx}">
-        ${visualHtml}
-        <div class="draft-body">
-          <div class="draft-kicker">
-            <em>${escapeHtml(ch.categoryLabel)}</em>
-            <span>${escapeHtml(subLine)}</span>
-          </div>
-          <b>${escapeHtml(ch.title)}</b>
-          <small>${escapeHtml(ch.desc)}</small>
-        </div>
-        <svg style="color:#E60012;flex-shrink:0"><use href="#next"></use></svg>
+    clearToast();
+    const pending = state.pendingPrize;
+    const choices = pending?.choices || World.rollDraftChoices(state);
+    const slots = choices.map(ch => ch.type === 'mod' ? state.handIds.indexOf(ch.targetCardId) : -1);
+    let selected = 0, accepted = false;
+    const rows = choices.map((ch, i) => {
+      const item = prizeView(ch, slots[i]);
+      return `<button class="prize-row prize-${ch.type}" data-draft="${i}" type="button" aria-pressed="${i === selected}">
+        <span class="prize-art">${item.art}</span>
+        <span class="prize-text"><span><em>${escapeHtml(item.kind)}</em><b>${escapeHtml(item.name)}</b></span>
+        <small>${escapeHtml(item.summary)}</small></span>
+        <span class="punch"><svg><use href="#tick"></use></svg></span>
       </button>`;
     }).join('');
-
-    $('overlay').innerHTML = `<div class="layer"><section class="panel">
-      <h1>战后三选一</h1>
-      <p class="draft-sub">挑 1 项战利品带走变强</p>
-      <div class="draft-list">${rowsHtml}</div>
+    $('overlay').innerHTML = `<div class="ticket-stage"><section class="ticket prize-sheet" aria-label="胜利奖励">
+      <header class="prize-heading">
+        <div><p>${pending ? `赢了${escapeHtml(pending.kid)}　${pending.shots} 拍翻了 ${pending.flips} 张` : '本场胜利'}</p>
+        <h1>挑一件带走</h1></div>
+        ${pending ? `<button class="grade-seal" id="scoreDetails" aria-label="查看本场成绩"><b>${escapeHtml(pending.grade)}</b><span>战绩</span></button>` : ''}
+      </header>
+      <div class="prize-list">${rows}</div>
+      <div class="ticket-tear"></div>
+      <div id="prizePreview" class="prize-preview" aria-live="polite"></div>
+      <button class="ticket-cta" id="prizeConfirm" type="button"></button>
     </section></div>`;
-
-    choices.forEach((ch, idx) => {
-      if (ch.type === 'card' && ch.cardId) {
-        const cv = $(`draftCardCv_${idx}`);
-        const def = Cards.CARD_MAP[ch.cardId];
-        const entry = getEntry(ch.cardId);
-        if (cv && def) {
-          Cards.paintPreview(cv, def, {
-            peelStage: entry?.peelStage || 0,
-            stars: entry?.stars || 1,
-            modId: entry?.modId || null,
-            scars: entry?.scars,
-            showAnomaly: true
-          });
-        }
-      }
+    const card = choices[0], entry = getEntry(card.cardId);
+    Cards.paintPreview($('rewardCard'), Cards.CARD_MAP[card.cardId], entry || { stars: 1, peelStage: 0 });
+    function preview() {
+      const ch = choices[selected], slot = slots[selected];
+      const view = prizeView(ch, slot);
+      const isNew = ch.type === 'card' && !ch.isUpgrade && !ch.isShard;
+      const targets = isNew || ch.type === 'mod' ? [
+        ...(isNew ? ['<button type="button" data-slot="-1" aria-pressed="' + (slot === -1) + '">只收藏</button>'] : []),
+        ...state.handIds.map((id,i) => {
+          const taken = ch.modId && ch.modId === getEntry(id).modId;
+          return `<button type="button" data-slot="${i}" aria-pressed="${slot === i}" ${taken ? 'disabled' : ''}>${escapeHtml(cardTitle(id))}${taken ? '<small>已装</small>' : ''}</button>`;
+        })
+      ].join('') : '';
+      $('prizePreview').innerHTML = `<b>${escapeHtml(view.pick)}</b>
+        ${targets ? `<div class="target-line">${targets}</div>` : ''}
+        <p>${escapeHtml(view.note)}</p>`;
+      $('prizeConfirm').textContent = view.action;
+    }
+    $('scoreDetails')?.addEventListener('click', () => {
+      SFX.page();
+      const sheet = document.createElement('div');
+      sheet.className = 'layer result-stats';
+      sheet.innerHTML = `<section class="panel"><h1>这场打得怎么样</h1>
+        <p>共用 ${pending.shots} 拍，翻了 ${pending.flips} 张卡。</p>
+        <dl class="ledger"><dt>一拍最多翻卡</dt><dd>${pending.best} 张</dd><dt>单拍最高伤害</dt><dd>${pending.damage}</dd>
+        <dt>击中绿色力度区</dt><dd>${pending.sweet} 次</dd><dt>名声</dt><dd>+${pending.rep}</dd><dt>围观</dt><dd>${pending.crowd} 人</dd></dl>
+        <button class="simple-btn sun wide" id="scoreReturn">回去挑奖励</button></section>`;
+      $('overlay').appendChild(sheet);
+      $('scoreReturn').addEventListener('click', () => { SFX.tap(); sheet.remove(); $('scoreDetails').focus(); });
     });
-
-    $('overlay').querySelectorAll('[data-draft]').forEach((btn) => {
+    $('overlay').querySelectorAll('[data-draft]').forEach((btn, i) => {
       btn.addEventListener('click', () => {
-        const choice = choices[Number(btn.dataset.draft)];
-        const beforeFree = state.freePacks || 0;
-        const res = World.applyDraftChoice(state, choice);
-        if (choice.type === 'mod' && choice.modId) {
-          const nid = World.normalizeModId(choice.modId);
-          if (nid && !state.unlockedMods.includes(nid)) state.unlockedMods.push(nid);
-        }
-        ensureExtendedFields();
-        World.saveState(state);
-
-        if (res.shardResult?.type === 'star_up') {
-          SFX.awaken();
-          const out = formatShardOutcome(res.shardResult, Cards.CARD_MAP[choice.cardId]);
-          toast(out.headline, 3200);
-        } else {
-          SFX.reveal(5);
-          const freeHint = state.freePacks > beforeFree ? ' · 获赠包 ×1！' : '';
-          toast((res.summary || '构筑已生效') + freeHint, 2500);
-        }
-        syncGlobalUI();
-        if (typeof onDone === 'function') onDone();
+        if (selected === i || accepted) return;
+        $('overlay').querySelector('[data-draft][aria-pressed="true"]').setAttribute('aria-pressed','false');
+        selected = i;
+        btn.setAttribute('aria-pressed','true');
+        SFX.choose();
+        preview();
       });
     });
+    $('prizePreview').addEventListener('click', e => {
+      const target = e.target.closest('[data-slot]');
+      if (!target || target.disabled || accepted) return;
+      slots[selected] = Number(target.dataset.slot);
+      SFX.tap();
+      preview();
+      $('prizePreview').querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+    });
+    preview();
+    $('prizeConfirm').addEventListener('click', () => {
+      if (accepted) return;
+      const ch = choices[selected], slot = slots[selected], item = prizeView(ch, slot);
+      const beforeFree = state.freePacks || 0;
+      accepted = true;
+      if (pending) {
+        pending.received = item.received;
+        pending.detail = item.detail;
+      }
+      const res = World.applyDraftChoice(state, ch, state.handIds[slot]);
+      if (!res.applied) {
+        accepted = false;
+        if (pending) { delete pending.received; delete pending.detail; }
+        toast('没能领取，请换一张卡再试。');
+        return;
+      }
+      if (ch.type === 'card' && slot >= 0) World.equipCardToHand(state, slot, ch.cardId);
+      ensureExtendedFields();
+      if (pending) {
+        if (state.freePacks > beforeFree) pending.detail += '，另得 1 个免费卡包';
+        delete pending.choices;
+      }
+      World.saveState(state);
+      syncGlobalUI();
+      SFX.stamp();
+      SFX.vibrate(20);
+      if (typeof onDone === 'function') onDone();
+      else { closeOverlay(); toast(item.received); }
+    });
+  }
+
+  function openReceipt() {
+    const prize = state.pendingPrize;
+    const node = World.NODE_MAP[World.getRecommendedNodeId(state)];
+    const next = World.getPotMultiplier(state.pot.streak + 1);
+    const base = World.getBattlePreview(node.id).safe.rewardMao;
+    const potential = Math.round((state.pot.rawMao + base) * next);
+    const left = state.pot.packPts, total = left + state.packPts;
+    const bonus = Math.floor(total / 100);
+    const receipt = `${formatMoney(state.pot.mao)} 和 ${left} 卡包积分`;
+    $('overlay').innerHTML = `<div class="ticket-stage"><section class="ticket receipt" aria-label="连胜奖金">
+      <div class="receipt-loot"><span><svg><use href="#tick"></use></svg></span>
+        <div><h2>${escapeHtml(prize.received)}</h2><p>${escapeHtml(prize.detail)}</p></div></div>
+      ${prize.news.length ? `<p class="prize-news">${prize.news.map(escapeHtml).join('　')}</p>` : ''}
+      <div class="ticket-tear"></div>
+      <small>${state.pot.streak} 连胜，奖金累计</small><h1>${formatMoney(state.pot.mao)}</h1>
+      <p>另有 ${left} 卡包积分，${bonus ? `现在领取可换 ${bonus} 包卡。` : '攒够 100 分送一包卡。'}</p>
+      <div class="next-opponent">${renderPortraitHtml(node.avatarIdx)}
+        <div><b>下一场对手是${escapeHtml(node.kid)}</b>
+        <p>常规场赢了，奖金至少涨到 ${formatMoney(potential)}。</p></div></div>
+      <p class="risk-note">输了会失去这笔奖金和未领积分。<br>刚选的奖励始终保留。</p>
+      <button type="button" class="ticket-cta" id="winCashOut">领取奖金，回地图</button>
+      <button type="button" class="plain-action" id="winPressLuck">暂不领取，继续挑战</button>
+    </section></div>`;
+    let done = false;
+    function finish(keepGoing) {
+      if (done) return;
+      done = true;
+      delete state.pendingPrize;
+      if (!keepGoing) { bankPotAndGrantTickets(); SFX.bankPot(); }
+      else { World.saveState(state); SFX.page(); }
+      const go = () => {
+        closeOverlay();
+        if (!keepGoing) {
+          switchView('map', { skipIntercepts: !World.getPendingChapter(state) });
+        } else {
+          switchView('map', { immediate: true, skipIntercepts: true });
+          const offer = () => {
+            const dispatch = World.getPendingDispatch(state);
+            if (dispatch?.nodeId === node.id) openDispatchOverlay(dispatch);
+            else openPreBattleOverlay(node.id);
+          };
+          const chapter = World.getPendingChapter(state);
+          if (chapter) openChapterInterludeOverlay(chapter, offer);
+          else offer();
+        }
+        if (!keepGoing) toast('已领取 ' + receipt, 2000);
+      };
+      go();
+    }
+    $('winCashOut').addEventListener('click', () => finish(false));
+    $('winPressLuck').addEventListener('click', () => finish(true));
+  }
+
+  function openWinPotOverlay(cfg, winInfo, potRes) {
+    openVictoryOverlay(cfg, winInfo, potRes, lastVictoryReport?.battleStats);
   }
 
   /* ==================== 弹层 4：败北弹层（1秒极速重拍） ==================== */
@@ -2489,21 +2117,21 @@
     const bestLeft = Math.min(96, Math.max(4, prog.bestPct));
 
     const bustHtml = busted.lostMao > 0
-      ? `<div class="bust-callout">连炸彩池 <b>${formatMoney(busted.lostMao)}</b> 已清零</div>`
+      ? `<div class="bust-callout">连炸待领 <b>${formatMoney(busted.lostMao)}</b> 已清零</div>`
       : '';
 
     const resNote = (lossInfo.resonanceUpdates && lossInfo.resonanceUpdates.length)
-      ? `<div class="card-callout">手牌伪标残卡共鸣 +12</div>`
+      ? `<div class="card-callout">首发残卡的觉醒进度 +12</div>`
       : '';
 
     $('overlay').innerHTML = `<div class="layer"><section class="panel">
       <h1>差一口气！</h1>
-      <p class="card-desc">只差最后 <b>${remainCount}</b> 张翻盘</p>
+      <p class="card-desc">还有 <b>${remainCount}</b> 张没翻过来</p>
 
       <div class="soclose-card">
         <div class="soclose-head">
           <b>${prog.currentPct}%</b>
-          <span>${prog.isNewBest ? '刷新最高纪录！' : `${escapeHtml(cfg.kid)} · ${cfg.isRisky ? '豪赌' : '常规'}`}</span>
+          <span>${prog.isNewBest ? '刷新最高纪录！' : `${escapeHtml(cfg.kid)} · ${cfg.isRisky ? '加难' : '常规'}`}</span>
         </div>
         <div class="soclose-track">
           <div class="soclose-fill" style="width:${prog.currentPct}%"></div>
@@ -2514,8 +2142,8 @@
       ${bustHtml}
       ${resNote}
 
-      <button type="button" class="simple-btn sun wide" id="lossQuickRetry">1 秒重拍!</button>
-      <button type="button" class="simple-btn wide" id="lossBackMap">回地图整备</button>
+      <button type="button" class="simple-btn sun wide" id="lossQuickRetry">再试一次</button>
+      <button type="button" class="simple-btn wide" id="lossBackMap">回地图换卡</button>
     </section></div>`;
 
     $('lossQuickRetry').addEventListener('click', () => {
@@ -2524,7 +2152,7 @@
       startBattle(battle.nodeId, battle.isRisky, { playIntro: false, playCutIn: false });
     });
     $('lossBackMap').addEventListener('click', () => {
-      playP5Click();
+      SFX.tap();
       closeOverlay();
       switchView('map');
     });
@@ -2532,59 +2160,56 @@
 
   /* ==================== 战斗法宝与 4 大物理反应速查弹层 ==================== */
   function openBattleIntelOverlay() {
-    playP5Click();
+    SFX.tap();
     const relics = (state.relics || []).map((id) => World.getRelicById(id)).filter(Boolean);
     const relicsHtml = relics.length
       ? relics.map((r) => `<div class="syn-row">
           ${renderRelicIconHtml(r, 32)}
           <div><b>${escapeHtml(r.name)}</b><small>${escapeHtml(r.desc)}</small></div>
         </div>`).join('')
-      : `<p class="card-desc" style="margin:2px 0 6px;text-align:left;color:#A9A6B2">暂无法宝（三选一获得）</p>`;
+      : `<p class="card-desc" style="margin:2px 0 6px;text-align:left;color:#A9A6B2">还没有法宝，赢一局就能选。</p>`;
 
     const synHtml = Cards.SYNERGIES.map((s) => `<div class="syn-row">
-      <span class="syn-badge" style="--syn-c:${s.color}">×${s.mult}</span>
+      <span class="syn-badge" style="--syn-c:${s.color}">${s.id === 'gap_cup' ? '随翘角变化' : `×${s.mult}`}</span>
       <div><b>${escapeHtml(s.name)}（${escapeHtml(s.pair)}）</b><small>${escapeHtml(s.desc)}</small></div>
     </div>`).join('');
 
     $('overlay').innerHTML = `<div class="layer"><section class="panel">
-      <h1>法宝与四大反应</h1>
+      <h1>法宝与卡牌搭配</h1>
       <button type="button" class="dismiss" id="ovClose"><svg><use href="#close"></use></svg></button>
       <div class="intel-block">
-        <h2>街区法宝 (${relics.length})</h2>
+        <h2>法宝 (${relics.length})</h2>
         <div class="syn-list">${relicsHtml}</div>
       </div>
       <div class="intel-block">
-        <h2>四大核心物理反应</h2>
+        <h2>怎么搭配</h2>
         <div class="syn-list">${synHtml}</div>
       </div>
     </section></div>`;
-    $('ovClose').addEventListener('click', () => { playP5Click(); closeOverlay(); });
+    $('ovClose').addEventListener('click', () => { SFX.tap(); closeOverlay(); });
   }
 
-  function openBattleExitConfirm() {
-    if (battle.shotsUsed === 0 || battle.ended) {
-      playP5Click();
-      switchView('map');
-      return;
-    }
-    playP5Click();
+  function openBattleExitConfirm(retry = false) {
+    if (sim.simulating || battle.ended || dragAim || battle.cutsceneActive || Cine?.isBusy?.()) return;
+    SFX.tap();
+    const leave = () => {
+      closeOverlay();
+      if (retry) startBattle(battle.nodeId, battle.isRisky, { playIntro: false, playCutIn: false });
+      else switchView('map', { skipIntercepts: true });
+    };
+    if (battle.shotsUsed === 0) return leave();
     const hasPot = state.pot && state.pot.mao > 0;
     $('overlay').innerHTML = `<div class="layer"><section class="panel">
-      <h1>撤回地图？</h1>
-      <button type="button" class="dismiss" id="ovClose"><svg><use href="#close"></use></svg></button>
-      <p class="card-desc">本局拍卡不保留${hasPot ? `，当前彩池 ${formatMoney(state.pot.mao)} 仍保留` : ''}。</p>
+      <h1>${retry ? '重新拍这一局？' : '回到地图？'}</h1>
+      <button type="button" class="dismiss" id="ovClose" aria-label="关闭"><svg><use href="#close"></use></svg></button>
+      <p class="card-desc">这一局会从头开始。${hasPot ? `上场的 ${formatMoney(state.pot.mao)} 奖金仍然保留。` : ''}</p>
       <div class="btn-row">
         <button type="button" class="simple-btn" id="stayBattle">继续拍</button>
-        <button type="button" class="simple-btn sun" id="confirmLeave">回地图</button>
+        <button type="button" class="simple-btn sun" id="confirmLeave">${retry ? '重新开始' : '回地图'}</button>
       </div>
     </section></div>`;
-    $('ovClose').addEventListener('click', () => { playP5Click(); closeOverlay(); });
-    $('stayBattle').addEventListener('click', () => { playP5Click(); closeOverlay(); });
-    $('confirmLeave').addEventListener('click', () => {
-      playP5Click();
-      closeOverlay();
-      switchView('map');
-    });
+    for (const id of ['ovClose', 'stayBattle']) $(id).onclick = () => { SFX.tap(); closeOverlay(); };
+    $('confirmLeave').onclick = () => { SFX.tap(); leave(); };
   }
 
   /* ==================== 沈婆婆高反差实景小卖部（裸摆实景木桌 + 尖角漫画气泡） ==================== */
@@ -2593,7 +2218,7 @@
     const max = Packs.PITY_THRESHOLD || 5;
     const hot = p + 1 >= max;
     $('pityBox').classList.toggle('hot', hot);
-    $('pityLabel').textContent = hot ? '下包必出本档大奖！' : '距本档大奖保底';
+    $('pityLabel').textContent = hot ? '下一包必出大奖' : '连续未出大奖';
     $('pityCountText').textContent = `${p} / ${max} 包`;
     $('pitySegs').querySelectorAll('i').forEach((seg, idx) => {
       seg.classList.toggle('on', idx < p);
@@ -2616,7 +2241,7 @@
       : effectiveCtx;
     let lineObj = Story?.getAuntShenLine
       ? Story.getAuntShenLine(state, reqArg)
-      : { tag: '红白雨棚老江湖', text: '放学啦？五毛《炽灵纪元》码齐了，一毛筐刚倒进新残卡！' };
+      : { tag: '沈婆婆', text: '零钱收好，看看今天想拆哪包？' };
     if (opts.cycle && lineObj?.text === curText && Story?.getAuntShenLine) {
       state.rumorIdx = prevRumor + ui.auntTalkSeed + 1;
       lineObj = Story.getAuntShenLine(state, { context: 'default', type: 'default', cycle: true, excludeText: curText });
@@ -2626,7 +2251,7 @@
     }
 
     $('auntSpeechText').textContent = lineObj.text || '';
-    $('auntMoodTag').textContent = isIntro ? '开张指引' : (lineObj.tag || '红白雨棚老江湖');
+    $('auntMoodTag').textContent = isIntro ? '沈婆婆' : (lineObj.tag || '沈婆婆');
 
     const bubble = $('auntBubble');
     if (bubble) {
@@ -2672,28 +2297,20 @@
 
     row.innerHTML = Packs.PACK_TYPES.map((pk, idx) => {
       const unlocked = (state.act || 1) >= (pk.unlockAct || 1);
-      const cap = PACK_CAPS_SHORT[pk.id] || { stamp: '高阶卡', sub: `${pk.count}张` };
-      const art = PACK_ART_SRC[pk.id] || PACK_ART_SRC.cheap5;
-      const showFree = pk.id === 'cheap5' && (state.freePacks || 0) > 0;
-      const spotCls = isIntro && pk.id === 'cheap5' ? 'intro-spot' : '';
-
-      return `<button type="button" class="counter-pack-btn ${!unlocked ? 'locked' : ''} ${spotCls}" data-buy-pack="${idx}" aria-label="${escapeHtml(pk.name)}">
-        <div class="pack-art-wrap">
-          <span class="pack-price-tag">${escapeHtml(pk.priceText.replace(/\s+/g, ''))}</span>
-          ${showFree ? `<span class="pack-free-sticker">免拆!</span>` : ''}
-          <img src="${art}" alt="${escapeHtml(pk.name)}" draggable="false">
-          <span class="pack-grade-stamp">${escapeHtml(cap.stamp)}</span>
-          ${!unlocked ? `<span class="pack-kraft-seal">称霸老院子解锁</span>` : ''}
-        </div>
-        <b class="counter-pack-name">${escapeHtml(pk.name)}</b>
-        <small class="counter-pack-sub">${escapeHtml(cap.sub)}</small>
+      const free = pk.id === 'cheap5' && state.freePacks > 0;
+      const price = !unlocked ? '赢过夏燃解锁' : free ? '免费拆包' : `${formatMoney(pk.price)}拆包`;
+      return `<button type="button" class="counter-pack-btn ${unlocked ? '' : 'locked'}" data-buy-pack="${idx}">
+        <div class="pack-art-wrap"><img src="${pk.art}" alt="" draggable="false"></div>
+        <b class="counter-pack-name">${pk.name}</b>
+        <small class="counter-pack-sub">${pk.count} 张 · 最高 ${packGrade(pk)}</small>
+        <span class="pack-price-tag">${price}</span>
       </button>`;
     }).join('');
 
     row.querySelectorAll('[data-buy-pack]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.buyPack) || 0;
-        playP5Click();
+        SFX.tap();
         markShopIntroDoneIfNeeded();
         buyAndTearPackByIdx(idx);
       });
@@ -2702,11 +2319,11 @@
 
   function renderTearHeaderAndCta() {
     const pk = Packs.PACK_TYPES[ui.packIdx] || Packs.PACK_TYPES[0];
-    const cap = PACK_CAPS_SHORT[pk.id];
     $('packTitleH1').textContent = pk.name;
-    $('packCapStrip').textContent = cap ? cap.strip : (pk.guarantee || '');
+    $('packCapStrip').textContent = `${pk.count} 张 · 最高 ${packGrade(pk)}`;
 
     const isDone = ui.shopMode === 'tear_done';
+    $('shopTearStage').classList.toggle('complete', isDone);
     $('packActiveCta').classList.toggle('hidden', isDone);
     $('packDoneCta').classList.toggle('hidden', !isDone);
     $('packDoneStrip').classList.toggle('hidden', !isDone);
@@ -2716,9 +2333,9 @@
       $('packStarUpBanner').classList.add('hidden');
       const canUseFree = pk.id === 'cheap5' && state.freePacks > 0;
       $('packAgainBtn').textContent = canUseFree
-        ? `免费再撕一包 (×${state.freePacks})`
-        : `再撕一包 (${pk.priceText.replace(/\s+/g, '')})`;
-      $('packEventText').textContent = '本包已收进书包！点小卡可看详情与叠星涨幅';
+        ? `免费再拆一包 (×${state.freePacks})`
+        : `再拆一包 (${pk.priceText.replace(/\s+/g, '')})`;
+      $('packEventText').textContent = '已放进卡册，点卡片查看详情。';
       renderPackDoneStrip();
     }
   }
@@ -2747,7 +2364,7 @@
       lbl.textContent = out.tag;
       btn.appendChild(cv);
       btn.appendChild(lbl);
-      btn.addEventListener('click', () => { playP5Click(); openCardDetail(def.id); });
+      btn.addEventListener('click', () => { SFX.tap(); openCardDetail(def.id); });
       strip.appendChild(btn);
     });
   }
@@ -2758,7 +2375,7 @@
     if (!unlocked) {
       SFX.telegraphWarn();
       refreshAuntShenBar('after_lid', { shake: true });
-      toast('先在傍晚篮球场打赢夏燃，称霸老院子即可解锁秘藏包！');
+      toast('赢过篮球场的夏燃，就能拆秘藏包。');
       return;
     }
 
@@ -2771,12 +2388,12 @@
       state.moneyMao -= pk.price;
     } else if (state.freePacks > 0) {
       SFX.telegraphWarn();
-      toast(`零花钱不足 ${pk.priceText}，你有五毛免拆券，先点五毛包白撕！`, 2600);
+      toast(`零花钱不足 ${pk.priceText}，可以免费拆平装包。`, 2600);
       return;
     } else {
       SFX.telegraphWarn();
       refreshAuntShenBar('broke', { shake: true });
-      toast(`零花钱不足 ${pk.priceText}，去井盖拍卡赢钱或揣兜彩池！`);
+      toast(`零花钱不足 ${pk.priceText}，可以先去拍卡赢点零钱。`);
       return;
     }
 
@@ -2785,14 +2402,63 @@
     ui.shopMode = 'tear';
     renderShopView();
 
-    requestAnimationFrame(() => {
-      if (packExp) packExp.resize();
-      const rolled = packExp.startPack(pk, state.pityCount || 0, state.collection);
-      state.pityCount = rolled.nextPity;
-      World.saveState(state);
-      syncGlobalUI();
-      if (usedFree) toast('已用 1 张免费五毛赠包券！', 1600);
-    });
+    packExp.resize();
+    const rolled = packExp.startPack(pk, state.pityCount || 0, state.collection);
+    state.pityCount = rolled.nextPity;
+    state.pendingPack = {
+      packId: pk.id, next: 0, opened: false, wasPityGuaranteed: rolled.wasPityGuaranteed,
+      cards: rolled.items.map(it => ({ id: it.card.id, isNew: it.isNew, isJackpot: it.isJackpot }))
+    };
+    World.saveState(state);
+    syncGlobalUI();
+    if (usedFree) toast('已使用一包赠送的平装包', 1600);
+  }
+
+  function resumePack() {
+    const saved = state.pendingPack;
+    ui.packIdx = Packs.PACK_TYPES.findIndex(p => p.id === saved.packId);
+    ui.shopMode = 'tear';
+    renderShopView();
+    const items = saved.cards.map((data,i) => ({
+      card: Cards.CARD_MAP[data.id], peelStage: 0, isNew: data.isNew,
+      isJackpot: data.isJackpot, suspense: data.isJackpot || Cards.CARD_MAP[data.id].isFake,
+      _settled: i < saved.next, shardResult: data.outcome
+    }));
+    packExp.resize();
+    packExp.openRolledPack(Packs.PACK_TYPES[ui.packIdx], {
+      items, nextPity: state.pityCount, wasPityGuaranteed: saved.wasPityGuaranteed,
+      isJackpot: items.some(c => c.isJackpot)
+    }, saved.next, saved.opened);
+  }
+
+  function collectPackCard(item) {
+    if (item._settled) return;
+    const saved = state.pendingPack;
+    const record = saved.cards[saved.next];
+    if (record.id !== item.card.id) throw new Error('待领取卡片与卡包顺序不一致');
+    item._settled = true;
+    // addCardOrShard 内部会写存档。让领取进度和入册结果同时保存。
+    saved.next += 1;
+    if (saved.next >= saved.cards.length) delete state.pendingPack;
+    item.shardResult = World.addCardOrShard(state, item.card.id, 1);
+    const { entry, ...outcome } = item.shardResult;
+    record.outcome = outcome;
+    World.saveState(state);
+  }
+
+  function showPackRules() {
+    SFX.page();
+    $('overlay').innerHTML = `<div class="layer"><section class="panel pack-guide">
+      <button class="dismiss" id="ovClose" aria-label="关闭"><svg><use href="#close"></use></svg></button>
+      <h1>卡包与保底</h1>
+      <p>连续 4 包没有大奖，第 5 包一定有。三种卡包一起计数，抽到大奖后重新计算。</p>
+      ${Packs.PACK_TYPES.map(p => `<section><b>${p.name}　${p.count} 张　${formatMoney(p.price)}</b>
+        <p>${p.guarantee}。</p>
+        <small>${p.rates.map(r => r.label + ' ' + r.pct).join('　')}</small></section>`).join('')}
+      <p>上面是普通包最后一个抽取位置的概率。翻开时会按稀有度重新排序。已收录的残卡不算大奖。</p>
+      <p>SSR 只能在国运战中觉醒。</p>
+    </section></div>`;
+    $('ovClose').onclick = () => { closeOverlay(); SFX.tap(); };
   }
 
   function onPackStateChange(snap) {
@@ -2811,27 +2477,31 @@
     const starBanner = $('packStarUpBanner');
     if (snap.phase === 'tear') {
       $('packEventText').textContent = snap.wasPityGuaranteed
-        ? '本档保底金芒已亮！向右撕开封口'
+        ? '这包有保底，沿虚线向右撕开。'
         : '沿虚线向右撕开封口';
       $('packActionBtn').textContent = '直接撕开';
       $('packPeelShortcut').classList.add('hidden');
       $('fakePulseTag').classList.add('hidden');
       starBanner.classList.add('hidden');
     } else if (snap.phase === 'rub') {
+      if (state.pendingPack && !state.pendingPack.opened) {
+        state.pendingPack.opened = true;
+        World.saveState(state);
+      }
       const cur = snap.current;
       const pulseEl = $('fakePulseTag');
       if (!snap.revealed) {
         starBanner.classList.add('hidden');
         if (snap.suspenseActive || snap.pulsedFake || snap.pulsedJackpot) {
           pulseEl.textContent = cur?.card?.isFake
-            ? '异样共鸣 · 沉得反常'
-            : '本档大奖升温！';
+            ? '这张卡有点沉'
+            : '卡边亮了起来';
           pulseEl.classList.remove('hidden');
         } else {
           pulseEl.classList.add('hidden');
         }
-        $('packEventText').textContent = `第 ${snap.cardIdx + 1}/${snap.total} 张 · 向右下慢搓`;
-        $('packActionBtn').textContent = snap.suspenseLock ? '悬念升温中…' : '直接揭晓';
+        $('packEventText').textContent = `第 ${snap.cardIdx + 1}/${snap.total} 张 · 按住卡角，向右下方滑动`;
+        $('packActionBtn').textContent = snap.suspenseLock ? '立即翻开' : '翻开这张';
         $('packPeelShortcut').classList.add('hidden');
       } else if (cur) {
         const def = cur.card;
@@ -2854,157 +2524,86 @@
           pulseEl.textContent = `${outcome.tag} · ${def.fakeName}`;
           pulseEl.classList.remove('hidden');
           $('packEventText').textContent = canPeelNow
-            ? `「${def.fakeName}」共鸣已满，立即破壳！`
-            : `「${def.fakeName}」· 带卡出战攒满 60 共鸣可破壳 SR`;
-          $('packPeelShortcut').textContent = canPeelNow ? '去撕壳觉醒' : '查看残卡';
+            ? `「${def.fakeName}」可以擦掉旧漆了。`
+            : `「${def.fakeName}」· 带去对战，攒满进度后可以觉醒。`;
+          $('packPeelShortcut').textContent = canPeelNow ? '擦开看看' : '查看残卡';
           $('packPeelShortcut').classList.remove('hidden');
         } else {
-          pulseEl.textContent = `${outcome.tag} · ${info.grade} ${info.title}`;
-          pulseEl.classList.remove('hidden');
+          pulseEl.classList.add('hidden');
           $('packPeelShortcut').classList.add('hidden');
           $('packEventText').textContent = outcome.isStarUp
-            ? '同名卡自动叠星 · 实战伤害即刻生效'
+            ? '同名卡已合并，力道提升了。'
             : `${info.grade} ${info.title} · ${outcome.tag} · 力道 ${getCardRealStats(def.id, entry).atk}`;
         }
-        $('packActionBtn').textContent = snap.cardIdx + 1 < snap.total ? '下一张' : '收进书包';
+        $('packActionBtn').textContent = snap.cardIdx + 1 < snap.total ? '下一张' : '收进卡册';
       }
     }
   }
 
   /* ==================== 铁皮改卡盒快捷改装弹窗 ==================== */
-  function openModToolboxOverlay(selectedCardId) {
-    const owned = (state.collection || []).slice().sort((a, b) => {
-      const ha = state.handIds.includes(a.cardId) ? 1 : 0;
-      const hb = state.handIds.includes(b.cardId) ? 1 : 0;
-      if (ha !== hb) return hb - ha;
-      return getCardRealStats(b.cardId, b).atk - getCardRealStats(a.cardId, a).atk;
-    });
-    const activeId = (selectedCardId && getEntry(selectedCardId))
-      ? selectedCardId
-      : (state.handIds[state.activeSlot] || owned[0]?.cardId);
-    const entry = getEntry(activeId) || owned[0];
-    if (!entry) return;
-    const def = Cards.CARD_MAP[entry.cardId];
-    if (!def) return;
-
-    const peelStage = def.isFake ? (entry.peelStage || 0) : 0;
-    const stars = entry.stars || 1;
-    const curStats = getCardRealStats(entry.cardId, entry);
-    const baseNoMod = Cards.getCardStats(def, { peelStage, stars, modId: null, bonusPower: entry.bonusPower || 0 });
-    const unlockedSet = new Set(state.unlockedMods || []);
-    const info = Cards.displayInfo(def, peelStage, { stars, modId: entry.modId });
-
-    const modGridHtml = (Cards.MODS || []).map((m) => {
-      const isEquipped = entry.modId === m.id;
-      const isUnlocked = unlockedSet.has(m.id) || isEquipped;
-      const withMod = Cards.getCardStats(def, { peelStage, stars, modId: m.id, bonusPower: entry.bonusPower || 0 });
-      const delta = withMod.atk - baseNoMod.atk;
-      const modSch = Cards.SCHOOLS[m.school] || Cards.SCHOOLS.wind;
-      return `<button type="button" class="mod-card-btn ${isEquipped ? 'active' : ''} ${!isUnlocked ? 'locked' : ''}"
-        data-tb-mod="${m.id}" data-unlocked="${isUnlocked ? '1' : '0'}" style="--mod-c:${m.color}">
-        <div class="mod-card-top">
-          <span class="mod-card-name"><i class="mod-dot" style="--mod-c:${m.color}"></i>${escapeHtml(m.name)}</span>
-          <span class="mod-gain">+${delta}</span>
-        </div>
-        <span class="mod-card-sub">${isEquipped ? '已装 · 点此卸下' : isUnlocked ? `${modSch.key}系 · 点此装上` : '三选一/赢雨桐解锁'}</span>
+  // 卡册和小卖部共用同一组装卸按钮，显示更换后的实际力道。
+  function modOptions(entry) {
+    const current = getCardRealStats(entry.cardId);
+    return Cards.MODS.map(mod => {
+      const equipped = entry.modId === mod.id;
+      const unlocked = equipped || state.unlockedMods.includes(mod.id);
+      const after = getCardRealStats(entry.cardId, { ...entry, modId: equipped ? null : mod.id });
+      const action = !unlocked ? '未解锁' : equipped ? '卸下' : entry.modId ? '替换' : '装上';
+      return `<button type="button" class="part-option" data-toggle-mod="${mod.id}" aria-pressed="${equipped}" ${unlocked ? '' : 'disabled'}>
+        <svg><use href="#tool-${mod.id}"></use></svg>
+        <span><b>${escapeHtml(mod.name)}${equipped ? ' · 已装' : ''}</b><small>${escapeHtml(mod.use)}</small></span>
+        <span class="part-change">${action}<small>${current.atk} → ${after.atk}</small></span>
       </button>`;
-    }).join('');
-
-    $('overlay').innerHTML = `<div class="layer"><section class="panel">
-      <h1>铁皮改卡盒</h1>
-      <button type="button" class="dismiss" id="ovClose"><svg><use href="#close"></use></svg></button>
-      <p class="card-desc">选 1 张书包卡，装卸 4 件童年手工改装，力道实时飙升！</p>
-      <div class="toolbox-cards" id="toolboxCardRow"></div>
-      <div class="formula-card">
-        <div class="formula-left">
-          <div class="formula-label">当前选中 · ${escapeHtml(info.title)} (${stars}★)</div>
-          <div class="formula-eq">${entry.modId ? `已装 <strong>${escapeHtml(curStats.modName || '')} +${curStats.modBonus}</strong>` : '尚未装配手工改卡'}</div>
-        </div>
-        <div class="formula-total">
-          <small>实时力道</small>
-          <b>${curStats.atk}</b>
-        </div>
-      </div>
-      <div class="detail-section-title">
-        <span>4 件手工改装（单槽任切）</span>
-        ${entry.modId ? `<button type="button" id="tbUnequipBtn">卸下改卡</button>` : `<small style="color:#3CE8D5">${unlockedSet.size}/4 已解锁</small>`}
-      </div>
-      <div class="mod-grid-4">${modGridHtml}</div>
-      <button type="button" class="simple-btn sun wide" id="tbDoneBtn">改好了，收进书包</button>
-    </section></div>`;
-
-    const row = $('toolboxCardRow');
-    owned.forEach((e) => {
-      const cDef = Cards.CARD_MAP[e.cardId];
-      if (!cDef) return;
-      const st = getCardRealStats(e.cardId, e);
-      const cInfo = Cards.displayInfo(cDef, e.peelStage || 0, { stars: e.stars || 1 });
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'toolbox-card-btn' + (e.cardId === entry.cardId ? ' active' : '');
-      const cv = document.createElement('canvas');
-      Cards.paintPreview(cv, cDef, {
-        peelStage: e.peelStage || 0,
-        stars: e.stars || 1,
-        modId: e.modId,
-        scars: e.scars,
-        showAnomaly: true
-      });
-      const nm = document.createElement('b');
-      nm.textContent = cInfo.title;
-      const sm = document.createElement('small');
-      sm.textContent = `力 ${st.atk}`;
-      b.appendChild(cv);
-      b.appendChild(nm);
-      b.appendChild(sm);
-      b.addEventListener('click', () => {
-        playP5Click();
-        openModToolboxOverlay(e.cardId);
-      });
-      row.appendChild(b);
-    });
-
-    $('ovClose').addEventListener('click', () => { playP5Click(); closeOverlay(); });
-    $('tbDoneBtn').addEventListener('click', () => { playP5Click(); closeOverlay(); });
-
-    if ($('tbUnequipBtn')) {
-      $('tbUnequipBtn').addEventListener('click', () => {
-        entry.modId = null;
-        World.saveState(state);
-        playP5Click();
-        toast('已卸下改卡', 1400);
-        openModToolboxOverlay(entry.cardId);
-      });
-    }
-
-    $('overlay').querySelectorAll('[data-tb-mod]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const mid = btn.dataset.tbMod;
-        const unlocked = btn.dataset.unlocked === '1';
-        const m = World.getModById(mid);
-        if (!unlocked) {
-          SFX.telegraphWarn();
-          toast(`战后三选一或赢下巷口雨地解锁「${m ? m.name : mid}」`, 2200);
-          return;
-        }
-        if (entry.modId === mid) {
+    }).join('') + (state.unlockedMods.length < Cards.MODS.length
+      ? '<p class="part-tip">赢一场可以选一种改装。打赢雨桐，四种都能用。</p>' : '');
+  }
+  function bindModOptions(entry, repaint) {
+    $('overlay').querySelectorAll('[data-toggle-mod]').forEach(btn => {
+      btn.onclick = () => {
+        const id = btn.dataset.toggleMod;
+        if (btn.disabled || !state.unlockedMods.includes(id)) return;
+        if (entry.modId === id) {
           entry.modId = null;
           World.saveState(state);
-          playP5Click();
-          toast(`已卸下「${m ? m.name : mid}」`, 1400);
-        } else {
-          World.applyModToCard(state, entry.cardId, mid);
-          SFX.clack(true, 0.48);
-          const nextSt = getCardRealStats(entry.cardId, entry);
-          toast(`「${info.title}」装上「${m ? m.name : mid}」· 力道 → ${nextSt.atk}`, 1800);
-        }
+        } else World.applyModToCard(state, entry.cardId, id);
+        SFX.clack(true, .6);
+        if (ui.view === 'battle') renderHand();
+        if (ui.view === 'album') renderAlbum();
         syncGlobalUI();
-        openModToolboxOverlay(entry.cardId);
-      });
+        repaint();
+      };
     });
   }
 
-  /* ==================== 书包卡册（全部 + 4 流派 + 伪标筛选 + 全量战痕烫印） ==================== */
+  function openModToolboxOverlay(selectedCardId) {
+    const owned = state.collection.slice().sort((a,b) =>
+      Number(state.handIds.includes(b.cardId)) - Number(state.handIds.includes(a.cardId))
+      || getCardRealStats(b.cardId).atk - getCardRealStats(a.cardId).atk);
+    const id = getEntry(selectedCardId) ? selectedCardId : state.handIds[state.activeSlot];
+    const entry = getEntry(id), stats = getCardRealStats(id);
+    $('overlay').innerHTML = `<div class="layer"><section class="panel toolbox">
+      <h1>改装卡牌</h1><button class="dismiss" id="ovClose" aria-label="关闭"><svg><use href="#close"></use></svg></button>
+      <div class="toolbox-cards" id="toolboxCardRow"></div>
+      <h2>${escapeHtml(cardTitle(id))}<span>力道 ${stats.atk}</span></h2>
+      <p>每张卡可装一件，随时能换。</p>
+      <div class="parts">${modOptions(entry)}</div>
+      <button type="button" class="simple-btn sun wide" id="tbDoneBtn">回到柜台</button>
+    </section></div>`;
+    const row = $('toolboxCardRow');
+    for (const e of owned) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toolbox-card-btn' + (e.cardId === id ? ' active' : '');
+      btn.innerHTML = `<canvas></canvas><b>${escapeHtml(cardTitle(e.cardId))}</b>`;
+      Cards.paintPreview(btn.querySelector('canvas'), Cards.CARD_MAP[e.cardId], e);
+      btn.onclick = () => { SFX.choose(); openModToolboxOverlay(e.cardId); };
+      row.appendChild(btn);
+    }
+    row.querySelector('.active')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    $('ovClose').onclick = $('tbDoneBtn').onclick = () => { SFX.tap(); closeOverlay(); };
+    bindModOptions(entry, () => openModToolboxOverlay(id));
+  }
+
   function setAlbumFilter(filterKey) {
     ui.albumFilter = filterKey || 'all';
     const bar = $('albumFilterBar');
@@ -3030,11 +2629,11 @@
       strip.querySelectorAll('[data-relic]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const r = World.getRelicById(btn.dataset.relic);
-          if (r) { playP5Click(); toast(`${r.name}：${r.desc}`, 2600); }
+          if (r) { SFX.tap(); toast(`${r.name}：${r.desc}`, 2600); }
         });
       });
     } else {
-      strip.innerHTML = `<div class="relic-empty">赢局后三选一可得街区法宝</div>`;
+      strip.innerHTML = `<div class="relic-empty">获胜后，可以从三件奖励里挑一件法宝。</div>`;
     }
 
     const bar = $('albumFilterBar');
@@ -3069,7 +2668,7 @@
     grid.innerHTML = '';
 
     if (!sorted.length) {
-      grid.innerHTML = `<div class="album-empty">该流派暂未收录潮灵卡，去沈婆婆小卖部撕两包吧！</div>`;
+      grid.innerHTML = `<div class="album-empty">还没收集到这类卡。可以去小卖部看看。</div>`;
     } else {
       sorted.forEach((entry) => {
         const def = Cards.CARD_MAP[entry.cardId];
@@ -3101,8 +2700,8 @@
         const foot = document.createElement('div');
         foot.className = 'album-card-foot';
         foot.innerHTML = `
-          <span class="ac-stars">${entry.stars || 1}★</span>
-          <b class="ac-atk">${stats.atk}</b>
+          <span class="ac-stars">${entry.stars || 1}级</span>
+          <b class="ac-atk">力道 ${stats.atk}</b>
           ${mat.tag ? `<span class="ac-mat" style="--mat-c:${mat.color}">${mat.tag}</span>` : ''}
         `;
         btn.appendChild(foot);
@@ -3110,7 +2709,7 @@
         if (readyPeel) {
           const tag = document.createElement('em');
           tag.className = 'ac-status ready-tag';
-          tag.textContent = '可破壳!';
+          tag.textContent = '可觉醒';
           btn.appendChild(tag);
         } else if (slotIdx >= 0) {
           const tag = document.createElement('em');
@@ -3120,11 +2719,11 @@
         } else if (def.isFake && (entry.peelStage || 0) < 2) {
           const tag = document.createElement('em');
           tag.className = 'ac-status fake-tag';
-          tag.textContent = '伪标';
+          tag.textContent = '残卡';
           btn.appendChild(tag);
         }
 
-        btn.addEventListener('click', () => { playP5Click(); openCardDetail(entry.cardId); });
+        btn.addEventListener('click', () => { SFX.tap(); openCardDetail(entry.cardId); });
         grid.appendChild(btn);
       });
     }
@@ -3147,290 +2746,100 @@
         showAnomaly: true
       });
       b.appendChild(cv);
-      b.addEventListener('click', () => { playP5Click(); openCardDetail(entry.cardId); });
+      b.addEventListener('click', () => { SFX.tap(); openCardDetail(entry.cardId); });
       crew.appendChild(b);
     });
   }
 
   /* ==================== 弹层 5：卡详「透明变强工作台」+ 永久实战战痕条 ==================== */
-  function openCardDetail(cardId) {
-    const entry = getEntry(cardId);
-    if (!entry) return;
-    const def = Cards.CARD_MAP[cardId];
-    if (!def) return;
-
-    const stars = entry.stars || 1;
-    const shards = entry.shards || 0;
-    const peelStage = def.isFake ? (entry.peelStage || 0) : 0;
+  function openCardDetail(cardId, section = '') {
+    const entry = getEntry(cardId), def = Cards.CARD_MAP[cardId];
+    if (!entry || !def) return;
+    const { stars, shards, peelStage } = entry;
     const stats = getCardRealStats(cardId, entry);
-    const info = Cards.displayInfo(def, peelStage, { stars, modId: entry.modId });
-    const gr = info.gradeObj;
-    const sch = Cards.SCHOOLS[Cards.normalizeSchool(def.school)] || Cards.SCHOOLS.wind;
-    const mat = Cards.MATERIALS[Cards.normalizeMaterial(def.mat)] || Cards.MATERIALS.thin;
-    const curSlot = state.handIds.indexOf(cardId);
-
-    // 简洁 1 行「实战战痕」展示
-    const sc = entry.scars || { bossKills: [], totalFlips: 0, bestDmg: 0 };
-    const kills = Array.isArray(sc.bossKills) ? sc.bossKills.filter(Boolean) : [];
-    const totalFlips = Math.max(0, Number(sc.totalFlips) || 0);
-    const bestDmg = Math.max(0, Number(sc.bestDmg) || 0);
-    const hasScars = kills.length > 0 || totalFlips > 0 || bestDmg > 0;
-    const scarParts = [];
-    if (kills.length > 0) scarParts.push(`已斩落：${kills.slice(0, 3).join('、')}${kills.length > 3 ? '等' : ''}`);
-    if (totalFlips > 0) scarParts.push(`累计翻牌 ${totalFlips}`);
-    if (!kills.length && bestDmg > 0) scarParts.push(`单掌最高 ${bestDmg}`);
-    const scarHtml = hasScars
-      ? `<div class="scar-banner"><em>实战战痕</em><span>${escapeHtml(scarParts.join(' · '))}</span></div>`
-      : `<div class="scar-banner pristine"><em>实战战痕</em><span>尚未开锋 · 带卡拍翻对手即可铭刻永久击坠星标</span></div>`;
-
-    const eqParts = [];
-    if (def.isFake) {
-      eqParts.push(`底劲 ${stats.baseAtk}`);
-      if (peelStage > 0) eqParts.push(`× <em>破壳${stats.peelMult}</em>`);
-    } else {
-      eqParts.push(`基础 ${stats.baseAtk}`);
-    }
-    eqParts.push(`× <em>${stats.starMult.toFixed(2)}</em>`);
-    if (entry.bonusPower > 0) eqParts.push(`+ 淬炼 ${entry.bonusPower}`);
-    if (stats.modBonus > 0) eqParts.push(`+ <strong>${escapeHtml(stats.modName)} ${stats.modBonus}</strong>`);
-    const formulaHtml = `<div class="formula-card">
-      <div class="formula-left">
-        <div class="formula-label">实打实力道公式${def.isFake && peelStage === 0 ? '（伪标隐匿底劲）' : ''}</div>
-        <div class="formula-eq">${eqParts.join(' ')} = <strong>${stats.atk}</strong></div>
-      </div>
-      <div class="formula-total">
-        <small>实战力道</small>
-        <b>${stats.atk}</b>
-      </div>
-    </div>`;
-
+    const info = Cards.displayInfo(def, peelStage, entry);
+    const sch = Cards.SCHOOLS[Cards.normalizeSchool(def.school)];
+    const mat = Cards.MATERIALS[Cards.normalizeMaterial(def.mat)];
+    const slot = state.handIds.indexOf(cardId);
     const need = World.getStarNeed(stars);
-    const isMaxStar = stars >= World.STAR_MAX;
-    const shardPct = isMaxStar ? 100 : Math.min(100, Math.round((shards / Math.max(1, need)) * 100));
-    const nextStarPct = stats.nextStarAtk ? formatGainPct(stats.atk, stats.nextStarAtk) : 0;
-
-    const starStepsHtml = [1, 2, 3].map((lv) => {
-      const m = Cards.STAR_MULT[lv];
-      const lvStats = Cards.getCardStats(def, { peelStage, stars: lv, modId: entry.modId, bonusPower: entry.bonusPower || 0 });
-      const cls = lv === stars ? 'current' : lv < stars ? 'reached' : '';
-      return `<div class="star-step ${cls}">
-        <b>${lv}★ · ×${m.toFixed(2)}</b>
-        <span>力道 ${lvStats.atk}</span>
-      </div>`;
-    }).join('');
-
-    const starSectionHtml = `<div class="star-box">
-      <div class="star-steps">${starStepsHtml}</div>
-      <div class="star-bar-row">
-        <span>${isMaxStar ? '已满 3★ 巅峰' : `升 ${stars + 1}★ 碎片进度`}</span>
-        <b>${isMaxStar ? 'MAX' : `${shards}/${need} 片`}</b>
-      </div>
-      <div class="star-track"><i style="width:${shardPct}%"></i></div>
-      <div class="star-preview-line">
-        ${isMaxStar
-          ? `<span>再得同名卡自动折算 2 毛</span><strong>×1.72</strong>`
-          : `<span>下一星力道变化</span><strong>${stats.atk} → ${stats.nextStarAtk} (+${nextStarPct}%)</strong>`}
-      </div>
-      <div class="star-tip-note">拆包 / 三选一得同名潮灵卡自动升星</div>
-    </div>`;
-
-    const unlockedSet = new Set(state.unlockedMods || []);
-    const baseNoMod = Cards.getCardStats(def, { peelStage, stars, modId: null, bonusPower: entry.bonusPower || 0 });
-    const modGridHtml = (Cards.MODS || []).map((m) => {
-      const isEquipped = entry.modId === m.id;
-      const isUnlocked = unlockedSet.has(m.id) || isEquipped;
-      const withMod = Cards.getCardStats(def, { peelStage, stars, modId: m.id, bonusPower: entry.bonusPower || 0 });
-      const delta = withMod.atk - baseNoMod.atk;
-      const modSch = Cards.SCHOOLS[m.school] || Cards.SCHOOLS.wind;
-      return `<button type="button" class="mod-card-btn ${isEquipped ? 'active' : ''} ${!isUnlocked ? 'locked' : ''}"
-        data-toggle-mod="${m.id}" data-unlocked="${isUnlocked ? '1' : '0'}" style="--mod-c:${m.color}">
-        <div class="mod-card-top">
-          <span class="mod-card-name"><i class="mod-dot" style="--mod-c:${m.color}"></i>${escapeHtml(m.name)}</span>
-          <span class="mod-gain">+${delta}</span>
-        </div>
-        <span class="mod-card-sub">${isEquipped ? '已装 · 点此卸下' : isUnlocked ? `${modSch.key}系 · 点此装上` : '未解锁 · 三选一/雨桐'}</span>
-      </button>`;
-    }).join('');
-
-    const modSectionHtml = `
-      <div class="detail-section-title">
-        <span>手工改卡单槽（4 选 1）</span>
-        ${entry.modId ? `<button type="button" id="unequipModBtn">卸下改卡</button>` : `<small style="color:#A9A6B2">点选一键装卸</small>`}
-      </div>
-      <div class="mod-grid-4">${modGridHtml}</div>
-    `;
-
-    let fakeSectionHtml = '';
+    const sc = entry.scars;
+    const next = stats.nextStarAtk;
+    const eq = [`基础 ${stats.baseAtk}`];
+    if (stats.peelMult > 1) eq.push(`觉醒 ×${stats.peelMult}`);
+    eq.push(`等级 ×${stats.starMult}`);
+    if (entry.bonusPower) eq.push(`强化 +${entry.bonusPower}`);
+    if (stats.modBonus) eq.push(`${stats.modName} +${stats.modBonus}`);
+    const slotRow = state.handIds.map((id,i) => `<button data-slot="${i}" aria-pressed="${slot === i}">
+      <small>首发 ${i + 1}</small>${escapeHtml(cardTitle(id))}</button>`).join('');
+    let awaken = '';
     if (def.isFake) {
-      const stageMetaLabels = ['初始', '梧桐老院子', '青藤街区', '天外擂·锁'];
-      const evoNodes = [0, 1, 2, 3].map((stg) => {
-        const stObj = def.stages[stg];
-        const stAtk = Cards.getCardStats(def, { peelStage: stg, stars, modId: entry.modId, bonusPower: entry.bonusPower || 0 }).atk;
-        const cls = stg === 3
-          ? 'ssr-locked'
-          : stg === peelStage
-            ? 'current'
-            : stg < peelStage
-              ? 'done'
-              : '';
-        const gradeTxt = stg === 0 ? 'N?' : stObj.grade;
-        return `<div class="peel-node ${cls}">
-          <em>${gradeTxt}</em>
-          <b>${stAtk}</b>
-          <small>${stageMetaLabels[stg]}</small>
-        </div>`;
-      }).join('');
-
-      const nextStage = peelStage + 1;
-      const unlockRule = World.getPeelUnlockRule(nextStage, state, entry);
-      const peelCheck = World.canPeelFake(state, cardId);
-
-      let resTrackHtml = '';
-      let peelBtnHtml = '';
-
-      if (peelStage >= 2 || unlockRule.lockedBy === 'nation_war') {
-        peelBtnHtml = `
-          <button type="button" class="simple-btn locked-ssr wide" id="detailPeel" disabled>
-            <svg><use href="#lock"></use></svg>
-            <span>国运天外擂 · 终极 SSR 锁定</span>
-          </button>
-          <div class="peel-lock-note">${escapeHtml(unlockRule.reason)}</div>
-        `;
-      } else {
-        const target = World.getResonanceTarget(peelStage);
-        const curRes = entry.resonance || 0;
-        const pct = Math.min(100, Math.round((curRes / Math.max(1, target)) * 100));
-        resTrackHtml = `<div class="res-box" style="margin-bottom:6px">
-          <div class="res-top">
-            <span>${peelStage}阶 → ${nextStage}阶(${unlockRule.grade}) 实战共鸣</span>
-            <b>${curRes} / ${target}</b>
-          </div>
-          <div class="res-track"><i style="width:${pct}%"></i></div>
-          <div class="res-note">${escapeHtml(peelCheck.allowed ? `共鸣已满！立刻亲手擦壳破封升至 ${unlockRule.grade}` : peelCheck.reason)}</div>
-        </div>`;
-
-        if (peelCheck.allowed) {
-          peelBtnHtml = `<button type="button" class="simple-btn sun wide" id="detailPeel">撕壳觉醒 · 升至 ${unlockRule.grade}!</button>`;
-        } else {
-          const shortLockBtn = peelCheck.lockedBy === 'act2'
-            ? '称霸老院子进街区解锁 2 阶 UR'
-            : `共鸣 ${curRes}/${target} 未满 · 带卡出战解锁`;
-          peelBtnHtml = `<button type="button" class="simple-btn locked-ssr wide" id="detailPeel" disabled>
-            <svg><use href="#lock"></use></svg>
-            <span>${escapeHtml(shortLockBtn)}</span>
-          </button>`;
-        }
-      }
-
-      fakeSectionHtml = `<div class="peel-evo-box">
-        <div class="detail-section-title" style="margin-top:0">
-          <span>零号伪标 4 阶分幕进化图</span>
-          <small style="color:#FFD43B">当前 ${peelStage} 阶</small>
-        </div>
-        <div class="peel-evo-map">${evoNodes}</div>
-        ${resTrackHtml}
-        ${peelBtnHtml}
+      const check = World.canPeelFake(state, cardId);
+      const target = World.getResonanceTarget(peelStage);
+      const targetGrade = def.stages[peelStage + 1]?.grade;
+      const current = entry.resonance || 0;
+      const locked = peelStage >= 2 || check.lockedBy === 'nation_war';
+      const message = locked ? 'SSR 要等国运战才能觉醒。'
+        : check.allowed ? `擦掉旧漆，力道 ${stats.atk} → ${stats.nextPeelAtk}。`
+        : check.lockedBy === 'act2' ? '打赢夏燃，进入青藤街区后可继续觉醒。'
+        : `带进首发参加对战，攒满后可觉醒到 ${targetGrade}。`;
+      awaken = `<div class="awaken-info">
+        <b>${peelStage ? '下一次觉醒' : '这张残卡藏着另一幅画'}${locked ? '' : `<em>${current} / ${target}</em>`}</b>
+        ${locked ? '' : `<div class="growth-track"><i style="width:${Math.min(100,100*current/target)}%"></i></div>`}
+        <p>${escapeHtml(message)}</p>
+        ${check.allowed ? `<button type="button" id="detailPeel" class="simple-btn sun wide">擦掉旧漆，觉醒到 ${targetGrade}</button>` : ''}
       </div>`;
     }
-
-    $('overlay').innerHTML = `<div class="layer"><section class="panel">
+    const nextLine = next ? `再收集 ${need - shards} 张同名卡，力道升到 ${next}。` : '已经满级。每张多余同名卡可换 2 毛。';
+    $('overlay').innerHTML = `<div class="layer"><section class="panel detail-sheet">
       <h1>${escapeHtml(info.title)}</h1>
-      <button type="button" class="dismiss" id="ovClose"><svg><use href="#close"></use></svg></button>
-
-      <div class="detail-top-hero">
-        <div class="detail-card-mini"><canvas id="detailCanvas"></canvas></div>
-        <div class="detail-hero-info">
-          <div class="card-meta-line">
-            <em class="badge" style="--g-col:${gr.glow};--g-ink:${gr.ink}">${info.grade}</em>
-            <strong class="faction" style="--tone:${sch.color}">${sch.key}</strong>
-            <em class="star-chip">${stars}★</em>
-            ${mat.tag ? `<em class="mat-chip" style="--mat-c:${mat.color}">${mat.name}</em>` : ''}
-          </div>
-          <div class="detail-perk-line">${escapeHtml(def.isFake ? def.stages[peelStage].desc : def.perk)}</div>
+      <button type="button" class="dismiss" id="ovClose" aria-label="关闭"><svg><use href="#close"></use></svg></button>
+      <div class="card-hero">
+        <canvas id="detailCanvas"></canvas>
+        <div><span class="detail-type">${def.isFake && !peelStage ? 'N？' : info.grade}　${sch.key}系 · ${mat.name} · ${stars}级</span>
+          <strong>力道 <b>${stats.atk}</b></strong>
+          <p>${escapeHtml(skillTip(def))}</p>
         </div>
       </div>
-
-      ${formulaHtml}
-      ${scarHtml}
-      ${starSectionHtml}
-      ${modSectionHtml}
-      ${fakeSectionHtml}
-
-      <div class="detail-section-title"><span>井盖出战首发槽位</span><small style="color:#FFD43B">${curSlot >= 0 ? `首发 ${curSlot + 1} 号位` : '未上场'}</small></div>
-      <div class="slot-picker">
-        ${[0, 1, 2].map((i) => `<button type="button" class="slot-btn ${curSlot === i ? 'active' : ''}" data-slot="${i}">首发 ${i + 1}</button>`).join('')}
-      </div>
+      <div class="lineup-caption">${slot >= 0 ? '点另一张首发卡交换位置' : '点一张首发卡，把它换下来'}</div>
+      <div class="lineup-options">${slotRow}</div>
+      ${awaken}
+      <details id="partDetails" ${section === 'parts' ? 'open' : ''}>
+        <summary>改装 <span>${escapeHtml(stats.modName || '未安装')}</span></summary>
+        <div class="parts">${modOptions(entry)}</div>
+      </details>
+      <details><summary>升级和力道 <span>${next ? `同名卡 ${shards}/${need}` : '满级'}</span></summary>
+        <p>${nextLine}</p><p>${escapeHtml(eq.join('　'))}</p>
+        ${def.isFake ? `<p>觉醒顺序　N → SR → UR → SSR</p>` : ''}
+      </details>
+      <details><summary>对战记录 <span>翻了 ${sc.totalFlips} 张卡</span></summary>
+        <p>单拍最高伤害 ${sc.bestDmg}</p>
+        <p>${sc.bossKills.length ? '赢过的对手　' + escapeHtml(sc.bossKills.join('、')) : '带它赢下第一场，记住对手的名字。'}</p>
+      </details>
     </section></div>`;
-
-    Cards.paintPreview($('detailCanvas'), def, {
-      peelStage,
-      stars,
-      modId: entry.modId,
-      scars: entry.scars,
-      showAnomaly: true
-    });
-    $('ovClose').addEventListener('click', () => { playP5Click(); closeOverlay(); });
-
-    $('overlay').querySelectorAll('[data-slot]').forEach((btn) => {
-      btn.addEventListener('click', () => {
+    Cards.paintPreview($('detailCanvas'), def, { ...entry, showAnomaly: true });
+    $('ovClose').onclick = () => { SFX.tap(); closeOverlay(); };
+    $('overlay').querySelectorAll('[data-slot]').forEach(btn => {
+      btn.onclick = () => {
         const idx = Number(btn.dataset.slot);
         World.equipCardToHand(state, idx, cardId);
-        playP5Click();
-        toast(`「${info.title}」已设首发 ${idx + 1} 号位`, 1600);
-        renderHand();
+        SFX.choose();
+        if (ui.view === 'battle') renderHand();
         if (ui.view === 'album') renderAlbum();
         openCardDetail(cardId);
+        toast(`${info.title}已在首发 ${idx + 1}`, 1350);
+      };
+    });
+    $('overlay').querySelectorAll('details').forEach(el => {
+      el.addEventListener('toggle', () => {
+        if (!el.open || !el.isConnected) return;
+        for (const other of $('overlay').querySelectorAll('details')) if (other !== el) other.open = false;
+        el.scrollIntoView({ block: 'nearest' });
       });
     });
-
-    if ($('unequipModBtn')) {
-      $('unequipModBtn').addEventListener('click', () => {
-        entry.modId = null;
-        World.saveState(state);
-        playP5Click();
-        toast('已卸下改卡', 1400);
-        renderHand();
-        if (ui.view === 'album') renderAlbum();
-        openCardDetail(cardId);
-      });
-    }
-
-    $('overlay').querySelectorAll('[data-toggle-mod]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const mid = btn.dataset.toggleMod;
-        const unlocked = btn.dataset.unlocked === '1';
-        const m = World.getModById(mid);
-        if (!unlocked) {
-          SFX.telegraphWarn();
-          toast(`战后三选一或赢下巷口雨地解锁「${m ? m.name : mid}」`, 2200);
-          return;
-        }
-        if (entry.modId === mid) {
-          entry.modId = null;
-          World.saveState(state);
-          playP5Click();
-          toast(`已卸下「${m ? m.name : mid}」`, 1400);
-        } else {
-          World.applyModToCard(state, cardId, mid);
-          SFX.clack(true, 0.45);
-          const nextSt = getCardRealStats(cardId, entry);
-          toast(`已装「${m ? m.name : mid}」· 力道 → ${nextSt.atk}`, 1800);
-        }
-        renderHand();
-        if (ui.view === 'album') renderAlbum();
-        openCardDetail(cardId);
-      });
-    });
-
-    if (def.isFake && $('detailPeel') && !$('detailPeel').disabled) {
-      $('detailPeel').addEventListener('click', () => {
-        playP5Click();
-        openPeelShowcase(cardId);
-      });
-    }
+    bindModOptions(entry, () => openCardDetail(cardId, 'parts'));
+    if ($('detailPeel')) $('detailPeel').onclick = () => { SFX.page(); openPeelShowcase(cardId); };
   }
 
-  /* ==================== 一毛散卡筐（统一 addCardOrShard · 沈婆婆互动） ==================== */
   function openScatterBin() {
     ui.binCards = Packs.generateScatterBin(state.collection);
     ui.binSelected = -1;
@@ -3439,9 +2848,9 @@
 
   function renderBinOverlay() {
     const sel = ui.binCards[ui.binSelected];
-    const title = !sel ? '点旧卡掂一掂重量' : sel.intuitionTitle;
+    const title = !sel ? '点一张卡，掂掂轻重' : sel.intuitionTitle;
     const desc = !sel
-      ? '普通潮灵纸卡约 3g；超 11g 带裂纹发烫的就是零号伪标残卡。'
+      ? '普通纸卡约重 3 克。有些卡看着很旧，拿起来却很沉。'
       : sel.intuitionHint;
 
     $('overlay').innerHTML = `<div class="layer"><section class="panel">
@@ -3450,7 +2859,7 @@
       <div class="bin-tray" id="binTray"></div>
       <div class="bin-note"><b>${escapeHtml(title)}</b><p>${escapeHtml(desc)}</p></div>
       <div class="btn-row">
-        <button type="button" class="simple-btn sun" style="flex:1.4" id="binBuy" ${!sel ? 'disabled' : ''}>${sel?.isFake ? '1 毛捡漏淘走!' : '1 毛买下'}</button>
+        <button type="button" class="simple-btn sun" style="flex:1.4" id="binBuy" ${!sel ? 'disabled' : ''}>1 毛买下</button>
         <button type="button" class="simple-btn" id="binRefresh">换一筐</button>
       </div>
     </section></div>`;
@@ -3471,14 +2880,14 @@
       b.addEventListener('click', () => {
         ui.binSelected = idx;
         if (item.isFake) { SFX.pulseFake(); SFX.vibrate([20, 50, 30]); }
-        else playP5Click();
+        else SFX.tap();
         renderBinOverlay();
       });
       tray.appendChild(b);
     });
 
-    $('ovClose').addEventListener('click', () => { playP5Click(); closeOverlay(); });
-    $('binRefresh').addEventListener('click', () => { playP5Click(); openScatterBin(); });
+    $('ovClose').addEventListener('click', () => { SFX.tap(); closeOverlay(); });
+    $('binRefresh').addEventListener('click', () => { SFX.tap(); openScatterBin(); });
     $('binBuy').addEventListener('click', () => {
       if (!sel) return;
       if (state.moneyMao < 1) {
@@ -3501,9 +2910,9 @@
       } else if (sel.isFake) {
         SFX.pulseFake();
         refreshAuntShenBar('bin_fake', { shake: true });
-        toast(`${out.headline} · 带卡出战攒满 60 共鸣可破壳 SR！`, 3000);
+        toast(`${out.headline} · 带去对战，攒满进度后可以觉醒。`, 3000);
       } else {
-        playP5Click();
+        SFX.tap();
         refreshAuntShenBar('bin_normal');
         toast(out.headline, 2000);
       }
@@ -3536,14 +2945,14 @@
       <button type="button" class="dismiss" id="ovClose" style="top:16px;right:16px;z-index:5"><svg><use href="#close"></use></svg></button>
       <div class="peel-top">
         <small id="peelSub">${escapeHtml(def.stages[fromSt].tag)} · 手指在卡面来回搓拭</small>
-        <h1 id="peelHead">撕裂伪标假壳</h1>
+        <h1 id="peelHead">擦开卡面的旧漆</h1>
       </div>
       <div class="peel-host"><canvas id="peelCanvas"></canvas></div>
       <div class="peel-bar"><i id="peelFill"></i></div>
       <p class="peel-msg" id="peelMsg">即将觉醒：${def.stages[toSt].grade} · ${escapeHtml(def.stages[toSt].title)}</p>
       <div class="peel-actions">
         <button type="button" class="simple-btn" id="peelQuick">快速擦净</button>
-        <button type="button" class="simple-btn sun hidden" id="peelEquipGo">装入首发!</button>
+        <button type="button" class="simple-btn sun hidden" id="peelEquipGo">放入首发</button>
       </div>
     </div>`;
 
@@ -3557,7 +2966,7 @@
       },
       onMilestone: () => {
         const sub = $('peelSub');
-        if (sub) sub.textContent = '炽焰电弧已现 · 马上撕裂假面觉醒！';
+        if (sub) sub.textContent = '图案露出来了，再擦几下。';
       },
       onProgress: (prog, finished) => {
         const bar = $('peelFill');
@@ -3573,8 +2982,8 @@
           const st = def.stages[adv.peelStage];
           const newStats = getCardRealStats(cardId, entry);
           const nextHint = adv.peelStage === 1
-            ? '二阶 UR 需称霸老院子进青藤街区攒满共鸣'
-            : '终极 SSR 真身静待「云端天外擂 · 国运之战」';
+            ? '进入青藤街区，攒满进度可升至 UR'
+            : 'SSR 只能在国运战中觉醒';
           $('peelHead').textContent = `${st.grade} · ${st.title}`;
           $('peelSub').textContent = `觉醒完成 · 实战力道跃升至 ${newStats.atk}`;
           $('peelMsg').textContent = `${st.desc}（${nextHint}）`;
@@ -3607,13 +3016,13 @@
         closeOverlay();
       }
     });
-    $('ovClose').addEventListener('click', () => { playP5Click(); closeOverlay(); });
+    $('ovClose').addEventListener('click', () => { SFX.tap(); closeOverlay(); });
     $('peelQuick').addEventListener('click', () => {
-      playP5Click();
+      SFX.tap();
       if (peelRitual) peelRitual.instantComplete();
     });
     $('peelEquipGo').addEventListener('click', () => {
-      playP5Click();
+      SFX.tap();
       if (!state.handIds.includes(cardId)) {
         World.equipCardToHand(state, 0, cardId);
       } else {
@@ -3643,10 +3052,10 @@
         <button type="button" class="simple-btn danger" id="confirmReset">清空重来</button>
       </div>
     </section></div>`;
-    $('ovClose').addEventListener('click', () => { playP5Click(); closeOverlay(); });
-    $('cancelReset').addEventListener('click', () => { playP5Click(); closeOverlay(); });
+    $('ovClose').addEventListener('click', () => { SFX.tap(); closeOverlay(); });
+    $('cancelReset').addEventListener('click', () => { SFX.tap(); closeOverlay(); });
     $('confirmReset').addEventListener('click', () => {
-      playP5Click();
+      SFX.tap();
       state = World.resetSave();
       ensureExtendedFields();
       lastVictoryReport = null;
@@ -3665,7 +3074,6 @@
   }
 
   function closeOverlay() {
-    stopVictoryCounters(false);
     $('overlay').innerHTML = '';
     peelRitual = null;
     battle.cutsceneActive = false;
@@ -3700,9 +3108,11 @@
 
   function bindAllEvents() {
     // Home events
-    $('homeAudioBtn').addEventListener('click', toggleAudio);
+    $('homeAudioBtn').addEventListener('click', openSoundSettings);
     $('homeStartBtn').addEventListener('click', () => {
-      playP5Click();
+      if (state.pendingPrize) { SFX.page(); openVictoryOverlay(); return; }
+      if (state.pendingPack) { SFX.page(); ui.returnFromShop = 'map'; switchView('shop'); return; }
+      SFX.tap();
       World.saveState(state);
       if (mapRenderer) {
         const initAct = (state.act || 1) >= 2 ? 2 : 1;
@@ -3716,18 +3126,18 @@
     // Map events
     $('mapRepBtn').addEventListener('click', openReputationOverlay);
     $('mapShopBtn').addEventListener('click', () => {
-      playP5Click();
+      SFX.tap();
       ui.returnFromShop = 'map';
       switchView('shop');
     });
     $('mapAlbumBtn').addEventListener('click', () => {
-      playP5Click();
+      SFX.tap();
       ui.returnFromAlbum = 'map';
       switchView('album');
     });
-    $('mapAudioBtn').addEventListener('click', toggleAudio);
+    $('mapAudioBtn').addEventListener('click', openSoundSettings);
     $('mapHomeBtn').addEventListener('click', () => {
-      playP5Click();
+      SFX.tap();
       switchView('home');
     });
     $('mapBankPotBtn').addEventListener('click', () => {
@@ -3744,7 +3154,7 @@
     $('mapRumorBtn').addEventListener('click', () => {
       state.rumorIdx = (state.rumorIdx || 0) + 1;
       $('mapRumorText').textContent = getStreetChatterText();
-      playP5Click();
+      SFX.tap();
     });
     $('mapQuickGoBtn').addEventListener('click', () => {
       const recId = World.getRecommendedNodeId(state);
@@ -3756,16 +3166,11 @@
     $('battleRivalBtn').addEventListener('click', openBattleIntelOverlay);
     $('battleHelpBtn').addEventListener('click', openMoveGuideOverlay);
     $('battleIntelBtn').addEventListener('click', openBattleIntelOverlay);
-    $('battleRetryBtn').addEventListener('click', () => {
-      if (sim.simulating || battle.cutsceneActive || Cine?.isBusy?.()) return;
-      SFX.clack(true, 0.45);
-      startBattle(battle.nodeId, battle.isRisky, { playIntro: false, playCutIn: false });
-      toast('1 秒重拍！', 1200);
-    });
-    $('battleExitBtn').addEventListener('click', openBattleExitConfirm);
+    $('battleRetryBtn').addEventListener('click', () => openBattleExitConfirm(true));
+    $('battleExitBtn').addEventListener('click', () => openBattleExitConfirm());
     $('activeCardInfo').addEventListener('click', () => {
       if (battle.cutsceneActive || Cine?.isBusy?.()) return;
-      playP5Click();
+      SFX.tap();
       const st = getActiveStriker();
       if (st) openCardDetail(st.cardId);
     });
@@ -3775,9 +3180,9 @@
       battle.boostOn = !battle.boostOn;
       if (battle.boostOn) {
         SFX.perfectHit();
-        toast('爆气蓄满！下一拍 ×1.65！', 1800);
+        toast('下一拍伤害 ×1.65，再点一次取消', 1800);
       } else {
-        playP5Click();
+        SFX.tap();
       }
       updateBattleHUD();
     });
@@ -3787,31 +3192,24 @@
       battle.qi = Math.max(0, battle.qi - 2);
       battle.boostOn = false;
       battle.shotsLeft += 1;
-      const bestSlot = pickBestHandSlotForBoard();
-      state.activeSlot = bestSlot;
-      const bestDef = Cards.CARD_MAP[state.handIds[bestSlot]];
-      const bestEntry = getEntry(state.handIds[bestSlot]);
-      const bestTitle = bestDef ? Cards.displayInfo(bestDef, bestEntry?.peelStage || 0).title : '手牌';
       SFX.reveal(4);
       SFX.vibrate([16, 24, 16]);
-      renderHand(bestSlot);
       updateBattleHUD();
-      toast(`续拍 +1！切换「${bestTitle}」`, 2000);
+      toast('已增加 1 拍', 1400);
     });
 
     // Shop events
+    $('packRules').addEventListener('click', showPackRules);
     $('shopBackBtn').addEventListener('click', () => {
       if (packExp && (packExp.phase === 'tear' || packExp.phase === 'rub') && Array.isArray(packExp.cards)) {
-        for (const it of packExp.cards) {
-          if (it && it.card && !it._settled) {
-            it._settled = true;
-            it.shardResult = World.addCardOrShard(state, it.card.id, 1);
-          }
-        }
-        World.saveState(state);
+        for (const it of packExp.cards) collectPackCard(it);
+        packExp.showShelfPreview(Packs.PACK_TYPES[ui.packIdx], { pityCount: state.pityCount });
+        toast('这包卡已全部收进卡册。');
+        renderShopView();
         syncGlobalUI();
+        return;
       }
-      playP5Click();
+      SFX.tap();
       if (ui.shopMode !== 'browse') {
         ui.shopMode = 'browse';
         renderShopView();
@@ -3821,36 +3219,36 @@
     });
 
     $('auntShenBar').addEventListener('click', () => {
-      playP5Click();
+      SFX.tap();
       refreshAuntShenBar('enter', { cycle: true, shake: true });
     });
 
     $('openBinBtn').addEventListener('click', () => {
-      playP5Click();
+      SFX.tap();
       markShopIntroDoneIfNeeded();
       openScatterBin();
     });
 
     $('openModBoxBtn').addEventListener('click', () => {
-      playP5Click();
+      SFX.tap();
       markShopIntroDoneIfNeeded();
       openModToolboxOverlay();
     });
 
     $('packActionBtn').addEventListener('click', () => {
       if (packExp && packExp.phase !== 'preview') {
-        playP5Click();
+        SFX.tap();
         packExp.quickAction();
       }
     });
 
     $('packAgainBtn').addEventListener('click', () => {
-      playP5Click();
+      SFX.tap();
       buyAndTearPackByIdx(ui.packIdx);
     });
 
     $('packReturnCounterBtn').addEventListener('click', () => {
-      playP5Click();
+      SFX.tap();
       ui.shopMode = 'browse';
       refreshAuntShenBar('enter');
       renderShopView();
@@ -3858,7 +3256,7 @@
 
     $('packPeelShortcut').addEventListener('click', () => {
       if (!ui.lastFoundFakeId) return;
-      playP5Click();
+      SFX.tap();
       if (World.canPeelFake(state, ui.lastFoundFakeId).allowed) {
         openPeelShowcase(ui.lastFoundFakeId);
       } else {
@@ -3868,25 +3266,43 @@
 
     // Album events
     const leaveAlbum = () => {
-      playP5Click();
+      SFX.tap();
       switchView(ui.returnFromAlbum || 'map');
     };
     $('albumBackBtn').addEventListener('click', leaveAlbum);
     $('albumGoBackBtn').addEventListener('click', leaveAlbum);
     $('albumShopBtn').addEventListener('click', () => {
-      playP5Click();
+      SFX.tap();
       ui.returnFromShop = 'album';
       switchView('shop');
     });
     $('albumFilterBar').querySelectorAll('.flt-tab').forEach((btn) => {
       btn.addEventListener('click', () => {
-        playP5Click();
+        SFX.tap();
         setAlbumFilter(btn.dataset.filter);
       });
     });
   }
 
+  function handleBack() {
+    if (Cine.isBusy()) { Cine.skip(); return true; }
+    if ($('overlay').childElementCount) {
+      const close = $('scoreReturn') || $('ovClose') || $('comicSkipBtn') || $('dispatchLaterBtn')
+        || $('chapterSkipBtn') || $('lossBackMap');
+      if (close) close.click();
+      // 已赢的三选一和未领取的奖金必须由玩家自己确认。
+      return true;
+    }
+    if (ui.view === 'home') return false;
+    if (ui.view === 'battle') openBattleExitConfirm();
+    else if (ui.view === 'shop') $('shopBackBtn').click();
+    else if (ui.view === 'album') $('albumBackBtn').click();
+    else switchView('home');
+    return true;
+  }
+
   async function boot() {
+    window.addEventListener('game-save-error', () => toast('存档失败，请检查可用空间或浏览器的存储权限。', 5000));
     state = World.loadState();
     ensureExtendedFields();
 
@@ -3896,7 +3312,7 @@
     }
 
     await Cards.loadImages('../web/assets/');
-    SFX.load('../web/assets/');
+    SFX.load(state.sound || {});
 
     sim = new Phys.TableSim($('field'), { onShotSettled: handleShotSettled });
     mapRenderer = new MapRendererCtor($('mapCanvas'), {
@@ -3919,9 +3335,7 @@
       onRequestBuy: () => buyAndTearPackByIdx(ui.packIdx),
       onCardRevealed: (item) => {
         if (item && item.card && !item._settled) {
-          item._settled = true;
-          item.shardResult = World.addCardOrShard(state, item.card.id, 1);
-          World.saveState(state);
+          collectPackCard(item);
           syncGlobalUI();
           if (item.shardResult?.type === 'star_up') {
             SFX.awaken();
@@ -3931,12 +3345,7 @@
       },
       onComplete: (items, meta) => {
         if (Array.isArray(items)) {
-          for (const it of items) {
-            if (it && it.card && !it._settled) {
-              it._settled = true;
-              it.shardResult = World.addCardOrShard(state, it.card.id, 1);
-            }
-          }
+          for (const it of items) collectPackCard(it);
           ui.lastPackCards = items.slice();
         }
         if (meta && typeof meta.nextPity === 'number') {
@@ -3951,6 +3360,18 @@
 
     bindAllEvents();
     bindTableInput();
+    window.gameBack = handleBack;
+    window.gameSuspend = paused => {
+      SFX.quiet(paused);
+      if (paused && dragAim) {
+        dragAim = null;
+        sim.preview = null;
+        setGaugeVisible(false);
+      }
+    };
+    window.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && handleBack()) event.preventDefault();
+    });
     syncAudioButtons();
     syncGlobalUI();
     window.addEventListener('resize', resizeStage);
@@ -3991,6 +3412,7 @@
 
     // 开机首屏直出封面（不播放刀锋斜扫），随后开启用户切屏斜扫
     switchView('home', { immediate: true });
+    $('homeStartBtn').disabled = false;
     booted = true;
     startLoop();
   }

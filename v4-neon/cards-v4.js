@@ -27,10 +27,10 @@
 
   const GRADE_MAP = Object.fromEntries(GRADES.map((g) => [g.id, g]));
 
-  // 透明升星与伪标破壳成长倍率表（与 V4World 保持 100% 一致）
+  // 透明升级与伪标破壳成长倍率表（与 V4World 保持 100% 一致）
   const MAX_STARS = 3;
-  const STAR_NEED = [0, 2, 3];                // 1★升2★需2片，2★升3★需3片
-  const STAR_MULT = [1.0, 1.0, 1.32, 1.72];   // 1★=1.00, 2★=1.32 (+32%), 3★=1.72 (+72%)
+  const STAR_NEED = [0, 2, 3];                // 1级升2级需2片，2级升3级需3片
+  const STAR_MULT = [1.0, 1.0, 1.32, 1.72];   // 1级=1.00, 2级=1.32 (+32%), 3级=1.72 (+72%)
   const PEEL_MULTS = [1.0, 2.45, 5.85, 10.0]; // 0阶 N? / 1阶 SR / 2阶 UR / 3阶 SSR
   const PEEL_UNLOCK_STAGES = [
     { stage: 0, grade: 'N',   unlockAct: 1, unlockLabel: '初始伪标残卡',               locked: false, lockReason: '' },
@@ -142,7 +142,8 @@
       color: '#3CE8D5',
       atkRate: 0.15,
       phys: { gapBonus: 7, gapDmgMult: 1.13, reachMult: 1.14 },
-      desc: '翘边风口伤害 +30%，基础力道 +15%，归属风'
+      use: '拱掌更容易从翘边进风',
+      desc: '力道 +15%，拍翘边时攻击范围更大'
     },
     {
       id: 'kerosene_coat',
@@ -152,7 +153,8 @@
       color: '#FF5533',
       atkRate: 0.20,
       phys: { igniteOil: true, oilSplash: true, wakeMult: 1.25 },
-      desc: '命中留油并引爆气浪，力道 +20%，归属火'
+      use: '拍中油迹，引爆周围的卡',
+      desc: '力道 +20%，翻卡时气浪更强，遇油可引爆'
     },
     {
       id: 'copper_wire',
@@ -162,7 +164,8 @@
       color: '#B87CFF',
       atkRate: 0.20,
       phys: { conductVolt: true, wetMult: 1.22, curlBonus: 6 },
-      desc: '遇水洼感电全翘，力道 +20%，归属雷'
+      use: '拍进水洼，电流掀起湿卡',
+      desc: '力道 +20%，击中湿卡会导电，把卡边震起'
     },
     {
       id: 'iron_plate',
@@ -172,7 +175,8 @@
       color: '#FFB830',
       atkRate: 0.35,
       phys: { massMult: 1.50, impactMult: 1.18, pryBonus: 5, collisionMult: 1.28, relayMult: 1.25 },
-      desc: '砸击与撞卡力道 +35%，撬边 +5°，归属铁'
+      use: '加重卡片，撞卡更有力',
+      desc: '力道 +35%，用扣角或飞卡可以触发连撞'
     }
   ];
   const MOD_MAP = Object.fromEntries(MODS.map((m) => [m.id, m]));
@@ -234,7 +238,8 @@
       tile: 4,
       color: '#ff9452',
       effect: { armorMult: 1.32, collisionMult: 1.25 },
-      desc: '对厚卡伤害 ×1.32，撞击传力 +25%'
+      use: '更容易打翻厚卡',
+      desc: '打厚卡时伤害加成 32%，卡片互撞时加成 25%'
     },
     {
       id: 'marble_jar',
@@ -244,7 +249,8 @@
       tile: 5,
       color: '#3CE8D5',
       effect: { collisionMult: 1.55, bankMult: 1.55, pushMult: 1.22 },
-      desc: '撞卡与撞沿伤害 ×1.55，推滑初速 +22%'
+      use: '撞卡和撞井沿时伤害更高',
+      desc: '卡片互撞或撞上井沿时，伤害加成 55%'
     },
     {
       id: 'jade_gourd',
@@ -254,7 +260,8 @@
       tile: 6,
       color: '#78f5a3',
       effect: { wakeRadiusMult: 1.28, wakeDmgMult: 1.35, multiFlipBonus: 0.18 },
-      desc: '翻卡尾流范围 +28%、伤害 ×1.35，连翻更猛'
+      use: '翻起来的卡能带动更远的卡',
+      desc: '翻卡产生的气浪范围扩大 28%，伤害提升 35%'
     },
     {
       id: 'iron_beads',
@@ -264,7 +271,8 @@
       tile: 3,
       color: '#FFB830',
       effect: { heavyFlipShock: true, shockDmg: 32, shockCurl: 10 },
-      desc: '每翻掉厚卡或阵眼卡，全场震波再撬 +10°'
+      use: '翻掉厚卡或红框卡会震开邻卡',
+      desc: '翻掉厚卡或带红框的卡，会把附近的卡震起并造成伤害'
     },
     {
       id: 'folding_fan',
@@ -274,7 +282,8 @@
       tile: 7,
       color: '#ffdf6b',
       effect: { wideSweet: true, windMult: 1.22 },
-      desc: '巧劲绿窗扩至 62%~94%，风卡与拱掌 ×1.22'
+      use: '绿色力度区变宽，更容易出巧劲',
+      desc: '绿色力度区从 74%～88% 放宽至 62%～94%，拱掌拍边加成 18%'
     },
     {
       id: 'chalk_dust',
@@ -284,7 +293,8 @@
       tile: 8,
       color: '#d8e9ff',
       effect: { pryBonus: 5, sweetBonus: 0.2 },
-      desc: '所有手法撬角 +5°，巧劲暴击倍率再 +0.20×'
+      use: '更容易撬起卡角，巧劲更强',
+      desc: '撬角额外增加 5°，巧劲加成从 1.45 倍提升到 1.65 倍'
     }
   ];
   const RELIC_MAP = Object.fromEntries(RELICS.map((r) => [r.id, r]));
@@ -965,17 +975,17 @@
 
     const parts = [];
     if (card.isFake) {
-      if (peelStage === 0) parts.push(`隐匿底劲 ${baseAtk}`);
+      if (peelStage === 0) parts.push(`基础力道 ${baseAtk}`);
       else parts.push(`${peelStage}阶破壳×${peelMult}`);
     } else {
       parts.push(`基础 ${baseAtk}`);
     }
-    if (stars > 1) parts.push(`${stars}★ +${starGainPct}%`);
-    if (bonusPower > 0) parts.push(`淬炼 +${bonusPower}`);
+    if (stars > 1) parts.push(`${stars}级 +${starGainPct}%`);
+    if (bonusPower > 0) parts.push(`强化 +${bonusPower}`);
     if (modObj && cur.modBonus > 0) parts.push(`${modObj.name} +${cur.modBonus}`);
 
     const tail = [];
-    if (nextStarAtk !== null) tail.push(`升${stars + 1}★→${nextStarAtk}`);
+    if (nextStarAtk !== null) tail.push(`升${stars + 1}级→${nextStarAtk}`);
     if (nextPeelAtk !== null) {
       tail.push(nextPeelLocked ? '3阶SSR锁定' : `破壳→${nextPeelAtk}`);
     }
@@ -1023,13 +1033,12 @@
     if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); }
   }
 
-  function star(g, x, y, r, n, color, inner = 0.47) {
-    const pts = [];
-    for (let i = 0; i < 2 * n; i++) {
-      const a = (PI * i) / n - PI * 0.5;
-      pts.push([x + r * Math.cos(a) * (i % 2 ? inner : 1), y + r * Math.sin(a) * (i % 2 ? inner : 1)]);
-    }
-    poly(g, pts, color);
+  // 卡底用金属铆钉记录强化等级，与井盖压纹一致。
+  function rivet(g, x, y, r, color) {
+    g.fillStyle = color;
+    g.beginPath();
+    g.arc(x, y, r, 0, 2 * Math.PI);
+    g.fill();
   }
 
   function strokeText(g, s, x, y, size, color, edge, lw = 3) {
@@ -1179,8 +1188,8 @@
         g.fillStyle = '#0B0B0F';
         g.fillRect(0, 0, 200, 280);
         poly(g, [[0, 178], [200, 74], [200, 122], [0, 226]], '#E60012');
-        star(g, 100, 140, 34, 5, '#FAF6EE', 0.42);
-        star(g, 100, 140, 22, 5, '#0B0B0F', 0.42);
+        rivet(g, 100, 140, 34, '#FAF6EE');
+        rivet(g, 100, 140, 22, '#0B0B0F');
       }
       g.restore();
       box(g, 2, 2, 196, 276, 8, null, '#0B0B0F', 3.4);
@@ -1321,9 +1330,9 @@
       // 左下与右上刀锋战痕微焰角饰
       poly(g, [[7, 198], [15, 202], [11, 214], [7, 212]], '#ffd862');
       poly(g, [[193, 74], [186, 78], [189, 90], [193, 88]], '#ffd862');
-      star(g, 14, 206, 4.4, 4, '#fff8d6', 0.34);
+      rivet(g, 14, 206, 4.4, '#fff8d6');
       if (scarInfo.veteranTier >= 2) {
-        star(g, 187, 82, 4.6, 4, '#fff8d6', 0.34);
+        rivet(g, 187, 82, 4.6, '#fff8d6');
       }
       g.restore();
     }
@@ -1370,9 +1379,9 @@
       // 1~3 颗锐利红金击坠星
       for (let i = 0; i < scarInfo.killStars; i++) {
         const sy = startY + 26.5 + i * 14.5;
-        star(g, 15.8, sy, 6.4, 5, '#0B0B0F', 0.44);
-        star(g, 15.8, sy, 5.4, 5, '#E60012', 0.44);
-        star(g, 15.8, sy, 3.8, 5, '#FFE57A', 0.44);
+        rivet(g, 15.8, sy, 6.4, '#0B0B0F');
+        rivet(g, 15.8, sy, 5.4, '#E60012');
+        rivet(g, 15.8, sy, 3.8, '#FFE57A');
       }
     }
 
@@ -1391,21 +1400,21 @@
       g.translate(100, 259.5);
       g.scale(side, 1);
       poly(g, [[12, 0], [28, -1], [72, -1], [85, -11], [85, -3.5], [78, 1.5], [22, 1.5]], ramp);
-      star(g, 33, 0, 3.6, 4, isDisguised ? '#a8a296' : '#E60012', 0.42);
+      rivet(g, 33, 0, 3.6, isDisguised ? '#a8a296' : '#E60012');
       g.restore();
     }
     const gap = 14;
     const startX = 100 - ((stars - 1) * gap) * 0.5;
     for (let i = 0; i < stars; i++) {
       const sx = startX + i * gap;
-      star(g, sx, 259.5, 6.6, 5, '#0B0B0F', 0.46);
+      rivet(g, sx, 259.5, 6.6, '#0B0B0F');
       if (stars >= 3) {
-        star(g, sx, 259.5, 5.6, 5, '#E60012', 0.46);
-        star(g, sx, 259.5, 4.1, 5, '#FFF099', 0.46);
+        rivet(g, sx, 259.5, 5.6, '#E60012');
+        rivet(g, sx, 259.5, 4.1, '#FFF099');
       } else if (stars === 2) {
-        star(g, sx, 259.5, 5.2, 5, '#FFE57A', 0.46);
+        rivet(g, sx, 259.5, 5.2, '#FFE57A');
       } else {
-        star(g, sx, 259.5, 4.8, 5, isDisguised ? '#c8c2b4' : '#FAF6EE', 0.46);
+        rivet(g, sx, 259.5, 4.8, isDisguised ? '#c8c2b4' : '#FAF6EE');
       }
     }
 

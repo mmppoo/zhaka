@@ -20,7 +20,7 @@
   // 伪标实战共鸣门槛：0→1阶(SR) 需 60，1→2阶(UR) 需 100，2→3阶(SSR) 永久锁死于云端天外擂国运之战
   const RESONANCE_TARGETS = [60, 100, 150];
 
-  // 叠卡升星配置（1★ → 2★ 需 2 张同名碎片，2★ → 3★ 需 3 张同名碎片，满级 3★）
+  // 叠卡升级配置（1级 → 2级 需 2 张同名碎片，2级 → 3级 需 3 张同名碎片，满级 3级）
   const STAR_MAX = 3;
   const STAR_NEED = [0, 2, 3];
   const STAR_MULT = [1.0, 1.0, 1.32, 1.72];
@@ -280,92 +280,92 @@
     {
       level: 0,
       min: 0,
-      title: '井盖新手',
-      badge: '初蹲井盖',
+      title: "井盖新手",
+      badge: "放学后",
       crowdMin: 0,
-      crowdLabel: '寥寥路人',
-      desc: '放学刚从沈婆婆一毛筐淘出《灰壳残麟》，全院小孩都当废纸笑。',
+      crowdLabel: "邻居",
+      desc: "阿满在井盖边摆好了第一局。",
       cheers: [
-        '院口小孩笑疯：「揣张标 0 的《灰壳残麟》也敢蹲井盖？」',
-        '二楼发小起哄：「阿满一掌就能把你吹回小卖部！」'
+        "阿满说快点，冰棍快化了。",
+        "风一吹，最薄那张卡先动了。"
       ]
     },
     {
       level: 1,
       min: 16,
-      title: '院口狠手',
-      badge: '红光初现',
+      title: "院里新面孔",
+      badge: "第一次赢",
       crowdMin: 5,
-      crowdLabel: '巷口围圈',
-      desc: '一掌红光把阿满的《重盾铁熊》震飞，三号楼已经坐不住了！',
+      crowdLabel: "楼下的朋友",
+      desc: "围观的小伙伴已经记住了你的名字。",
       cheers: [
-        '院口小孩咋舌：「卧槽刚才那张灰壳废卡闪赤焰红光了！」',
-        '小卖部门口传话：「阿满冰棍都震掉了，石头正带战书堵三号楼！」'
+        "石头在树下等你，手里抱着本字典。",
+        "阿满还在学你刚才那一下。"
       ]
     },
     {
       level: 2,
       min: 38,
-      title: '树荫破阵王',
-      badge: '名震六栋',
+      title: "树下小名人",
+      badge: "初露身手",
       crowdMin: 16,
-      crowdLabel: '全院围观',
-      desc: '一掌拍散石头两层厚叠卡，滑梯沙坑与巷口雨地连发战书！',
+      crowdLabel: "院子里的孩子",
+      desc: "树荫下的空地成了大家约你拍卡的地方。",
       cheers: [
-        '三号楼目击者：「石头脸都绿了，两层厚卡一掌拍散架！」',
-        '沙坑边疯传：「小漆和学霸雨桐都在打听那张发烫灰卡！」'
+        "小漆带了铅笔，说要把卡纹拓下来。",
+        "雨桐在本子上给你留了一页。"
       ]
     },
     {
       level: 3,
       min: 115,
-      title: '老院子霸主',
-      badge: '称霸梧桐',
+      title: "梧桐院主力",
+      badge: "代表老院",
       crowdMin: 110,
-      crowdLabel: '全院呐喊',
-      desc: '夕阳篮球场百人围观下掀翻夏燃，六栋楼齐喊老大，跨出北门！',
+      crowdLabel: "院里的邻居",
+      desc: "小区的孩子们推选你去参加街区赛。",
       cheers: [
-        '梧桐老院子欢呼：「老大出院门了！连夏燃都替他推开北门！」',
-        '实验小学群聊：「老院子新老大跨街了，真有视频里那么狠？」'
+        "阿满把最前面的小板凳留给你了。",
+        "北门外有几个学生在打听你的名字。"
       ]
     },
     {
       level: 4,
       min: 165,
-      title: '跨街踢馆手',
-      badge: '横扫青藤',
+      title: "街区新秀",
+      badge: "街头切磋",
       crowdMin: 175,
-      crowdLabel: '满街轰动',
-      desc: '反杀实验小学堵门、震服文具街鉴卡师，整条青藤街疯传你的名号！',
+      crowdLabel: "街边观众",
+      desc: "青藤街的卡摊上开始有人讨论你的手法。",
       cheers: [
-        '文具街摊主咂舌：「连白砚都捏不稳放大镜，那真是零号母版！」',
-        '天桥夜市沸腾：「快看！老院子黑马杀上天桥揭十块悬赏了！」'
+        "文具街那盏验卡灯一直开着。",
+        "天桥底下，厚卡垒得比汽水瓶还高。"
       ]
     },
     {
       level: 5,
       min: 305,
-      title: '青藤街区王',
-      badge: '街区顶峰',
+      title: "青藤街名手",
+      badge: "街区赛",
       crowdMin: 420,
-      crowdLabel: '全街膜拜',
-      desc: '少年宫主擂四百观众见证下掀翻陆峥，整座青藤街区彻底拜服！',
+      crowdLabel: "街区观众",
+      desc: "少年宫的签到板上，有人把你的名字圈了出来。",
       cheers: [
-        '少年宫看台炸雷：「青藤新王诞生！！从一毛废卡拍穿整条街！」',
-        '全街贴吧刷屏：「陆峥双阵眼都碎了，江城大桥挡不住他了！」'
+        "少年宫今天加了两排折叠椅。",
+        "前排的孩子都在找你那张灰卡。"
       ]
     },
     {
       level: 6,
       min: 400,
-      title: '准国运黑马',
-      badge: '直指天外',
+      title: "江城新星",
+      badge: "江城来信",
       crowdMin: 520,
-      crowdLabel: '跨江震动',
-      desc: '江城大桥那头已递来风声，云端天外擂终极 SSR 真身静候唤醒！',
+      crowdLabel: "跨区观众",
+      desc: "江城的队员也来打听你的下一场比赛。",
       cheers: [
-        '跨江最新风声：「青藤出了尊专炸老牌大牛的准国运黑马！」',
-        '全街少年追着喊：「大哥带带我！云端天外擂非你封神不可！」'
+        "对岸来的信，地址只写了旧井盖。",
+        "阿满说，下回过江也要给他留个座。"
       ]
     }
   ];
@@ -390,9 +390,9 @@
 
   const STYLE_META = {
     cup:     { id: 'cup',     name: '拱掌', short: '灌风', unlockFrom: null,    unlockText: '开局掌握' },
-    knuckle: { id: 'knuckle', name: '扣角', short: '撬边', unlockFrom: 'lid',   unlockText: '赢下旧井盖·阿满领悟' },
-    slice:   { id: 'slice',   name: '斜切', short: '破膜', unlockFrom: 'shade', unlockText: '赢下树荫·石头领悟' },
-    throw:   { id: 'throw',   name: '飞卡', short: '留场', unlockFrom: 'rain',  unlockText: '赢下雨地·雨桐领悟' }
+    knuckle: { id: 'knuckle', name: '扣角', short: '撬边', unlockFrom: 'lid',   unlockText: '赢过阿满后解锁' },
+    slice:   { id: 'slice',   name: '斜切', short: '破膜', unlockFrom: 'shade', unlockText: '赢过石头后解锁' },
+    throw:   { id: 'throw',   name: '飞卡', short: '留场', unlockFrom: 'rain',  unlockText: '赢过雨桐后解锁' }
   };
 
   /* ==================== 真实两幕世界地图 10 大据点（含独立单图立绘与本命战利品卡 ID） ==================== */
@@ -411,9 +411,9 @@
       name: '旧井盖',
       shortName: '旧井盖',
       place: '梧桐老院子 · 旧井盖',
-      stageName: '翘边灌风',
+      stageName: '第一局',
       kid: '阿满',
-      kidTitle: '院口大嘴发小',
+      kidTitle: '楼下的发小',
       avatarIdx: 0,
       portrait: getRivalPortrait(0),
       x: 0.32,
@@ -421,27 +421,24 @@
       landmark: 'manhole',
       defaultStyle: 'cup',
       requiresNodes: [],
-      unlockRewardText: '首胜领悟手法「扣角」· 晋升院口狠手',
+      unlockRewardText: '学会扣角，可以撬起贴地的卡。',
       unlockStyle: 'knuckle',
       rewardMao: 5,
       rewardPackPts: 25,
       rewardRep: 18,
-      intro: '阿满叼冰棍笑你：「真拿标 0 《灰壳残麟》蹲井盖？哥教你拍！」',
-      winLine: '阿满冰棍震掉认输，顺手教你扣角，说石头要堵三号楼了！',
-      dailyLine: '阿满叼冰棍笑你：「真拿标 0 《灰壳残麟》蹲井盖？哥教你拍！」',
-      clearedLine: '阿满服气了：「哥，石头在三号楼口拍战书堵你呢！」',
-      rumors: [
-        '阿满笑你一毛筐淘来的《灰壳残麟》标 0 战力像废纸。',
-        '放学后的铁井盖暖烘烘的，阿满摆好三张卡喊你蹲下开拍。'
-      ],
-      shortcutHint: '拱掌拍在翘边外侧，吃满风口一拍震飞《重盾铁熊》！'
+      intro: '我摆三张，你有五拍。全翻过来就算你赢。',
+      winLine: '阿满教会了你扣角。',
+      dailyLine: '书包扔这儿！太阳还照着井盖，够咱俩来一局。',
+      clearedLine: '树底下那个背着球的，是石头。',
+      rumors: ['书包扔这儿！太阳还照着井盖，够咱俩来一局。', '按在翘边外侧，向外拖动再松手。'],
+      shortcutHint: '按在翘边外侧，向外拖动再松手。'
     },
     {
       id: 'shade',
       act: 1,
       type: 'battle',
       triggerType: 'ambush',
-      triggerTag: '战书!',
+      triggerTag: '邀约',
       paperStyle: 'notebook',
       dispatchId: 'dispatch_shade',
       signatureCardId: 'nr_axe',
@@ -449,9 +446,9 @@
       name: '三号楼树荫',
       shortName: '树荫下',
       place: '梧桐老院子 · 三号楼树荫',
-      stageName: '堵门叠卡阵',
+      stageName: '树下的厚卡',
       kid: '石头',
-      kidTitle: '三号楼厚卡老大',
+      kidTitle: '三号楼的守擂人',
       avatarIdx: 1,
       portrait: getRivalPortrait(1),
       x: 0.275,
@@ -460,20 +457,17 @@
       defaultStyle: 'knuckle',
       requiresNodes: ['lid'],
       lockHint: '先在旧井盖赢下发小阿满，石头才会带人堵门拍出作业本战书',
-      unlockRewardText: '首胜领悟手法「斜切」· 晋升树荫破阵王',
+      unlockRewardText: '学会斜切，适合打湿卡。',
       unlockStyle: 'slice',
       rewardMao: 6,
       rewardPackPts: 30,
       rewardRep: 22,
-      intro: '石头拍出黑红战书：「敢掀院口？接我两层《磐钢战犀》叠卡！」',
-      winLine: '两层叠卡一掌拍散，石头惊服送上绝活「斜切」！',
-      dailyLine: '石头拍出黑红战书：「敢掀院口？接我两层《磐钢战犀》叠卡！」',
-      clearedLine: '石头挠头服气：「滑梯坑小漆刚给你贴了张机油战书！」',
-      rumors: [
-        '石头带俩跟班堵在三号楼口，把黑红作业本战书拍得啪啪响。',
-        '听说石头守擂半学期没输过，专拿两层浆糊厚卡压新人。'
-      ],
-      shortcutHint: '先用扣角撬翘厚卡边角，再换拱掌灌风收割！'
+      intro: '我把卡压平了。你能把角撬起来吗？',
+      winLine: '石头教会了你斜切。',
+      dailyLine: '阿满说你会找翘边。我这几张夹书里压了一宿，来试试？',
+      clearedLine: '滑梯那头跟巷口都能去拍卡了。',
+      rumors: ['阿满说你会找翘边。我这几张夹书里压了一宿，来试试？', '先扣角，再用拱掌掀翻它。'],
+      shortcutHint: '先扣角，再用拱掌掀翻它。'
     },
     {
       id: 'kiosk',
@@ -499,7 +493,7 @@
       intro: '沈婆婆笑道：「红塑料一毛筐刚倒新残卡，五毛《炽灵纪元》管够！」',
       winLine: '先去一毛筐掂掂沉手漏货，再上柜台撕包叠星暴涨力道！',
       dailyLine: '沈婆婆笑道：「红塑料一毛筐刚倒新残卡，五毛《炽灵纪元》管够！」',
-      clearedLine: '彩池揣兜就来撕两包潮灵卡，叠卡升星战力暴涨！',
+      clearedLine: '彩池揣兜就来撕两包潮灵卡，叠卡升级战力暴涨！',
       rumors: [
         '一毛筐昨晚倒进批沉手老货，里头藏着发烫残卡。',
         '小卖部暖黄灯泡亮着，沈婆婆正擦玻璃柜台等你放学。'
@@ -511,7 +505,7 @@
       act: 1,
       type: 'battle',
       triggerType: 'letter',
-      triggerTag: '战书!',
+      triggerTag: '邀约',
       paperStyle: 'oil_note',
       dispatchId: 'dispatch_slide',
       signatureCardId: 'nr_oil',
@@ -519,9 +513,9 @@
       name: '滑梯沙坑',
       shortName: '滑梯坑',
       place: '梧桐老院子 · 滑梯沙坑',
-      stageName: '机油火浪阵',
+      stageName: '滑梯边的油印',
       kid: '小漆',
-      kidTitle: '机油挑衅顽童',
+      kidTitle: '会修单车的小漆',
       avatarIdx: 6,
       portrait: getRivalPortrait(6),
       x: 0.71,
@@ -530,26 +524,23 @@
       defaultStyle: 'cup',
       requiresNodes: ['shade'],
       lockHint: '先打穿三号楼石头，小漆才会往井盖贴机油战书',
-      unlockRewardText: '火炸油膜 ×2.1 爽感拉满 · 丰厚零花钱',
+      unlockRewardText: '在油渍上试试火系卡。',
       rewardMao: 7,
       rewardPackPts: 32,
       rewardRep: 24,
-      intro: '小漆晃着油条：「厚纸板算啥？敢来滑梯铁板碰我《焰拳火猴》？」',
-      winLine: '油膜遇火星砰地炸翻整排，小漆直接看傻眼！',
-      dailyLine: '小漆晃着油条：「厚纸板算啥？敢来滑梯铁板碰我《焰拳火猴》？」',
-      clearedLine: '小漆鼓掌欢呼：「巷口雨桐撑黄伞拿着方格本找你测卡呢！」',
-      rumors: [
-        '滑梯铁板刷满车链机油，小漆贴的油纸战书传遍半个老院子。',
-        '火系潮灵卡擦过油膜直接闪燃气爆，一掌炸飞一整排！'
-      ],
-      shortcutHint: '火系卡擦过油膜直接闪燃气爆，一拍炸翻邻卡！'
+      intro: '那几块油渍，正好拿火系卡试试。',
+      winLine: '小漆把沾油的纸翻过来，背面烙着细小的鳞片。',
+      dailyLine: '我把一张卡掉进了油里。拿纸擦了半天，怎么还黏在地上？',
+      clearedLine: '雨桐在巷口记下了刚才的动静。',
+      rumors: ['我把一张卡掉进了油里。拿纸擦了半天，怎么还黏在地上？', '火系拍中油渍，附近的卡也会被掀起。'],
+      shortcutHint: '火系拍中油渍，附近的卡也会被掀起。'
     },
     {
       id: 'rain',
       act: 1,
       type: 'battle',
       triggerType: 'invite',
-      triggerTag: '测卡',
+      triggerTag: '邀约',
       paperStyle: 'grid_note',
       dispatchId: 'dispatch_rain',
       signatureCardId: 'nr_rain',
@@ -557,9 +548,9 @@
       name: '巷口雨地',
       shortName: '巷口雨地',
       place: '梧桐老院子 · 巷口雨地',
-      stageName: '覆膜雨洼阵',
+      stageName: '一道拐弯的闪电',
       kid: '雨桐',
-      kidTitle: '黄伞学霸战术家',
+      kidTitle: '随身带着方格本',
       avatarIdx: 3,
       portrait: getRivalPortrait(3),
       x: 0.49,
@@ -568,21 +559,18 @@
       defaultStyle: 'slice',
       requiresNodes: ['shade'],
       lockHint: '先掀翻三号楼石头领悟「斜切」，雨桐才会递方格测卡函',
-      unlockRewardText: '领悟「飞卡」并解锁 4 种手工改卡！',
+      unlockRewardText: '学会飞卡，可以把自己的卡留在场上。',
       unlockStyle: 'throw',
       unlockCraft: true,
       rewardMao: 8,
       rewardPackPts: 36,
       rewardRep: 26,
-      intro: '雨桐递方格纸：「你那张《灰壳残麟》在共振，来雨地让我亲测。」',
-      winLine: '水洼斜切带雷全掀，雨桐震服送上飞卡与改卡笔记！',
-      dailyLine: '雨桐递方格纸：「你那张《灰壳残麟》在共振，来雨地让我亲测。」',
-      clearedLine: '雨桐合上笔记：「夏燃已在篮球场挂红帖，全院都在等你！」',
-      rumors: [
-        '撑黄伞的学霸雨桐在巷口水洼旁画满力学方格算式。',
-        '雷系潮灵劈进水洼直接导电，贴地覆膜全震翘！'
-      ],
-      shortcutHint: '用斜切滑撞覆膜卡，或拿雷卡打水洼全员感电！'
+      intro: '湿卡贴得紧。用斜切，或换雷系卡。',
+      winLine: '雨桐教会了你飞卡。',
+      dailyLine: '别绕那摊水。你来，我给你看个会拐弯的闪电。',
+      clearedLine: '篮球场上的人都在等最后一局。',
+      rumors: ['别绕那摊水。你来，我给你看个会拐弯的闪电。', '雷系卡击中水洼，能震起别的湿卡。'],
+      shortcutHint: '雷系卡击中水洼，能震起别的湿卡。'
     },
     {
       id: 'court',
@@ -590,7 +578,7 @@
       type: 'boss',
       isBoss: true,
       triggerType: 'arena_call',
-      triggerTag: '叫阵!',
+      triggerTag: '决赛',
       paperStyle: 'red_banner',
       dispatchId: 'dispatch_court',
       signatureCardId: 'sr_bull',
@@ -598,9 +586,9 @@
       name: '傍晚篮球场',
       shortName: '篮球场',
       place: '梧桐老院子 · 傍晚篮球场',
-      stageName: '老院子王座战',
+      stageName: '路灯下的决赛',
       kid: '夏燃',
-      kidTitle: '梧桐老院子大姐头 · BOSS',
+      kidTitle: '老院子的队长',
       avatarIdx: 2,
       portrait: getRivalPortrait(2),
       x: 0.775,
@@ -609,20 +597,17 @@
       defaultStyle: 'cup',
       requiresNodes: ['shade', 'slide', 'rain'],
       lockHint: '先连克石头、小漆与雨桐，夏燃才会在傍晚篮球场挂红帖叫阵',
-      unlockRewardText: '称霸梧桐老院子 · 推开北门解锁「青藤街区」！',
+      unlockRewardText: '走出北门，前往青藤街区。',
       unlocksAct: 2,
       rewardMao: 15,
       rewardPackPts: 55,
       rewardRep: 48,
-      intro: '夏燃登台叫阵：「全院看着，敢不敢中圈一战定老院子老大！」',
-      winLine: '全院百人沸腾欢呼！你称霸老院子，跨出北门进青藤街区！',
-      dailyLine: '夏燃登台叫阵：「全院看着，敢不敢中圈一战定老院子老大！」',
-      clearedLine: '夏燃大笑：「老院子归你，门外青藤街区已经传爆了！」',
-      rumors: [
-        '夕阳篮球场围了百十号小孩，夏燃在篮架挂起猩红预告战帖！',
-        '抢先翻掉夏燃红框《星铁巨象》阵眼，能打断她的旋风压阵！'
-      ],
-      shortcutHint: '先翻红框阵眼打断压阵，再引爆水雷与油火双杀！'
+      intro: '场上有八张卡，先找能连着翻的。',
+      winLine: '夏燃把老院子的参赛牌交给了你。',
+      dailyLine: '路灯亮了，场地还空着。来打一场，赢的人代表咱们院。',
+      clearedLine: '穿过北门，就到青藤街了。',
+      rumors: ['路灯亮了，场地还空着。来打一场，赢的人代表咱们院。', '连翻攒够两格气势，就能加力或续拍。'],
+      shortcutHint: '连翻攒够两格气势，就能加力或续拍。'
     },
 
     // ---------- 第二幕：青藤街区（4 个街区据点） ----------
@@ -631,7 +616,7 @@
       act: 2,
       type: 'battle',
       triggerType: 'ambush',
-      triggerTag: '踢馆!',
+      triggerTag: '邀约',
       paperStyle: 'street_warn',
       dispatchId: 'dispatch_school',
       signatureCardId: 'sr_bird',
@@ -639,9 +624,9 @@
       name: '实验小学后门',
       shortName: '实验小学',
       place: '青藤街区 · 实验小学后门',
-      stageName: '跨街踢馆散阵',
+      stageName: '校门口的快局',
       kid: '飞仔',
-      kidTitle: '跨街拦路快手',
+      kidTitle: '实验小学的快手',
       avatarIdx: 4,
       portrait: getRivalPortrait(4),
       x: 0.28,
@@ -650,19 +635,16 @@
       defaultStyle: 'throw',
       requiresNodes: ['court'],
       lockHint: '先称霸梧桐老院子踏出北门，飞仔才会带高年级跨街堵路',
-      unlockRewardText: '晋升跨街踢馆手 · 丰厚彩池底金',
+      unlockRewardText: '通往天桥夜市的路开了。',
       rewardMao: 14,
       rewardPackPts: 45,
       rewardRep: 35,
-      intro: '飞仔带人堵门：「老院子的野路子也敢往青藤街闯？」',
-      winLine: '飞卡二段弹射秒穿散阵，后门近两百学生集体拍视频惊呼！',
-      dailyLine: '飞仔带人堵门：「老院子的野路子也敢往青藤街闯？」',
-      clearedLine: '飞仔服气：「文具街鉴卡师白砚递来火漆函，快去验货！」',
-      rumors: [
-        '放学铃刚响，飞仔带高年级把实验小学后门堵成铁桶阵。',
-        '飞仔的《赤焰战狼》散阵正适合甩飞卡留场，下一拍连弹收割！'
-      ],
-      shortcutHint: '甩飞卡留场当跳板，下一拍扫过触发二段连弹！'
+      intro: '卡摆得散，留意远处的角。',
+      winLine: '飞仔在小队名单上添了你的名字。',
+      dailyLine: '你就是从北门过来的？我刚摆好一桌，趁保安大叔关门前来一局。',
+      clearedLine: '可以去天桥夜市找高远了。',
+      rumors: ['你就是从北门过来的？我刚摆好一桌，趁保安大叔关门前来一局。', '用飞卡够到远处的目标。'],
+      shortcutHint: '用飞卡够到远处的目标。'
     },
     {
       id: 'alley',
@@ -671,7 +653,7 @@
       canShop: true,
       shopPackId: 'street20',
       triggerType: 'appraise',
-      triggerTag: '验货',
+      triggerTag: '邀约',
       paperStyle: 'wax_seal',
       dispatchId: 'dispatch_alley',
       signatureCardId: 'pr_snake',
@@ -679,9 +661,9 @@
       name: '文具一条街',
       shortName: '文具街',
       place: '青藤街区 · 文具一条街',
-      stageName: '火漆验货 · 双池阵',
+      stageName: '放大镜下的零',
       kid: '白砚',
-      kidTitle: '文具街王牌鉴卡师',
+      kidTitle: '文具街的鉴卡师',
       avatarIdx: 5,
       portrait: getRivalPortrait(5),
       x: 0.64,
@@ -690,26 +672,23 @@
       defaultStyle: 'slice',
       requiresNodes: ['court'],
       lockHint: '打赢夏燃跨出老院子后开放文具一条街与秘藏机甲包',
-      unlockRewardText: '验出 ZERO-00 母版钢印 · 全面开放秘藏机甲包',
+      unlockRewardText: '查清灰卡的编号。',
       rewardMao: 16,
       rewardPackPts: 50,
       rewardRep: 38,
-      intro: '白砚亮火漆函：「标 0 灰壳却在低鸣？暖灯下过我双池阵验货！」',
-      winLine: '白砚验出零号母版钢印手抖失色，秘藏柜台为你全开！',
-      dailyLine: '白砚亮火漆函：「标 0 灰壳却在低鸣？暖灯下过我双池阵验货！」',
-      clearedLine: '白砚惊叹：「那是零号潮灵母版！快去天桥揭高远悬赏吧！」',
-      rumors: [
-        '文具街暖灯下，白砚捧着放大镜等你带那张绝版残卡赴约。',
-        '两元秘藏机甲包天天抢空，白砚一眼就能看穿母版钢印。'
-      ],
-      shortcutHint: '沿双水池斜线斜切穿击，像保龄球一串全撞翻！'
+      intro: '水洼隔开了，选对落点再拍。',
+      winLine: '白砚认出了卡背那道钢印。',
+      dailyLine: '把灰卡带过来。台灯底下看不到的纹路，拍起来才能看清。',
+      clearedLine: '那枚“0”是第一批试印卡的编号。',
+      rumors: ['把灰卡带过来。台灯底下看不到的纹路，拍起来才能看清。', '观察水洼的位置，再换雷系卡。'],
+      shortcutHint: '观察水洼的位置，再换雷系卡。'
     },
     {
       id: 'bridge',
       act: 2,
       type: 'battle',
       triggerType: 'bounty',
-      triggerTag: '悬赏!',
+      triggerTag: '邀约',
       paperStyle: 'bounty_bill',
       dispatchId: 'dispatch_bridge',
       signatureCardId: 'ur_xiangyu',
@@ -717,9 +696,9 @@
       name: '天桥夜市',
       shortName: '天桥夜市',
       place: '青藤街区 · 天桥夜市',
-      stageName: '十元悬赏油铁壁',
+      stageName: '夜市的最后一摊',
       kid: '高远',
-      kidTitle: '夜市七连胜悬赏王',
+      kidTitle: '天桥夜市的摊主',
       avatarIdx: 7,
       portrait: getRivalPortrait(7),
       x: 0.81,
@@ -729,19 +708,16 @@
       requiresNodes: ['school'],
       requiresAnyNodes: ['school', 'alley'],
       lockHint: '先在青藤街区赢下飞仔或白砚，天桥夜市才会对你悬赏叫板',
-      unlockRewardText: '终结七连胜 · 引出少年宫黑金预告请柬',
+      unlockRewardText: '拿到夜市的参赛章。',
       rewardMao: 20,
       rewardPackPts: 55,
       rewardRep: 44,
-      intro: '高远拍下十元大钞：「轰碎我《霸钢战皇》油铁壁，钱全归你！」',
-      winLine: '油铁壁轰然炸碎，全天桥三百夜市食客起立喝彩！',
-      dailyLine: '高远拍下十元大钞：「轰碎我《霸钢战皇》油铁壁，钱全归你！」',
-      clearedLine: '高远大笑拍肩：「少年宫黑金请柬到了，去会街区王陆峥吧！」',
-      rumors: [
-        '天桥灯串随夜风晃，高远甩出十元悬赏令喊话整条青藤街。',
-        '铁箱旁全是烤肠摊油斑，火系潮灵一引爆铁壁瞬间散架！'
-      ],
-      shortcutHint: '先破红框阵眼防叠甲，再引爆中央油膜轰散重钢卡！'
+      intro: '用铁系卡撞厚卡，看看能带动几张。',
+      winLine: '高远给你的参赛牌盖了最后一个章。',
+      dailyLine: '收摊前我都在天桥边。最厚的一摞卡，等你来挑个角。',
+      clearedLine: '少年宫的签到处亮着灯。',
+      rumors: ['收摊前我都在天桥边。最厚的一摞卡，等你来挑个角。', '从侧面撞厚卡，让它滑向别的卡。'],
+      shortcutHint: '从侧面撞厚卡，让它滑向别的卡。'
     },
     {
       id: 'palace',
@@ -749,7 +725,7 @@
       type: 'boss',
       isBoss: true,
       triggerType: 'grand_letter',
-      triggerTag: '请柬!',
+      triggerTag: '决赛',
       paperStyle: 'gold_edict',
       dispatchId: 'dispatch_palace',
       signatureCardId: 'mr_sword',
@@ -757,9 +733,9 @@
       name: '少年宫擂台',
       shortName: '少年宫',
       place: '青藤街区 · 少年宫擂台',
-      stageName: '黑金请柬终局擂',
+      stageName: '青藤街区决赛',
       kid: '陆峥',
-      kidTitle: '青藤街区王 · BOSS',
+      kidTitle: '街区赛的卫冕冠军',
       avatarIdx: 8,
       portrait: getRivalPortrait(8),
       x: 0.73,
@@ -768,208 +744,44 @@
       defaultStyle: 'cup',
       requiresNodes: ['school', 'alley', 'bridge'],
       lockHint: '先在青藤街区连克飞仔、白砚与高远，陆峥才会派人送黑金请柬',
-      unlockRewardText: '加冕青藤街区王 · 揭晓零号母版与云端天外擂真相',
+      unlockRewardText: '赢下街区决赛，读完第二幕。',
       rewardMao: 30,
       rewardPackPts: 85,
       rewardRep: 80,
-      intro: '陆峥亲签黑金请柬：「四百人见证，今夜一决青藤街区之王！」',
-      winLine: '看台四百观众掌声炸雷！你封王青藤，直指云端天外擂！',
-      dailyLine: '陆峥亲签黑金请柬：「四百人见证，今夜一决青藤街区之王！」',
-      clearedLine: '陆峥拱手致意：「江城大桥与云端天外擂正在等你唤醒终极 SSR！」',
-      rumors: [
-        '少年宫穹顶灯火通明，四百观众挤爆看台等待主擂决战！',
-        '陆峥《陨铁龙甲》与《超导雷狮》双阵眼极凶，破招爆气一举掀翻！'
-      ],
-      shortcutHint: '抢翻双阵眼攒满气势，爆气连引水雷与油火清场！'
+      intro: '有两张红框卡，先看哪张先出招。',
+      winLine: '你拿到了青藤街区的参赛证。',
+      dailyLine: '青藤街区最后一场。把你最熟的三张卡带来，我在少年宫等你。',
+      clearedLine: '江对岸，下一场比赛的灯已经亮了。',
+      rumors: ['青藤街区最后一场。把你最熟的三张卡带来，我在少年宫等你。', '先翻倒计时短的红框卡。'],
+      shortcutHint: '先翻倒计时短的红框卡。'
     }
   ];
 
   const NODE_MAP = Object.fromEntries(NODES.map((n) => [n.id, n]));
   const BATTLE_NODE_ORDER = ['lid', 'shade', 'slide', 'rain', 'court', 'school', 'alley', 'bridge', 'palace'];
 
-  /* ==================== 9 大登门战书兜底镜像（零拉伸宫格图，运行时同步 V4Story） ==================== */
-  const FALLBACK_DISPATCH_EVENTS = [
-    {
-      id: 'dispatch_lid',
-      nodeId: 'lid',
-      act: 1,
-      triggerType: 'tease',
-      kind: '发小邀拍',
-      badge: '放学夕阳 · 老院子旧井盖',
-      stamp: '开拍',
-      rival: '阿满',
-      avatarIdx: 0,
-      portrait: getRivalPortrait(0),
-      paperStyle: 'chalk',
-      place: '梧桐老院子 · 旧井盖',
-      title: '阿满叼着冰棍在井盖边喊你开拍！',
-      quote: '噗！真花一毛从沈婆婆筐里淘了张标 0 的《灰壳残麟》？蹲下哥摆三张逗你玩，顺便教你咋灌风！',
-      acceptText: '蹲旧井盖，拍飞他的冰棍！',
-      scenePanel: null,
-      requiresCleared: []
-    },
-    {
-      id: 'dispatch_shade',
-      nodeId: 'shade',
-      act: 1,
-      triggerType: 'ambush',
-      kind: '堵门战书',
-      badge: '第一张预告战书 · 三号楼口',
-      stamp: '战书',
-      rival: '石头',
-      avatarIdx: 1,
-      portrait: getRivalPortrait(1),
-      paperStyle: 'notebook',
-      place: '梧桐老院子 · 三号楼树荫',
-      title: '石头带俩小弟堵门，啪地拍出黑红作业本战书！',
-      quote: '听说新人把院口掀翻了？接好我涂了一节课的预告战书——今晚三号楼拿我叠卡阵验验你几斤几两！',
-      acceptText: '扯下战书，三号楼硬刚！',
-      scenePanel: null,
-      requiresCleared: ['lid']
-    },
-    {
-      id: 'dispatch_slide',
-      nodeId: 'slide',
-      act: 1,
-      triggerType: 'letter',
-      kind: '机油战书',
-      badge: '滑梯沙坑 · 机油挑衅条',
-      stamp: '挑衅',
-      rival: '小漆',
-      avatarIdx: 6,
-      portrait: getRivalPortrait(6),
-      paperStyle: 'oil_note',
-      place: '梧桐老院子 · 滑梯沙坑',
-      title: '井盖沿被贴了张黑漆漆的机油战书！',
-      quote: '石头那堆厚纸板算啥本事？小爷在滑梯铁板刷满机油，敢不敢来跟我的《焰拳火猴》碰一碰！',
-      acceptText: '撕下油条，滑梯沙坑赴约',
-      scenePanel: null,
-      requiresCleared: ['shade']
-    },
-    {
-      id: 'dispatch_rain',
-      nodeId: 'rain',
-      act: 1,
-      triggerType: 'invite',
-      kind: '测卡邀约',
-      badge: '黄伞拦路 · 学霸方格测卡函',
-      stamp: '测卡',
-      rival: '雨桐',
-      avatarIdx: 3,
-      portrait: getRivalPortrait(3),
-      paperStyle: 'grid_note',
-      place: '梧桐老院子 · 巷口雨地',
-      title: '撑黄伞的学霸雨桐递来一张工整方格纸！',
-      quote: '你兜里那张标 0 的《灰壳残麟》每次触地都在低频共振，来巷口雨地让我亲手测测！',
-      acceptText: '接下方格函，巷口雨地应约',
-      scenePanel: null,
-      requiresCleared: ['shade', 'slide']
-    },
-    {
-      id: 'dispatch_court',
-      nodeId: 'court',
-      act: 1,
-      triggerType: 'arena_call',
-      kind: '全院叫阵',
-      badge: '称霸老院子 · 篮球场猩红战帖',
-      stamp: '决战',
-      rival: '夏燃',
-      avatarIdx: 2,
-      portrait: getRivalPortrait(2),
-      paperStyle: 'red_banner',
-      place: '梧桐老院子 · 傍晚篮球场',
-      title: '老院子大姐头夏燃在篮架挂起红战帖点名！',
-      quote: '六栋楼一百多号小孩全围满中圈了！今晚敢不敢上篮球场，一战定谁才是梧桐老院子老大！',
-      acceptText: '踏进中圈，今晚称霸老院子！',
-      scenePanel: null,
-      requiresCleared: ['shade', 'slide', 'rain']
-    },
-    {
-      id: 'dispatch_school',
-      nodeId: 'school',
-      act: 2,
-      triggerType: 'ambush',
-      kind: '跨街踢馆',
-      badge: '踏出院门 · 青藤街区下马威',
-      stamp: '踢馆',
-      rival: '飞仔',
-      avatarIdx: 4,
-      portrait: getRivalPortrait(4),
-      paperStyle: 'street_warn',
-      place: '青藤街区 · 实验小学后门',
-      title: '刚踏出老院子北门，跨街飞仔带高年级堵路！',
-      quote: '老院子称王就敢往青藤街闯？先接住我实验小学《赤焰战狼》四角散阵再往前走！',
-      acceptText: '迎面硬刚，串穿后门散阵！',
-      scenePanel: null,
-      requiresCleared: ['court']
-    },
-    {
-      id: 'dispatch_alley',
-      nodeId: 'alley',
-      act: 2,
-      triggerType: 'appraise',
-      kind: '鉴卡验货',
-      badge: '文具一条街 · 火漆秘封鉴卡函',
-      stamp: '验货',
-      rival: '白砚',
-      avatarIdx: 5,
-      portrait: getRivalPortrait(5),
-      paperStyle: 'wax_seal',
-      place: '青藤街区 · 文具一条街',
-      title: '文具街王牌鉴卡师白砚派人送来火漆函！',
-      quote: '我盯上你手里那张标 0 潮灵残卡了，来文具街暖灯下过我双池阵验验真货！',
-      acceptText: '拆开火漆函，暖灯下验真货',
-      scenePanel: null,
-      requiresCleared: ['court', 'school']
-    },
-    {
-      id: 'dispatch_bridge',
-      nodeId: 'bridge',
-      act: 2,
-      triggerType: 'bounty',
-      kind: '夜市悬赏',
-      badge: '天桥夜市 · 十元大钞悬赏擂',
-      stamp: '悬赏',
-      rival: '高远',
-      avatarIdx: 7,
-      portrait: getRivalPortrait(7),
-      paperStyle: 'bounty_bill',
-      place: '青藤街区 · 天桥夜市',
-      title: '高远在天桥夜市拍下十元悬赏喊话全街！',
-      quote: '我这《霸钢战皇》油铁壁七连胜，拍得穿，桌上这叠悬赏全归你！',
-      acceptText: '揭下悬赏令，轰碎夜市铁壁！',
-      scenePanel: null,
-      requiresCleared: ['alley']
-    },
-    {
-      id: 'dispatch_palace',
-      nodeId: 'palace',
-      act: 2,
-      triggerType: 'grand_letter',
-      kind: '黑金请柬',
-      badge: '街区之王终局 · 黑金预告请柬',
-      stamp: '请柬',
-      rival: '陆峥',
-      avatarIdx: 8,
-      portrait: getRivalPortrait(8),
-      paperStyle: 'gold_edict',
-      place: '青藤街区 · 少年宫擂台',
-      title: '少年宫街区王陆峥派人送来烫金黑红预告请柬！',
-      quote: '四百观众已聚满少年宫看台。赢我，我亲口告诉你「零号潮灵母版」与云端天外擂的真相！',
-      acceptText: '接下黑金请柬，决战少年宫！',
-      scenePanel: null,
-      requiresCleared: ['school', 'alley', 'bridge']
-    }
+  // 邀约与战前页共用地图上的人物、位置和解锁条件。邀约只决定故事的出场顺序。
+  const INVITATIONS = [
+    ["lid","阿满在楼下等你","书包扔这儿！太阳还照着井盖，够咱俩来一局。","放学了",[]],
+    ["shade","石头给你留了个位","阿满说你会找翘边。我这几张夹书里压了一宿，来试试？","树下见",["lid"]],
+    ["slide","小漆想借你一道火","我把一张卡掉进了油里。拿纸擦了半天，怎么还黏在地上？","滑梯旁",["shade"]],
+    ["rain","雨桐在巷口撑着伞","别绕那摊水。你来，我给你看个会拐弯的闪电。","巷口见",["shade","slide"]],
+    ["court","夏燃把球放下了","路灯亮了，场地还空着。来打一场，赢的人代表咱们院。","院子决赛",["shade","slide","rain"]],
+    ["school","飞仔在校门口招手","你就是从北门过来的？我刚摆好一桌，趁保安大叔关门前来一局。","校门口",["court"]],
+    ["alley","白砚擦亮了放大镜","把灰卡带过来。台灯底下看不到的纹路，拍起来才能看清。","文具街",["court","school"]],
+    ["bridge","高远请你来夜市","收摊前我都在天桥边。最厚的一摞卡，等你来挑个角。","天桥夜市",["alley"]],
+    ["palace","陆峥留了一张空椅子","青藤街区最后一场。把你最熟的三张卡带来，我在少年宫等你。","街区决赛",["school","alley","bridge"]]
   ];
-
-  function getDispatchList() {
-    if (host.V4Story && Array.isArray(host.V4Story.DISPATCH_EVENTS) && host.V4Story.DISPATCH_EVENTS.length) {
-      return host.V4Story.DISPATCH_EVENTS;
-    }
-    return FALLBACK_DISPATCH_EVENTS;
-  }
-
-  const DISPATCH_EVENTS = FALLBACK_DISPATCH_EVENTS;
+  const DISPATCH_EVENTS = INVITATIONS.map(([nodeId, title, quote, kind, requiresCleared]) => {
+    const n = NODE_MAP[nodeId];
+    return {
+      id: n.dispatchId, nodeId, act: n.act, triggerType: n.triggerType,
+      kind, badge: n.place, stamp: n.triggerTag, rival: n.kid,
+      avatarIdx: n.avatarIdx, portrait: n.portrait, paperStyle: n.paperStyle,
+      place: n.place, title, quote, acceptText: `和${n.kid}拍一局`, scenePanel: null, requiresCleared
+    };
+  });
+  function getDispatchList() { return DISPATCH_EVENTS; }
   const DISPATCH_MAP = Object.fromEntries(DISPATCH_EVENTS.map((d) => [d.id, d]));
 
   /* ==================== 远方史诗锁雾地标（Zoom-Out 大世界远景） ==================== */
@@ -1036,10 +848,10 @@
       puddles: [],
       oilSpots: [],
       enemyMove: null,
-      introSafe: '阿满：「拍在翘边外侧灌风，看你这标 0 《灰壳残麟》掀得动吗！」',
-      introRisky: '阿满：「豪赌加张《磐钢战犀》少一拍，敢接吗？」',
-      winSafe: '阿满冰棍震掉交钱，顺手教你「扣角」，转身喊石头去了！',
-      winRisky: '少一拍照样炸穿重卡，阿满目瞪口呆直呼见鬼！',
+      introSafe: '我摆三张，你有五拍。全翻过来就算你赢。',
+      introRisky: '按在翘边外侧，向外拖动再松手。',
+      winSafe: '阿满教会了你扣角。',
+      winRisky: '多压了一张厚卡，还是叫你翻过来了！',
       cards: [
         { cardId: 'n_fish',  x: -66, y: -32, angle: -0.18, curls: [4, 22, 4, 2], hp: 40 },
         { cardId: 'n_wind',  x: 68,  y: -24, angle: 0.22,  curls: [2, 4, 5, 22], hp: 42 },
@@ -1055,11 +867,11 @@
       hasRidges: true,
       puddles: [],
       oilSpots: [],
-      enemyMove: { move: 'armor', turns: 2, name: '叠纸加固', desc: '2 拍后加固最硬两张卡！' },
-      introSafe: '石头：「撕我作业本战书？接我两层《磐钢战犀》糊死叠卡！」',
-      introRisky: '石头：「豪赌加张《星铁巨象》少一拍，来硬碰硬！」',
-      winSafe: '两层叠卡一掌拍散架，石头惊服送上绝活「斜切」！',
-      winRisky: '豪赌硬穿重钢叠卡阵，三号楼十几个小孩集体炸锅！',
+      enemyMove: { move: 'armor', turns: 2, name: '叠纸加固', desc: '2 拍后加固两张厚实的卡' },
+      introSafe: '我把卡压平了。你能把角撬起来吗？',
+      introRisky: '先扣角，再用拱掌掀翻它。',
+      winSafe: '石头教会了你斜切。',
+      winRisky: '这摞里还夹了一层硬纸，亏你找得到缝。',
       cards: [
         { cardId: 'n_bear', x: -58, y: -14, angle: -0.1,  stackZ: 0, curls: [1, 1, 1, 1], hp: 92 },
         { cardId: 'r_pig',  x: -44, y: 2,   angle: 0.24,  stackZ: 1, curls: [3, 2, 14, 2], hp: 86 },
@@ -1079,11 +891,11 @@
       oilSpots: [
         { x: 16, y: 6, rx: 72, ry: 52, rot: -0.22 }
       ],
-      enemyMove: { move: 'oil', turns: 2, name: '泼油造滑', desc: '2 拍后再泼一摊煤油膜！' },
-      introSafe: '小漆：「机油战书收到了？铁板抹满油等你来打滑！」',
-      introRisky: '小漆：「油斑正中加厚卡少一拍，敢炸吗？」',
-      winSafe: '油膜火浪炸翻一整排，三十多围观小孩尖叫鼓掌！',
-      winRisky: '赤焰气爆连重卡全掀上滑梯顶，小漆直呼比鞭炮还猛！',
+      enemyMove: { move: 'oil', turns: 2, name: '泼油造滑', desc: '2 拍后地上会多一摊油' },
+      introSafe: '那几块油渍，正好拿火系卡试试。',
+      introRisky: '火系拍中油渍，附近的卡也会被掀起。',
+      winSafe: '小漆把沾油的纸翻过来，背面烙着细小的鳞片。',
+      winRisky: '多摆一张，反倒让你借了力。',
       cards: [
         { cardId: 'nr_oil',  x: -58, y: -38, angle: -0.2,  curls: [4, 16, 3, 2], hp: 56 },
         { cardId: 'r_horse', x: 24,  y: -14, angle: 0.14,  curls: [3, 4, 14, 3], oil: true, hp: 58,
@@ -1103,11 +915,11 @@
         { x: -6, y: 12, rx: 94, ry: 64, rot: 0.18 }
       ],
       oilSpots: [],
-      enemyMove: { move: 'wet', turns: 2, name: '泼水增膜', desc: '2 拍后浇湿全场增强吸附！' },
-      introSafe: '雨桐：「双层覆膜水洼锁死真空，让我实测你那张残卡！」',
-      introRisky: '雨桐：「豪赌加《星铁巨象》镇水洼，少一拍测极限！」',
-      winSafe: '水洼连环感电掀飞！雨桐震服送上飞卡与改卡笔记！',
-      winRisky: '感电一击清穿豪赌阵，雨桐彻底把方格本合上了！',
+      enemyMove: { move: 'wet', turns: 2, name: '泼水增膜', desc: '2 拍后所有卡都会变湿' },
+      introSafe: '湿卡贴得紧。用斜切，或换雷系卡。',
+      introRisky: '雷系卡击中水洼，能震起别的湿卡。',
+      winSafe: '雨桐教会了你飞卡。',
+      winRisky: '多一张厚卡也拦不住这道闪电。',
       cards: [
         { cardId: 'nr_rain', x: -60, y: 18,  angle: 0.12,  curls: [1, 2, 1, 1], wet: true, hp: 58,
           intent: { move: 'wet', turns: 2, name: '泼水增膜', desc: '归零浇湿全场卡' } },
@@ -1129,11 +941,11 @@
       oilSpots: [
         { x: 64, y: -28, rx: 58, ry: 42, rot: 0.28 }
       ],
-      enemyMove: { move: 'press', turns: 2, name: '旋风压阵', desc: '2 拍后压平全场所有翘角！' },
-      introSafe: '夏燃：「六栋楼全看着！破我八卡全阵就定你当老院子老大！」',
-      introRisky: '夏燃：「老院子王座战敢豪赌？加张重卡少一拍！」',
-      winSafe: '全院百人欢呼炸锅！北门拉开，青藤街区豁然展开！',
-      winRisky: '豪赌绝杀九卡阵！老院子新老大之名瞬间震出北门！',
+      enemyMove: { move: 'press', turns: 2, name: '旋风压阵', desc: '2 拍后会压平所有翘角' },
+      introSafe: '场上有八张卡，先找能连着翻的。',
+      introRisky: '连翻攒够两格气势，就能加力或续拍。',
+      winSafe: '夏燃把老院子的参赛牌交给了你。',
+      winRisky: '这场比平常还少一拍。你把时间算得真准。',
       cards: [
         { cardId: 'n_wind',    x: -82, y: -58, angle: -0.2,  curls: [2, 18, 4, 2], hp: 46 },
         { cardId: 'nr_fire',   x: 2,   y: -74, angle: 0.08,  curls: [4, 4, 18, 4], hp: 56 },
@@ -1160,11 +972,11 @@
       oilSpots: [
         { x: 64, y: 54, rx: 56, ry: 40, rot: -0.2 }
       ],
-      enemyMove: { move: 'press', turns: 3, name: '扫堂压角', desc: '3 拍后压平全场翘角！' },
-      introSafe: '飞仔：「出院门不拜码头？看你破不破得了《赤焰战狼》散阵！」',
-      introRisky: '飞仔：「刚进街区就敢豪赌？加张《镇岳玄甲》少一拍！」',
-      winSafe: '二段接力秒穿散阵，后门近两百学生掏手机疯传视频！',
-      winRisky: '后门高年级集体看直眼，飞仔乖乖推来双倍半赏金！',
+      enemyMove: { move: 'press', turns: 3, name: '扫堂压角', desc: '3 拍后会压平所有翘角' },
+      introSafe: '卡摆得散，留意远处的角。',
+      introRisky: '用飞卡够到远处的目标。',
+      winSafe: '飞仔在小队名单上添了你的名字。',
+      winRisky: '只剩这么几拍，你居然一张也没漏。',
       cards: [
         { cardId: 'sr_bull',  x: -76, y: -58, angle: 0.28,  curls: [4, 10, 3, 2], wet: true, hp: 118 },
         { cardId: 'sr_bird',  x: 74,  y: -56, angle: -0.22, curls: [2, 4, 14, 2], hp: 96,
@@ -1187,11 +999,11 @@
         { x: 46,  y: 34,  rx: 74, ry: 46, rot: 0.35 }
       ],
       oilSpots: [],
-      enemyMove: { move: 'wet', turns: 2, name: '双池覆水', desc: '2 拍后补水锁死卡面！' },
-      introSafe: '白砚：「火漆验货！过我《超导雷狮》双池阵才算见真章！」',
-      introRisky: '白砚：「豪赌秘藏金？中线加《陨铁龙甲》再少一拍！」',
-      winSafe: '白砚验出 ZERO-00 母版钢印手抖失色，秘藏柜台为你敞开！',
-      winRisky: '整条文具街疯传你豪赌穿碎白砚的双池雷膜阵！',
+      enemyMove: { move: 'wet', turns: 2, name: '双池覆水', desc: '2 拍后会把场上的卡打湿' },
+      introSafe: '水洼隔开了，选对落点再拍。',
+      introRisky: '观察水洼的位置，再换雷系卡。',
+      winSafe: '白砚认出了卡背那道钢印。',
+      winRisky: '这么短的时间里，连两边的水纹都看清了？',
       cards: [
         { cardId: 'pr_snake',     x: -64, y: -42, angle: 0.32,  curls: [2, 2, 10, 2], wet: true, hp: 92,
           intent: { move: 'wet', turns: 2, name: '双池覆水', desc: '归零浇湿全场卡' } },
@@ -1213,11 +1025,11 @@
       oilSpots: [
         { x: 0, y: 2, rx: 88, ry: 60, rot: -0.15 }
       ],
-      enemyMove: { move: 'armor', turns: 2, name: '铁壁重铸', desc: '2 拍后大幅加固最硬两卡！' },
-      introSafe: '高远：「十元悬赏压铁箱！轰碎我七连胜《霸钢战皇》铁壁拿走！」',
-      introRisky: '高远：「夜市豪赌加厚卡少一拍，敢接就来！」',
-      winSafe: '油铁壁轰然炸碎！少年宫使者分开人群递上黑金请柬！',
-      winRisky: '全天桥摊主鼓掌喝彩，高远豪气拍下双倍半重赏！',
+      enemyMove: { move: 'armor', turns: 2, name: '铁壁重铸', desc: '2 拍后加固两张厚实的卡' },
+      introSafe: '用铁系卡撞厚卡，看看能带动几张。',
+      introRisky: '从侧面撞厚卡，让它滑向别的卡。',
+      winSafe: '高远给你的参赛牌盖了最后一个章。',
+      winRisky: '七年了，我头一次看见这么多厚卡一起动。',
       cards: [
         { cardId: 'ur_xiangyu', x: -20, y: -10, angle: -0.12, stackZ: 0, curls: [2, 2, 2, 2], oil: true, hp: 146 },
         { cardId: 'sr_bull',    x: -4,  y: 4,   angle: 0.22,  stackZ: 1, curls: [4, 14, 4, 4], oil: true, hp: 126,
@@ -1242,11 +1054,11 @@
       oilSpots: [
         { x: 64, y: -12, rx: 64, ry: 52, rot: -0.18 }
       ],
-      enemyMove: { move: 'press', turns: 2, name: '龙威压阵', desc: '双阵眼交替压角与加固！' },
-      introSafe: '陆峥：「黑金请柬已下，《陨铁龙甲》水油双阵眼验你成色！」',
-      introRisky: '陆峥：「主擂豪赌再加一厚卡，少一拍定街区之王！」',
-      winSafe: '炽焰贯破少年宫！四百观众见证你加冕青藤街区之王！',
-      winRisky: '豪赌绝杀青藤街区王，少年宫看台爆出震天呐喊！',
+      enemyMove: { move: 'press', turns: 2, name: '龙威压阵', desc: '两个红框分别压平翘角、加固卡片' },
+      introSafe: '有两张红框卡，先看哪张先出招。',
+      introRisky: '先翻倒计时短的红框卡。',
+      winSafe: '你拿到了青藤街区的参赛证。',
+      winRisky: '两处红框，九张还不够你拍的。下回我再添一张。',
       cards: [
         { cardId: 'mr_sword', x: 0,   y: -6,  angle: 0.08,  stackZ: 1, curls: [4, 12, 4, 4], hp: 158,
           intent: { move: 'press', turns: 2, name: '龙威压阵', desc: '归零压平全场翘角' } },
@@ -1338,7 +1150,7 @@
     };
   }
 
-  /* ==================== 叠卡升星工具与永久「实绩战痕」数据结构 ==================== */
+  /* ==================== 叠卡升级工具与永久「实绩战痕」数据结构 ==================== */
   function getStarNeed(stars = 1) {
     const s = clamp(Math.round(Number(stars) || 1), 1, STAR_MAX);
     return STAR_NEED[s] || 0;
@@ -1966,53 +1778,56 @@
     return merged;
   }
 
+  function reportSaveError(err) {
+    console.error('无法保存游戏进度', err);
+    host.dispatchEvent?.(new Event('game-save-error'));
+  }
+
   function saveState(state) {
     if (!state) return false;
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
-        return true;
-      }
-    } catch (_) {
-      // 隐私模式或无 localStorage 环境静默容错
+    if (host.GameDevice?.writeSave) {
+      const ok = host.GameDevice.writeSave(JSON.stringify(state));
+      if (!ok) reportSaveError('Android 写入失败');
+      return ok;
     }
-    return false;
+    try {
+      if (typeof localStorage === 'undefined') return false;
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      return true;
+    } catch (err) {
+      reportSaveError(err);
+      return false;
+    }
   }
 
   function loadState() {
+    if (host.GameDevice?.readSave) {
+      const saved = host.GameDevice.readSave();
+      return saved ? sanitizeState(JSON.parse(saved)) : createInitialState();
+    }
     try {
       if (typeof localStorage !== 'undefined') {
         const cur = localStorage.getItem(SAVE_KEY);
-        if (cur) {
-          return sanitizeState(JSON.parse(cur));
-        }
-        // 平滑兼容迁移旧版 v4.4 / v4.3 / v4.2 存档到 v5.0
-        for (const legacyKey of LEGACY_SAVE_KEYS) {
-          const oldTxt = localStorage.getItem(legacyKey);
-          if (oldTxt) {
-            const migrated = sanitizeState(JSON.parse(oldTxt));
-            saveState(migrated);
-            return migrated;
-          }
+        if (cur) return sanitizeState(JSON.parse(cur));
+        for (const key of LEGACY_SAVE_KEYS) {
+          const saved = localStorage.getItem(key);
+          if (!saved) continue;
+          const migrated = sanitizeState(JSON.parse(saved));
+          saveState(migrated);
+          return migrated;
         }
       }
-    } catch (_) {
-      // 存档损坏时回退干净初始档
+    } catch (err) {
+      reportSaveError(err);
     }
     return createInitialState();
   }
 
   function resetSave() {
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.removeItem(SAVE_KEY);
-        for (const legacyKey of LEGACY_SAVE_KEYS) {
-          localStorage.removeItem(legacyKey);
-        }
-      }
-    } catch (_) {}
     const fresh = createInitialState();
-    saveState(fresh);
+    if (saveState(fresh) && !host.GameDevice?.writeSave) {
+      for (const key of LEGACY_SAVE_KEYS) localStorage.removeItem(key);
+    }
     return fresh;
   }
 
@@ -2305,11 +2120,11 @@
     while (state.packPts >= 100) {
       state.packPts -= 100;
       bonusPacks += 1;
-      state.moneyMao += 5;
+      state.freePacks = (state.freePacks || 0) + 1;
     }
 
     if (state.stats) {
-      state.stats.totalEarnedMao = (state.stats.totalEarnedMao || 0) + bankedMao + bonusPacks * 5;
+      state.stats.totalEarnedMao = (state.stats.totalEarnedMao || 0) + bankedMao;
     }
 
     state.pot = { rawMao: 0, rawPackPts: 0, mao: 0, packPts: 0, streak: 0, mult: 1.0 };
@@ -2339,7 +2154,7 @@
     return lost;
   }
 
-  /* ==================== 卡册收藏、叠卡升星与肉鸽三选一 ==================== */
+  /* ==================== 卡册收藏、叠卡升级与肉鸽三选一 ==================== */
   function pickRandom(arr) {
     if (!arr || !arr.length) return null;
     return arr[Math.floor(Math.random() * arr.length)];
@@ -2541,7 +2356,7 @@
     const ownedIds = new Set((state.collection || []).map((e) => e.cardId));
     const act = state.act || 1;
 
-    // 1. 选项一（type: 'card'）：新潮灵卡入册 / 同名升星碎片 / 满星后淬炼（严禁出现 SSR）
+    // 1. 选项一（type: 'card'）：新潮灵卡入册 / 同名升级碎片 / 满级后强化（严禁出现 SSR）
     let cardChoice;
     const allCards = (cardsApi && Array.isArray(cardsApi.CARDS)) ? cardsApi.CARDS : [];
     const allowedGrades = act >= 2
@@ -2583,13 +2398,13 @@
         cardChoice = {
           id: `draft_shard_${shardTarget.cardId}`,
           type: 'card',
-          categoryLabel: willStarUp ? '升星突破' : '同名碎片',
-          badge: willStarUp ? `${curStars}★→${curStars + 1}★` : `${nextShards}/${need}片`,
+          categoryLabel: willStarUp ? '升级突破' : '同名碎片',
+          badge: willStarUp ? `${curStars}级→${curStars + 1}级` : `${nextShards}/${need}片`,
           title: `叠卡「${title}」`,
-          subtitle: willStarUp ? `直接升至 ${curStars + 1}★（力道大涨）` : `碎片 ${nextShards}/${need}，满片自动升星`,
+          subtitle: willStarUp ? `直接升至 ${curStars + 1}级（力道大涨）` : `碎片 ${nextShards}/${need}，满片自动升级`,
           desc: willStarUp
-            ? `立刻升到 ${curStars + 1}★，倍率跃升至 ×${getStarMult(curStars + 1)}！`
-            : `攒齐 ${need} 张同名碎片，升至 ${curStars + 1}★！`,
+            ? `立刻升到 ${curStars + 1}级，倍率跃升至 ×${getStarMult(curStars + 1)}！`
+            : `攒齐 ${need} 张同名碎片，升至 ${curStars + 1}级！`,
           cardId: shardTarget.cardId,
           isUpgrade: false,
           isShard: true
@@ -2601,9 +2416,9 @@
         cardChoice = {
           id: `draft_upgrade_${targetId}`,
           type: 'card',
-          categoryLabel: '拍卡淬炼',
+          categoryLabel: '卡牌强化',
           badge: '强化',
-          title: `淬炼「${title}」`,
+          title: `强化「${title}」`,
           subtitle: '底劲永久 +18',
           desc: `打磨「${title}」卡边，出拍威力永久 +18！`,
           cardId: targetId,
@@ -2619,7 +2434,8 @@
     const unmoddedHand = handEntries.filter((e) => !e.modId);
     const targetEntry = pickRandom(unmoddedHand.length ? unmoddedHand : (handEntries.length ? handEntries : state.collection));
     const targetCardId = targetEntry ? targetEntry.cardId : 'n_fish';
-    const candidateMods = mods.filter((m) => m.id !== targetEntry?.modId);
+    const newMods = mods.filter(m => !(state.unlockedMods || []).includes(m.id));
+    const candidateMods = (newMods.length ? newMods : mods).filter(m => m.id !== targetEntry?.modId);
     const pickedMod = pickRandom(candidateMods.length ? candidateMods : mods);
     const targetTitle = getCardDisplayTitle(targetCardId, targetEntry);
 
@@ -2696,10 +2512,10 @@
       const title = getCardDisplayTitle(choice.cardId, res.entry);
       let summary = `新潮灵「${title}」已收进书包！`;
       if (res.type === 'star_up') {
-        summary = `「${title}」升至 ${res.newStars}★（倍率 ×${res.newMult}）！`;
+        summary = `「${title}」升至 ${res.newStars}级（倍率 ×${res.newMult}）！`;
       } else if (res.type === 'shard') {
         summary = res.maxed
-          ? `「${title}」已满 3★，折算零花钱 +${formatMoney(res.refundMao)}！`
+          ? `「${title}」已满 3级，折算零花钱 +${formatMoney(res.refundMao)}！`
           : `「${title}」同名碎片 ${res.shards}/${res.need}！`;
       }
       return { applied: true, type: 'card', shardResult: res, summary };
@@ -3371,7 +3187,7 @@
     bankPot,
     bustPot,
 
-    // 构筑、改装与透明叠卡升星
+    // 构筑、改装与透明叠卡升级
     normalizeSchool,
     normalizeModId,
     getStarNeed,

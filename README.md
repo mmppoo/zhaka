@@ -1,19 +1,37 @@
-# 这卡我炸定了
+# 这卡我炸定了　·　国运之争
 
-**[安卓 APK](https://github.com/mmppoo/zhaka/releases/latest/download/zhaka.apk) · [电脑离线版](https://github.com/mmppoo/zhaka/releases/latest/download/zhaka.html) · [游戏录像](https://github.com/mmppoo/zhaka/releases/latest/download/gameplay.mp4) · [全部版本](https://github.com/mmppoo/zhaka/releases)**
+**[安卓 APK](https://github.com/mmppoo/zhaka/releases/latest/download/zhaka.apk)　[电脑离线版](https://github.com/mmppoo/zhaka/releases/latest/download/zhaka.html)　[看 93 秒实机演示](https://github.com/mmppoo/zhaka/releases/latest/download/gameplay.mp4)　[全部版本](https://github.com/mmppoo/zhaka/releases)**
 
-![这卡我炸定了](preview/cover.jpg)
+![这卡我炸定了，梧桐巷的井盖擂台](preview/cover.jpg)
 
-放学后的梧桐巷，井盖上摆了三张卡。挑一张神将，按住落点向后拉，在绿格里松手。能不能一次全翻，就看你这一拍。
+小区停电第七天。今晚谁赢，谁家就能亮三小时的灯。
 
-| 决赛瞄准 | 真假猴王 | 首包大圣 |
+阿满指着一张灰卡笑了。卡上画着个补锅的姑娘，手里捧着五块彩石。鉴定器给她的战力是零。
+
+你抬头望了望天上的裂缝，花三毛钱把她买了下来。
+
+## 第一局怎么玩
+
+首页点「国运之争」，从梧桐巷出发。六章十八话，一路打到万国擂台。看不出灰卡画的是谁也能上场，认对了就多拿一点国运。
+
+| 挑准卡边 | 一拍五翻 | 赢走朱雀 |
 | --- | --- | --- |
-| ![井盖上选落点](preview/aim.jpg) | ![悟空与六耳猕猴合击](preview/pair.jpg) | ![首包孙悟空](preview/pack.jpg) |
+| ![拖动选落点、力度和角度](preview/aim.jpg) | ![全国决赛一拍五翻](preview/clash.jpg) | ![万国擂台打翻星卡](preview/prize.jpg) |
 
-## 试玩方法
+- **轻松模式**　点想翻的卡就能出手。每场多两拍，适合先体验故事。
+- **标准模式**　选平拍、劈扣或旋切。按住卡边向后拉，力度进绿格时松手。拖回起点就能取消。暂停时可以换模式，从这一话重打。
+- **带星的卡**　打翻并过关就能收藏，连锁翻到也算。直翻多一枚弹珠。每章前两话可以招募星卡加入本局的六人牌组，第三话挑法宝。
+- **爆气和借力**　爆气命中后，自己的卡会在井盖上留一拍。下一拍让气浪扫过它，借力再弹一次。
+- **对手要出招了**　提前掀掉红框卡就能打断。点左上角国运，可以召回助阵卡、破阵或加拍，每场限一次。
 
-- Android 下载安装测试包。存档保存在本机，更新请直接覆盖安装。
-- 电脑下载单文件 HTML 后用现代浏览器打开。按 1、2、3 切换平拍、劈扣、旋切，Esc 暂停。手机与电脑的进度各自独立。
-- 「我的卡册 → 合击谱」可以试用任何组合。没抽到的神将也能练。每翻过八张卡赢一包，练习场除外。
+| 认出灰卡 | 赢卡组队 | 拆开第一包 |
+| --- | --- | --- |
+| ![五色石的主人](preview/awaken.jpg) | ![选星卡入队或强化现有队员](preview/team.jpg) | ![首包齐天大圣](preview/pack.jpg) |
 
-这里发布游戏试玩包、画面和版本说明。下载请选上面的游戏文件。
+## 3.0.0 试玩版
+
+- 每章结束，决定要不要把名字广播出去。选择会影响下一章的打法和最后的三个结局。
+- 4 个系列，108 位人物，70 组合击。累计翻 8 张得一包，首包有 SSR 孙悟空。重复卡换金墨，攒够直接兑缺卡。卡册中未抽到的人物也能免费试招。
+- 另有街区九关、无尽挑战、每日擂台和练习场。单人离线，无内购和广告。
+
+安卓请下载 `zhaka.apk`，使用 2.0 试玩版的玩家可直接覆盖安装。电脑请下载 `zhaka.html` 后用现代浏览器打开，数字键 1、2、3 切手法，Esc 暂停。进度保存在本机，设备之间不互通。请从上方链接下载游戏文件。

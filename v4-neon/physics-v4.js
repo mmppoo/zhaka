@@ -298,7 +298,7 @@
 
   function computeCombatAtkMult(cardStats) {
     // 透明战力映射：
-    // 1) 基础档位与破壳阶段按柔和幂曲线拉开阶差（白龙马 base 34 = 1.00×，N 约 0.78×，SR 约 1.26×，UR 约 1.61×，MR 约 1.83×）；
+    // 1) 基础档位与破壳阶段按柔和幂曲线拉开阶差（重盾铁熊 base 34 = 1.00×，N 约 0.78×，SR 约 1.26×，UR 约 1.61×，MR 约 1.83×）；
     // 2) 升星（1★=1.00 / 2★=1.32 / 3★=1.72）、改卡加成与淬炼底劲 100% 线性无损放大，让每次变强肉眼可见！
     const baseEffective = Math.max(10, (cardStats.baseAtk || 34) * (cardStats.peelMult || 1));
     const tierScale = Math.pow(baseEffective / 34, 0.28);
@@ -632,7 +632,7 @@
       // 伪标残卡觉醒专属加成
       if (sDef.id === 'fake_wukong' && sStage >= 3) {
         rawMult *= 1.35;
-        critTag = '大圣真威';
+        critTag = '煌麟真威';
       }
       if (sDef.id === 'fake_nuwa' && sStage >= 1) {
         curlDelta = curlDelta.map((d) => Math.max(d, 10 + sStage * 5));

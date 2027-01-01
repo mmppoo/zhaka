@@ -3,64 +3,82 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <title>这卡我炸定了 v4.4.0</title>
+  <title>这卡我炸定了 v5.0.0</title>
   <link rel="icon" href="../web/assets/icon.png">
-  <link rel="preload" href="../web/assets/cover.webp" as="image">
+  <link rel="preload" href="assets/v5-cover-p5.webp" as="image">
+  <link rel="preload" href="assets/v5-hero-victory.webp" as="image">
+  <link rel="preload" href="assets/v5-hero-eyes-cutin.webp" as="image">
+  <link rel="preload" href="assets/v5-shop-p5.webp" as="image">
+  <link rel="preload" href="assets/pack-v5-basic.webp" as="image">
+  <link rel="preload" href="assets/pack-v5-foil.webp" as="image">
+  <link rel="preload" href="assets/pack-v5-mecha.webp" as="image">
   <link rel="preload" href="assets/world-map.webp" as="image">
-  <link rel="preload" href="assets/shop-counter.webp" as="image">
-  <link rel="preload" href="assets/hero-portrait.webp" as="image">
   <link rel="preload" href="assets/aunt-shen.webp" as="image">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <svg id="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <defs>
-    <symbol id="back" viewBox="0 0 24 24"><path d="m13 4-8 8 8 8M5 12h16" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round"/></symbol>
-    <symbol id="bag" viewBox="0 0 24 24"><path d="M9 5V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M4 12H2v7h2m16-7h2v7h-2M4 21V10q0-5 5-5h6q5 0 5 5v11q0 1-1 1H5q-1 0-1-1ZM8 22v-7h8v7M9 10h6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
-    <symbol id="refresh" viewBox="0 0 24 24"><path d="M21 3v7h-7M3 21v-7h7M21 10A9 9 0 0 0 4 8M3 14a9 9 0 0 0 17 2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="next" viewBox="0 0 24 24"><path d="m7 4 9 8-9 8" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="back" viewBox="0 0 24 24"><path d="m13 4-8 8 8 8M5 12h16" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="square" stroke-linejoin="miter"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="square"/></symbol>
+    <symbol id="bag" viewBox="0 0 24 24"><path d="M9 5V3h6v2M4 12H2v7h2m16-7h2v7h-2M4 21V8l3-3h10l3 3v13H4Zm4 0v-7h8v7M9 10h6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter" stroke-linecap="square"/></symbol>
+    <symbol id="refresh" viewBox="0 0 24 24"><path d="M21 3v7h-7M3 21v-7h7M21 10A9 9 0 0 0 4 8M3 14a9 9 0 0 0 17 2" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" stroke-linejoin="miter"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="m7 4 9 8-9 8" fill="none" stroke="currentColor" stroke-width="3.8" stroke-linecap="square" stroke-linejoin="miter"/></symbol>
     <symbol id="bolt" viewBox="0 0 24 24"><path d="M10 1h12l-9 9h7L3 24l6-11H3z" fill="currentColor"/></symbol>
     <symbol id="star" viewBox="0 0 24 24"><path d="m12 1 3.45 6.99 7.7 1.12-5.57 5.43 1.3 7.68L12 18.6l-6.88 3.62 1.3-7.68L.85 9.11l7.7-1.12z" fill="currentColor"/></symbol>
-    <symbol id="tick" viewBox="0 0 24 24"><path d="m3 12 6 6L21 5" stroke="currentColor" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
-    <symbol id="sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.4 8.5a5 5 0 0 1 0 7M19.2 5.8a9 9 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></symbol>
-    <symbol id="sound-off" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
-    <symbol id="lock" viewBox="0 0 24 24"><path d="M6 11V8a6 6 0 1 1 12 0v3" stroke="currentColor" stroke-width="2.8" fill="none"/><rect x="3" y="10" width="18" height="12" rx="2.5" fill="currentColor"/><circle cx="12" cy="16" r="1.8" fill="#101824"/></symbol>
-    <symbol id="home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5M5.5 9.5V20h4.5v-5.5h4V20h4.5V9.5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22V5.5Zm0 13.5A2.5 2.5 0 0 1 6.5 16.5H20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 8h7M9 12h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="tick" viewBox="0 0 24 24"><path d="m3 12 6 6L21 5" stroke="currentColor" stroke-width="3.8" stroke-linecap="square" stroke-linejoin="miter" fill="none"/></symbol>
+    <symbol id="sound" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.4 8.5a5 5 0 0 1 0 7M19.2 5.8a9 9 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="square"/></symbol>
+    <symbol id="sound-off" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="m16 9 6 6m0-6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><path d="M6 11V8a6 6 0 1 1 12 0v3" stroke="currentColor" stroke-width="2.8" fill="none"/><rect x="3" y="10" width="18" height="12" fill="currentColor"/><circle cx="12" cy="16" r="1.8" fill="#0B0B0F"/></symbol>
+    <symbol id="home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5M5.5 9.5V20h4.5v-5.5h4V20h4.5V9.5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="square" stroke-linejoin="miter"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M4 4h16v16H4V4Zm4 4h8M8 12h6M8 16h4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter"/></symbol>
     <symbol id="flame" viewBox="0 0 24 24"><path d="M12.5 2c1.2 3.3 5 5.4 5 10.2A6.5 6.5 0 0 1 11 19a5.8 5.8 0 0 1-5.8-5.8c0-2.6 1.5-5 3.4-6.7-.2 2 .8 3.2 2 3.5-.8-2.6.2-5.6 1.9-8Z" fill="currentColor"/></symbol>
-    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></symbol>
-    <symbol id="warn" viewBox="0 0 24 24"><path d="M12 3 22 20H2L12 3Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M12 9.5v4.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><circle cx="12" cy="17" r="1.3" fill="currentColor"/></symbol>
-    <symbol id="wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4.5 4.5 0 0 0-5.8 5.8L4 17a2 2 0 1 0 2.8 2.8l4.9-4.9a4.5 4.5 0 0 0 5.8-5.8l-2.6 2.6-2.8-2.8 2.6-2.6Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol>
-    <symbol id="crown" viewBox="0 0 24 24"><path d="M3 18 2 7l5.5 4.5L12 4l4.5 7.5L22 7l-1 11H3Zm0 2.5h18" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></symbol>
-    <symbol id="help" viewBox="0 0 24 24"><path d="M9.1 8.8a3.2 3.2 0 1 1 5.2 2.5c-.9.7-1.8 1.2-1.8 2.7v.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="12.5" cy="18.2" r="1.7" fill="currentColor"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></symbol>
+    <symbol id="warn" viewBox="0 0 24 24"><path d="M12 3 22 20H2L12 3Z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="miter"/><path d="M12 9.5v4.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="square"/><circle cx="12" cy="17" r="1.3" fill="currentColor"/></symbol>
+    <symbol id="wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4.5 4.5 0 0 0-5.8 5.8L4 17l3 3 4.9-4.9a4.5 4.5 0 0 0 5.8-5.8l-2.6 2.6-2.8-2.8 2.6-2.6Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter"/></symbol>
+    <symbol id="crown" viewBox="0 0 24 24"><path d="M3 18 2 7l5.5 4.5L12 4l4.5 7.5L22 7l-1 11H3Zm0 2.5h18" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="miter" stroke-linecap="square"/></symbol>
+    <symbol id="help" viewBox="0 0 24 24"><path d="M9.1 8.8a3.2 3.2 0 1 1 5.2 2.5c-.9.7-1.8 1.2-1.8 2.7v.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/><circle cx="12.5" cy="18.2" r="1.7" fill="currentColor"/></symbol>
     <symbol id="crowd" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3" fill="currentColor"/><path d="M3.5 18.5c.6-3.2 2.7-4.8 5.5-4.8s4.9 1.6 5.5 4.8" fill="currentColor"/><circle cx="16.5" cy="9.5" r="2.3" fill="currentColor" opacity=".82"/><path d="M14.5 18.5c.4-2.3 1.7-3.6 3.7-3.6 1.5 0 2.7.9 3.1 3.6" fill="currentColor" opacity=".82"/></symbol>
-    <symbol id="emo-angry" viewBox="0 0 28 28"><path d="M4 11q5 0 5-6M24 11q-5 0-5-6M4 17q5 0 5 6M24 17q-5 0-5 6" fill="none" stroke="#ff3b24" stroke-width="3.6" stroke-linecap="round"/><path d="M4 11q5 0 5-6M24 11q-5 0-5-6M4 17q5 0 5 6M24 17q-5 0-5 6" fill="none" stroke="#fff3a8" stroke-width="1.2" stroke-linecap="round"/></symbol>
-    <symbol id="emo-shock" viewBox="0 0 28 28"><path d="M9 3 7.5 16h3.2L12.5 3H9Zm9.5 2L16 17h3.2l2.6-12h-3.3Z" fill="#ff4226" stroke="#090c12" stroke-width="1.8" stroke-linejoin="round"/><circle cx="8.6" cy="21.5" r="2.5" fill="#ffe47a" stroke="#090c12" stroke-width="1.6"/><circle cx="16.8" cy="22.5" r="2.3" fill="#ffe47a" stroke="#090c12" stroke-width="1.6"/></symbol>
-    <symbol id="emo-sweat" viewBox="0 0 28 28"><path d="M14 3C14 3 7 12.2 7 17.4a7 7 0 0 0 14 0C21 12.2 14 3 14 3Z" fill="#7eeada" stroke="#090c12" stroke-width="2.2" stroke-linejoin="round"/><path d="M11.5 16.5c0 2 1.2 3.2 2.8 3.2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></symbol>
-    <symbol id="emo-spark" viewBox="0 0 28 28"><path d="M14 2q1.8 9.2 12 12-10.2 2.8-12 12-1.8-9.2-12-12 10.2-2.8 12-12Z" fill="#ffe46e" stroke="#090c12" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="trophy" viewBox="0 0 24 24"><path d="M6 4h12v5a6 6 0 0 1-12 0V4Zm0 2H3v3a3 3 0 0 0 3 3m12-6h3v3a3 3 0 0 1-3 3m-6 3v4m-4 0h8v2H8v-2Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="miter" stroke-linecap="square"/></symbol>
+    <symbol id="arrow-down" viewBox="0 0 24 24"><path d="M12 4v14M6 12l6 7 6-7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square" stroke-linejoin="miter"/></symbol>
+    <symbol id="emo-angry" viewBox="0 0 28 28"><path d="M4 11q5 0 5-6M24 11q-5 0-5-6M4 17q5 0 5 6M24 17q-5 0-5 6" fill="none" stroke="#E60012" stroke-width="3.8" stroke-linecap="square"/><path d="M4 11q5 0 5-6M24 11q-5 0-5-6M4 17q5 0 5 6M24 17q-5 0-5 6" fill="none" stroke="#FAF6EE" stroke-width="1.3" stroke-linecap="square"/></symbol>
+    <symbol id="emo-shock" viewBox="0 0 28 28"><path d="M9 3 7.5 16h3.2L12.5 3H9Zm9.5 2L16 17h3.2l2.6-12h-3.3Z" fill="#E60012" stroke="#0B0B0F" stroke-width="1.8" stroke-linejoin="miter"/><circle cx="8.6" cy="21.5" r="2.5" fill="#FFD43B" stroke="#0B0B0F" stroke-width="1.6"/><circle cx="16.8" cy="22.5" r="2.3" fill="#FFD43B" stroke="#0B0B0F" stroke-width="1.6"/></symbol>
+    <symbol id="emo-sweat" viewBox="0 0 28 28"><path d="M14 3C14 3 7 12.2 7 17.4a7 7 0 0 0 14 0C21 12.2 14 3 14 3Z" fill="#3CE8D5" stroke="#0B0B0F" stroke-width="2.2" stroke-linejoin="miter"/><path d="M11.5 16.5c0 2 1.2 3.2 2.8 3.2" fill="none" stroke="#FAF6EE" stroke-width="2" stroke-linecap="square"/></symbol>
+    <symbol id="emo-spark" viewBox="0 0 28 28"><path d="M14 2l2.8 9.2L26 14l-9.2 2.8L14 26l-2.8-9.2L2 14l9.2-2.8Z" fill="#FFD43B" stroke="#0B0B0F" stroke-width="2" stroke-linejoin="miter"/></symbol>
+    <!-- 6 件街区法宝锐利 P5 矢量徽标（零宫格裁切） -->
+    <symbol id="relic-old_magnet" viewBox="0 0 24 24"><path d="M5 4h4v9a3 3 0 0 0 6 0V4h4v9a7 7 0 0 1-14 0V4Z" fill="currentColor" stroke="#0B0B0F" stroke-width="1.8"/><path d="M5 4h4v3H5zm10 0h4v3h-4z" fill="#FAF6EE" stroke="#0B0B0F" stroke-width="1.2"/></symbol>
+    <symbol id="relic-marble_jar" viewBox="0 0 24 24"><path d="M8 3h8v3l2 2v12H6V8l2-2V3Z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="10" cy="14" r="2.2" fill="#FAF6EE"/><circle cx="14.5" cy="16" r="2.2" fill="currentColor"/><circle cx="13.5" cy="11" r="1.8" fill="#FFD43B"/></symbol>
+    <symbol id="relic-jade_gourd" viewBox="0 0 24 24"><path d="M12 3c2.2 0 3.5 1.5 3.5 3.4 0 1.4-.9 2.4-1.7 3 2.1.9 3.7 2.8 3.7 5.4A5.5 5.5 0 0 1 6.5 14.8c0-2.6 1.6-4.5 3.7-5.4-.8-.6-1.7-1.6-1.7-3C8.5 4.5 9.8 3 12 3Z" fill="currentColor" stroke="#0B0B0F" stroke-width="1.8"/><path d="M10 9.4h4" stroke="#FAF6EE" stroke-width="1.8"/></symbol>
+    <symbol id="relic-iron_beads" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="none" stroke="#FAF6EE" stroke-width="1.5" stroke-dasharray="2 3"/><circle cx="12" cy="4.5" r="2.4" fill="currentColor" stroke="#0B0B0F" stroke-width="1.3"/><circle cx="19" cy="9.5" r="2.4" fill="currentColor" stroke="#0B0B0F" stroke-width="1.3"/><circle cx="16.5" cy="18" r="2.4" fill="currentColor" stroke="#0B0B0F" stroke-width="1.3"/><circle cx="7.5" cy="18" r="2.4" fill="currentColor" stroke="#0B0B0F" stroke-width="1.3"/><circle cx="5" cy="9.5" r="2.4" fill="currentColor" stroke="#0B0B0F" stroke-width="1.3"/></symbol>
+    <symbol id="relic-folding_fan" viewBox="0 0 24 24"><path d="M12 19 3 9a13 13 0 0 1 18 0l-9 10Z" fill="currentColor" stroke="#0B0B0F" stroke-width="1.8"/><path d="M12 19 8 7m4 12V6m0 13 4-12" stroke="#0B0B0F" stroke-width="1.4"/></symbol>
+    <symbol id="relic-chalk_dust" viewBox="0 0 24 24"><path d="m5 15 10-10 4 4-10 10H5v-4Z" fill="#FAF6EE" stroke="#0B0B0F" stroke-width="1.8"/><path d="M15 19h5M13 21h3M18 16h3" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></symbol>
   </defs>
 </svg>
 
 <div id="edge"></div>
 <div id="safe">
   <main id="stage" aria-label="这卡我炸定了">
-    <!-- ==================== 满屏视图 1：极简开机封面 ==================== -->
+    <!-- ==================== 满屏视图 1：电影海报级 P5 开机封面 ==================== -->
     <section id="view-home" class="home view active">
       <div class="cover-art"></div>
       <div class="embers" aria-hidden="true"></div>
 
       <div class="home-top">
-        <span class="ver-pill">v4.4.0 · 国漫热血版</span>
+        <span class="ver-pill">v5.0.0 · 炽灵纪元</span>
         <button type="button" id="homeAudioBtn" class="round small" aria-label="开关音效">
           <svg><use href="#sound"></use></svg>
         </button>
       </div>
 
+      <div class="home-hero-title">
+        <div class="home-ransom-title" id="homeRansomTitle">这卡我炸定了</div>
+        <div class="home-sub-ribbon"><span>炽灵纪元 · 院口传奇</span></div>
+      </div>
+
       <div class="home-main">
-        <div class="resume-label" id="homeSubLabel">一毛破石头 · 炸穿整条街</div>
+        <div class="resume-label" id="homeSubLabel">放学旧井盖 · 炸穿整条街</div>
         <button type="button" id="homeStartBtn" class="action">
-          <span id="homeStartText">开拍</span>
+          <span id="homeStartText">开拍!</span>
           <i><svg><use href="#next"></use></svg><svg><use href="#next"></use></svg></i>
         </button>
         <div class="home-sub-actions">
@@ -75,11 +93,11 @@
 
       <header class="map-top-hud">
         <div class="map-hud-row">
-          <button type="button" id="mapRepBtn" class="rep-badge" aria-label="查看江湖位阶与法宝">
+          <button type="button" id="mapRepBtn" class="rep-badge" aria-label="查看战绩档案与战利品黑墙">
             <div class="rep-top-line">
-              <strong id="mapRepTitle">井盖菜鸟</strong>
+              <strong id="mapRepTitle">井盖新手</strong>
               <span class="rep-crest" id="mapRepBadge">初蹲井盖</span>
-              <em id="mapActPill">梧桐小区</em>
+              <em id="mapActPill">梧桐老院子</em>
             </div>
             <div class="rep-bar-track"><i id="mapRepBarFill" style="width:0%"></i></div>
             <div class="rep-bot-line">
@@ -112,15 +130,15 @@
       </header>
 
       <div class="map-zoom-dock" id="mapZoomDock" role="group" aria-label="地图视角切换">
-        <button type="button" class="zoom-tab active" data-zoom="act1">小区</button>
+        <button type="button" class="zoom-tab active" data-zoom="act1">老院子</button>
         <button type="button" class="zoom-tab" data-zoom="act2">街区</button>
         <button type="button" class="zoom-tab" data-zoom="world">全景</button>
       </div>
 
       <footer class="map-bottom-dock">
-        <button type="button" id="mapRumorBtn" class="map-rumor" aria-label="切换路人议论">
+        <button type="button" id="mapRumorBtn" class="map-rumor" aria-label="切换院口热议">
           <span class="rumor-dot" id="mapRumorDot"></span>
-          <p id="mapRumorText">院口小孩嗤笑：「揣张战力 0 的破石头也敢蹲井盖？」</p>
+          <p id="mapRumorText">院口小孩笑疯：「拿一毛淘的《灰壳残麟》也敢蹲井盖？」</p>
         </button>
 
         <div class="map-dock-actions">
@@ -149,14 +167,14 @@
       <header class="top-ui">
         <div class="versus">
           <button type="button" id="battleRivalBtn" class="rival-btn" aria-label="查看对手与法宝">
-            <i class="portrait" id="kidAvatar"></i>
+            <span class="portrait" id="kidAvatar"><img id="kidAvatarImg" src="assets/rivals/r0.webp" alt=""></span>
             <span class="rival">
               <b>
                 <span id="kidName">阿满</span>
                 <em id="stageBadge">翘边灌风</em>
                 <em id="riskyTag" class="risky-pill hidden">豪赌×2.5</em>
               </b>
-              <small id="stagePlace">梧桐小区 · 旧井盖</small>
+              <small id="stagePlace">梧桐老院子 · 旧井盖</small>
             </span>
           </button>
 
@@ -220,12 +238,12 @@
         <div class="skill-bar">
           <button type="button" id="activeCardInfo" class="info-strip">
             <strong class="faction" id="activeSchool">火</strong>
-            <b id="activeName">一块石头</b>
+            <b id="activeName">灰壳残麟</b>
             <em class="star-chip" id="activeStarTag">1★</em>
             <em class="atk-chip" id="activeAtkTag">36</em>
             <em class="mat-chip hidden" id="activeMatTag">厚</em>
             <em class="mod-chip hidden" id="activeModChip">燕尾</em>
-            <span id="activePerk">伪标残卡，擦漆逐阶觉醒</span>
+            <span id="activePerk">错版伪标残卡，擦壳逐阶觉醒炽焰真灵</span>
             <svg><use href="#next"></use></svg>
           </button>
         </div>
@@ -252,7 +270,7 @@
       </footer>
     </section>
 
-    <!-- ==================== 满屏视图 4：沈婆婆巷口小卖部（真实木柜台两态） ==================== -->
+    <!-- ==================== 满屏视图 4：沈婆婆高反差实景小卖部 ==================== -->
     <section id="view-shop" class="shop view">
       <header class="topbar shop-topbar">
         <button type="button" id="shopBackBtn" class="round small" aria-label="返回"><svg><use href="#back"></use></svg></button>
@@ -268,7 +286,7 @@
         <span class="shop-ssr-note">SSR 仅产自国运天外擂</span>
       </div>
 
-      <!-- 柜台常驻沈婆婆迎客栏（点婆婆可换台词） -->
+      <!-- 柜台常驻沈婆婆迎客栏（点婆婆必换潮灵新词） -->
       <button type="button" id="auntShenBar" class="aunt-bar" aria-label="和沈婆婆唠嗑">
         <div class="aunt-avatar-box">
           <div class="aunt-portrait"></div>
@@ -276,17 +294,17 @@
         </div>
         <div class="aunt-bubble" id="auntBubble">
           <div class="aunt-bubble-head">
-            <em id="auntMoodTag">巷口杂货铺</em>
+            <em id="auntMoodTag">红白雨棚老江湖</em>
             <small>点婆婆唠嗑</small>
           </div>
-          <p id="auntSpeechText">放学啦？五毛平装码齐了，一毛筐昨晚刚倒进批沉手老货，随便挑！</p>
+          <p id="auntSpeechText">放学啦？五毛《炽灵纪元》码齐了，一毛筐刚倒进新残卡！</p>
         </div>
       </button>
 
-      <!-- 状态 A：逛店挑货态（3 包实体卡包摊位 + 左下红塑料一毛筐 + 右下铁皮改卡盒） -->
+      <!-- 状态 A：逛店挑货态（3 包实体裸摆实景木柜台 + 轻盈斜切红箭指引红筐与铁皮盒） -->
       <div class="shop-browse-stage" id="shopBrowseStage">
         <div class="counter-packs-zone">
-          <div class="counter-zone-label"><span>木柜台卡包摊 · 点任意卡包直接上桌撕袋</span></div>
+          <div class="counter-zone-label"><span>木柜台潮灵卡包 · 点任意实体包直接上桌撕袋</span></div>
           <div class="counter-packs-row" id="counterPacksRow"></div>
         </div>
 
@@ -294,12 +312,14 @@
           <button type="button" id="openBinBtn" class="prop-plaque bin-plaque">
             <span class="prop-stamp">1毛/张</span>
             <b>一毛淘卡筐</b>
-            <small>扒拉捡漏 · 掂沉手伪标</small>
+            <small>扒拉漏货 · 掂沉手残卡</small>
+            <i class="prop-arrow"><svg><use href="#arrow-down"></use></svg></i>
           </button>
           <button type="button" id="openModBoxBtn" class="prop-plaque mod-plaque">
             <span class="prop-stamp teal" id="shopModBadge">4件改装</span>
             <b>铁皮改卡盒</b>
-            <small>装卸改卡 · 实时涨力道</small>
+            <small>装卸改装 · 实时涨力道</small>
+            <i class="prop-arrow"><svg><use href="#arrow-down"></use></svg></i>
           </button>
         </div>
       </div>
@@ -308,7 +328,7 @@
       <div class="shop-tear-stage hidden" id="shopTearStage">
         <div class="pack-title compact">
           <div class="pack-title-line">
-            <h2 id="packTitleH1">五毛平装包</h2>
+            <h2 id="packTitleH1">五毛平装潮灵包</h2>
             <span class="pack-cap-strip" id="packCapStrip">上限 SR · 0阶伪标</span>
           </div>
         </div>
@@ -365,11 +385,11 @@
 
       <div class="album-filters" id="albumFilterBar" role="tablist" aria-label="按流派筛选">
         <button type="button" class="flt-tab active" data-filter="all">全部</button>
-        <button type="button" class="flt-tab" data-filter="wind" style="--flt-c:#59e7d4">风</button>
-        <button type="button" class="flt-tab" data-filter="fire" style="--flt-c:#ff6e42">火</button>
-        <button type="button" class="flt-tab" data-filter="volt" style="--flt-c:#cba3ff">雷</button>
-        <button type="button" class="flt-tab" data-filter="iron" style="--flt-c:#ffba49">铁</button>
-        <button type="button" class="flt-tab" data-filter="fake" style="--flt-c:#ffce62">伪标</button>
+        <button type="button" class="flt-tab" data-filter="wind" style="--flt-c:#3CE8D5">风</button>
+        <button type="button" class="flt-tab" data-filter="fire" style="--flt-c:#FF5533">火</button>
+        <button type="button" class="flt-tab" data-filter="volt" style="--flt-c:#B87CFF">雷</button>
+        <button type="button" class="flt-tab" data-filter="iron" style="--flt-c:#FFB830">铁</button>
+        <button type="button" class="flt-tab" data-filter="fake" style="--flt-c:#FFD43B">伪标</button>
       </div>
 
       <div class="binder scroll-area" id="albumGrid"></div>
@@ -392,6 +412,7 @@
 </div>
 
 <script src="sfx.js"></script>
+<script src="p5-cine.js"></script>
 <script src="cards-v4.js"></script>
 <script src="physics-v4.js"></script>
 <script src="pack-v4.js"></script>

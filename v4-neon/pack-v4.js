@@ -1,7 +1,7 @@
-/* 《这卡我炸定了》v4.3 · 透明阶梯卡池、实体拆包慢搓悬念、散卡筐淘货 & 锁态防误擦揭漆仪式
- * 透明画布直接浮在原版满屏 kiosk.webp 木桌与旋转圣光之上，严格保持 3.0 手工美学。
+/* 《这卡我炸定了》v5.0 · 《炽灵纪元》透明阶梯卡池、实体拆包慢搓悬念、散卡筐淘货 & 锁态防误擦揭漆仪式
+ * 透明画布直接浮在原版满屏木桌与旋转圣光之上，严格保持实体手工拆包爽感。
  * 铁律：
- * 1) 3 档卡包严格分区阶梯产出，低阶包绝不出越级高阶卡，SSR 100% 永不进任何卡包；
+ * 1) 3 档潮灵卡包严格分区阶梯产出，五毛最高 SR、一元最高 HR、秘藏最高 UR/SP，SSR 100% 永不进任何卡包；
  * 2) PeelRitual 保持纯 24×34 逻辑网格统计（零像素回读），并内置锁定态检测严防前端误擦第 3 阶 SSR。
  */
 (function (host) {
@@ -22,64 +22,119 @@
   const PACK_TYPES = [
     {
       id: 'cheap5',
-      sub: '梧桐小区  /  平装五毛包',
-      name: '五毛平装包',
+      sub: '梧桐老院子  /  《炽灵纪元》平装款',
+      name: '五毛平装潮灵包',
       price: 5,
       priceText: '5 毛',
       count: 3,
       unlockAct: 1,
-      art: 'pack',
+      art: 'assets/pack-v5-basic.webp',
+      artSrc: 'assets/pack-v5-basic.webp',
+      fallbackArt: 'pack',
       allowedGrades: ['N', 'R', 'NR', 'SR'],
       jackpotGrades: ['SR'],
-      guarantee: '主打 N / R / NR · 保底 SR 或伪标',
-      note: '主打 N / R / NR · 保底概率出 SR 与 0 阶伪标残卡（绝不出越级卡）',
+      guarantee: '主打 N / R / NR 潮灵 · 保底 SR 或错版残卡',
+      note: '放学五毛潮灵包 · 主打 N / R / NR，保底概率出 SR 银紫烫与 0 阶伪标残卡（绝不出越级卡）',
       rates: [
-        { label: 'N / R / NR 主力', pct: '70%' },
-        { label: 'SR 银紫烫', pct: '18%' },
-        { label: '0 阶伪标残卡', pct: '12%' }
+        { label: 'N / R / NR 潮灵主力', pct: '70%' },
+        { label: 'SR 银紫烫（大奖）', pct: '18%' },
+        { label: '0 阶伪标潮灵残卡', pct: '12%' }
       ]
     },
     {
       id: 'foil10',
-      sub: '梧桐小区进阶  /  精装闪卡包',
-      name: '一元闪卡包',
+      sub: '老院子进阶  /  《炽灵纪元》闪膜款',
+      name: '一元闪膜进化包',
       price: 10,
       priceText: '1 块',
       count: 4,
       unlockAct: 1,
-      art: 'packsky',
+      art: 'assets/pack-v5-foil.webp',
+      artSrc: 'assets/pack-v5-foil.webp',
+      fallbackArt: 'packsky',
       allowedGrades: ['R', 'NR', 'SR', 'HR'],
       jackpotGrades: ['HR'],
-      guarantee: '保底 NR+ · 大奖 HR 或伪标',
-      note: '保底 NR+ · 主打 R / NR / SR，大奖出 HR 或未拥有伪标残卡',
+      guarantee: '保底 NR+ 闪膜 · 大奖 HR 浮雕或错版残卡',
+      note: '保底 NR+ 闪膜进化 · 主打 R / NR / SR，大奖出 HR 浮雕稀或未拥有伪标残卡',
       rates: [
-        { label: 'R / NR / SR 主力', pct: '68%' },
+        { label: 'R / NR / SR 进化主力', pct: '68%' },
         { label: 'HR 浮雕稀（大奖）', pct: '18%' },
-        { label: '0 阶伪标残卡', pct: '14%' }
+        { label: '0 阶伪标潮灵残卡', pct: '14%' }
       ]
     },
     {
       id: 'street20',
-      sub: '第二幕青藤街区  /  镇店秘藏包',
-      name: '文具街秘藏包',
+      sub: '第二幕青藤街区  /  《炽灵纪元》秘藏款',
+      name: '文具街秘藏机甲包',
       price: 20,
       priceText: '2 块',
       count: 4,
       unlockAct: 2,
-      art: 'packtime',
+      art: 'assets/pack-v5-mecha.webp',
+      artSrc: 'assets/pack-v5-mecha.webp',
+      fallbackArt: 'packtime',
       allowedGrades: ['SR', 'HR', 'PR', 'UR', 'SP'],
       jackpotGrades: ['UR', 'SP'],
-      guarantee: '保底 SR+ · 大奖 UR / SP 或伪标',
-      note: '青藤街区解锁 · 保底 SR+，主打 SR / HR / PR，大奖出 UR / SP 或伪标残卡',
+      guarantee: '保底 SR+ 机甲 · 大奖 UR / SP 或错版残卡',
+      note: '青藤街区解锁 · 保底 SR+，主打 SR / HR / PR，大奖出 UR / SP 或 0 阶伪标残卡（SSR 永不进包）',
       rates: [
-        { label: 'SR / HR / PR 主力', pct: '63%' },
+        { label: 'SR / HR / PR 机甲主力', pct: '63%' },
         { label: 'UR / SP（大奖）', pct: '22%' },
-        { label: '0 阶伪标残卡', pct: '15%' }
+        { label: '0 阶伪标潮灵残卡', pct: '15%' }
       ]
     }
   ];
 
   const PACK_MAP = Object.fromEntries(PACK_TYPES.map((p) => [p.id, p]));
+  const packArtCache = new Map();
+  const packImages = {};
+
+  function isPackImgReady(img) {
+    return Boolean(img && (img.naturalWidth || img.width) > 0 && (img.naturalHeight || img.height) > 0);
+  }
+
+  function requestPackArt(src) {
+    if (!src) return null;
+    const hit = packArtCache.get(src);
+    if (hit) return hit;
+    if (typeof Image === 'undefined') return null;
+    const im = new Image();
+    const rec = { img: im, status: 'loading' };
+    packArtCache.set(src, rec);
+    im.onload = () => {
+      rec.status = 'ready';
+      packImages[src] = im;
+    };
+    im.onerror = () => {
+      rec.status = 'error';
+    };
+    im.src = src;
+    return rec;
+  }
+
+  function preloadPackArts() {
+    for (const pk of PACK_TYPES) {
+      if (pk.artSrc) requestPackArt(pk.artSrc);
+    }
+  }
+
+  function getPackImage(packType) {
+    const pk = resolvePack(packType);
+    const src = pk.artSrc || (pk.art && pk.art.includes('/') ? pk.art : '');
+    if (src) {
+      if (isPackImgReady(packImages[src])) return packImages[src];
+      const rec = requestPackArt(src);
+      if (rec && rec.status === 'ready' && isPackImgReady(rec.img)) {
+        packImages[src] = rec.img;
+        return rec.img;
+      }
+    }
+    const imgs = host.V4Cards && host.V4Cards.images;
+    if (!imgs) return null;
+    return imgs[pk.fallbackArt || pk.art] || imgs.pack || null;
+  }
+
+  preloadPackArts();
 
   function getPackRates(packOrId) {
     const pk = resolvePack(packOrId);
@@ -262,7 +317,7 @@
     const rawCards = [];
 
     if (id === 'cheap5') {
-      // 五毛平装包（小区，3 张）：主打 N / R / NR，保底概率出 SR 与 0 阶伪标残卡（绝不出 HR/PR/UR/SP/MR/SSR）
+      // 五毛平装潮灵包（老院子，3 张）：主打 N / R / NR，保底概率出 SR 与 0 阶伪标残卡（绝不出 HR/PR/UR/SP/MR/SSR）
       rawCards.push(Math.random() < 0.65 ? pickUnique(byGrades(['N'])) : pickUnique(byGrades(['R'])));
       const r2 = Math.random();
       if (r2 < 0.32) rawCards.push(pickUnique(byGrades(['N'])));
@@ -279,7 +334,7 @@
         else rawCards.push(pickUnique(byGrades(['R'])));
       }
     } else if (id === 'street20') {
-      // 文具街秘藏包（第二幕青藤街区，4 张）：保底 SR+，主打 SR / HR / PR，大奖出 UR / SP 或伪标残卡
+      // 文具街秘藏机甲包（第二幕青藤街区，4 张）：保底 SR+，主打 SR / HR / PR，大奖出 UR / SP 或伪标残卡
       rawCards.push(pickUnique(byGrades(['SR']))); // 严格保底 SR+
       rawCards.push(Math.random() < 0.55 ? pickUnique(byGrades(['SR'])) : pickUnique(byGrades(['HR'])));
       rawCards.push(Math.random() < 0.58 ? pickUnique(byGrades(['HR'])) : pickUnique(byGrades(['PR'])));
@@ -295,7 +350,7 @@
         else rawCards.push(pickUnique(byGrades(['HR']), true));
       }
     } else {
-      // 一元闪卡包（小区进阶，4 张）：保底 NR+，主打 R / NR / SR，大奖出 HR 或未拥有伪标残卡（绝不出 PR/UR/SP/MR/SSR）
+      // 一元闪膜进化包（老院子进阶，4 张）：保底 NR+，主打 R / NR / SR，大奖出 HR 或未拥有伪标残卡（绝不出 PR/UR/SP/MR/SSR）
       rawCards.push(Math.random() < 0.55 ? pickUnique(byGrades(['R'])) : pickUnique(byGrades(['NR'])));
       rawCards.push(Math.random() < 0.62 ? pickUnique(byGrades(['NR'])) : pickUnique(byGrades(['SR']))); // 严格保底 NR+
       const r3 = Math.random();
@@ -384,11 +439,34 @@
     ]);
 
     const commonFeels = [
-      '纸面轻飘，边角发软',
-      '薄脆旧纸，毫无分量',
-      '普通印纸，手感平淡',
-      '略微受潮，平平无奇'
+      '普通潮灵纸面，边角发软',
+      '薄脆五毛散卡，轻飘飘没分量',
+      '旧版平装印纸，手感平淡',
+      '压在筐底略微受潮，平平无奇'
     ];
+
+    const fakeTactileProfiles = {
+      fake_wukong: {
+        feel: '沉得压手，灰壳裂纹缝里烫得惊人',
+        badge: '沉得反常·灰壳发烫',
+        hint: (w) => `印成 0 战力的裂纹灰壳废卡「灰壳残麟」，掂着沉得像块铁，指腹蹭过裂纹竟一阵滚烫！（克重 ${w}g，比普通潮灵卡沉了快四倍！）`
+      },
+      fake_nuwa: {
+        feel: '冰冷压手，锈斑缝下透出炙热震动',
+        badge: '沉钢压手·锈缝透金',
+        hint: (w) => `被当成次品丢进一毛筐的 0 战力「生锈铁坯」，捏着硬如实心钢块，锈缝里隐约透出熔金微光！（克重 ${w}g，绝非普通纸卡！）`
+      },
+      fake_nezha: {
+        feel: '卵壳微烫，裂口竟有青风嗖嗖钻出',
+        badge: '壳面微烫·青风回旋',
+        hint: (w) => `错印 0 战力的龟裂「残羽风卵」，捏住边角壳面微微发烫，指尖能感到青色气流顺缝打转！（克重 ${w}g，壳里藏着真灵！）`
+      },
+      fake_erlang: {
+        feel: '指腹发麻，焦黑晶面蹦出细碎紫电',
+        badge: '静电刺手·晶纹发烫',
+        hint: (w) => `像被电焦的战力 1 废卡「焦黑电片」，掂着沉得出奇，指腹一搓竟然噼啪发麻透出紫光！（克重 ${w}g，必是母版真卡！）`
+      }
+    };
 
     const entries = [];
     for (let i = 0; i < pickedCommons.length; i++) {
@@ -404,8 +482,8 @@
         weight,
         weightNum,
         feel,
-        intuitionTitle: `${card.name} · ${weight}g（普通纸卡）`,
-        intuitionHint: `平平无奇的 ${card.grade} 级旧卡，${feel}，掂着轻飘飘的没有异样。`,
+        intuitionTitle: `${card.name} · ${weight}g（普通潮灵卡）`,
+        intuitionHint: `平平无奇的 ${card.grade} 级旧潮灵卡，${feel}，掂着轻飘飘的没有异样。`,
         bought: false
       });
     }
@@ -414,6 +492,8 @@
       const fakeWeightNum = Number((11.7 + Math.random() * 1.1).toFixed(1)); // ~12.2g
       const fakeWeight = fakeWeightNum.toFixed(1);
       const isNewFake = !ownedSet.has(chosenFake.id);
+      const profile = fakeTactileProfiles[chosenFake.id];
+      const dispName = chosenFake.fakeName || chosenFake.name;
       const fakeEntry = {
         card: chosenFake,
         cardId: chosenFake.id,
@@ -421,9 +501,11 @@
         isNew: isNewFake,
         weight: fakeWeight,
         weightNum: fakeWeightNum,
-        feel: '异常发沉，指腹透出微烫',
-        intuitionTitle: `${chosenFake.fakeName || chosenFake.name} · ${fakeWeight}g（沉得反常·边缘微烫）`,
-        intuitionHint: `${chosenFake.fakeHint || '掂在手里沉得像块铁，边缝隐约透出暗金微光。'}（克重 ${fakeWeight}g，比普通旧卡沉了快四倍！）`,
+        feel: profile ? profile.feel : '异常发沉，指腹透出滚烫微光',
+        intuitionTitle: `${dispName} · ${fakeWeight}g（${profile ? profile.badge : '沉得反常·边缘发烫'}）`,
+        intuitionHint: profile
+          ? profile.hint(fakeWeight)
+          : `${chosenFake.fakeHint || '掂在手里沉得像块铁，边缝隐约透出暗金微光。'}（克重 ${fakeWeight}g，比普通潮灵卡沉了快四倍！）`,
         bought: false
       };
       // 混入堆叠中段（索引 1~6），既有翻找感又不会完全埋死
@@ -624,21 +706,21 @@
 
     _suspensePalette(item) {
       if (!item || !item.card) {
-        return { primary: '#ffcf4d', ring: '#ffe89c', spark: '#fff5cc', tag: '大奖升温' };
+        return { primary: '#ffcf4d', ring: '#ffe89c', spark: '#fff5cc', tag: '潮灵大奖升温' };
       }
       if (item.card.isFake) {
-        return { primary: '#ffbe3d', ring: '#ffd86b', spark: '#ffea9e', tag: '异样共鸣 · 沉得反常' };
+        return { primary: '#ffbe3d', ring: '#ffd86b', spark: '#ffea9e', tag: '错版真灵共鸣 · 烫得反常' };
       }
       if (item.card.grade === 'SR') {
-        return { primary: '#c997ff', ring: '#e4ccff', spark: '#f6ecff', tag: '银紫烫卡 · 光泽升温' };
+        return { primary: '#c997ff', ring: '#e4ccff', spark: '#f6ecff', tag: '银紫烫潮灵 · 光泽升温' };
       }
       if (item.card.grade === 'HR') {
-        return { primary: '#b084ff', ring: '#d8bdff', spark: '#f4ebff', tag: '浮雕大奖 · 紫金汇聚' };
+        return { primary: '#b084ff', ring: '#d8bdff', spark: '#f4ebff', tag: '浮雕稀大奖 · 紫金汇聚' };
       }
       if (item.card.grade === 'SP') {
-        return { primary: '#ff8542', ring: '#ffbe70', spark: '#ffe3b3', tag: '赛事特典 · 炽光汇聚' };
+        return { primary: '#ff8542', ring: '#ffbe70', spark: '#ffe3b3', tag: '赛事特典风龙 · 炽光汇聚' };
       }
-      return { primary: '#ffcf4d', ring: '#fff099', spark: '#fff9cc', tag: '惊喜大奖 · 金芒将破' };
+      return { primary: '#ffcf4d', ring: '#fff099', spark: '#fff9cc', tag: '秘藏机甲大奖 · 金芒将破' };
     }
 
     _stateSnapshot() {
@@ -749,6 +831,7 @@
 
     _completeTear() {
       if (this.phase !== 'tear') return;
+      if (this._tearTimer || this.tearFly > 0) return;
       this.tearProgress = 1;
       this.tearFly = 0.01;
       const sfx = safeSFX();
@@ -756,7 +839,6 @@
       sfx?.vibrate?.(25);
       this._spawnFoilBits(this.W * 0.5, this.H * 0.24, '#ffe89e', 26, 'foil');
       this._spawnFoilBits(this.W * 0.5, this.H * 0.24, '#fff7cc', 12, 'spark');
-      this._clearTearTimer();
       this._tearTimer = setTimeout(() => {
         this._tearTimer = null;
         if (this.phase === 'tear') {
@@ -1113,7 +1195,7 @@
       const tearY = y0 + ph * 0.145;
       const teeth = 20;
       const toothAmp = 2.8;
-      const packImg = host.V4Cards.images[this.packType.art] || host.V4Cards.images.pack;
+      const packImg = getPackImage(this.packType);
 
       // 满保底预告暖光晕（第 5 包必出惊喜大奖时在木桌上透出克制金晕）
       const guaranteedSoon = (!tearingMode && this.pityPreview + 1 >= PITY_THRESHOLD) || (tearingMode && this.wasPityGuaranteed);
@@ -1144,7 +1226,10 @@
       g.lineTo(x0, y0 + ph);
       g.closePath();
       g.clip();
-      if (packImg) g.drawImage(packImg, x0, y0, pw, ph);
+      if (packImg) {
+        if (host.V4Cards.drawImageCover) host.V4Cards.drawImageCover(g, packImg, x0, y0, pw, ph, 0.5, 0.5);
+        else g.drawImage(packImg, x0, y0, pw, ph);
+      }
       g.restore();
 
       // 铝箔扫光（秘藏包追加暖金斜光质感）
@@ -1190,7 +1275,10 @@
       this._traceSerratedEdge(g, x0, tearY, pw, teeth, toothAmp, true);
       g.closePath();
       g.clip();
-      if (packImg) g.drawImage(packImg, x0, y0, pw, ph);
+      if (packImg) {
+        if (host.V4Cards.drawImageCover) host.V4Cards.drawImageCover(g, packImg, x0, y0, pw, ph, 0.5, 0.5);
+        else g.drawImage(packImg, x0, y0, pw, ph);
+      }
       g.restore();
 
       // 原版同款虚线撕口 + 琥珀标签
@@ -1617,7 +1705,7 @@
 
       this.mg.globalCompositeOperation = 'source-over';
       this.mg.clearRect(0, 0, 240, 336);
-      const topTex = host.V4Cards.renderCardTexture(card, { peelStage: this.fromStage, showAnomaly: true });
+      const topTex = host.V4Cards.renderCardTexture(card, { peelStage: this.fromStage, showAnomaly: true, scars: this.opts?.scars });
       this.mg.drawImage(topTex, 0, 0, 240, 336);
       if (this.callbacks.onProgress) this.callbacks.onProgress(0, false);
       if (this.locked && this.callbacks.onLocked) this.callbacks.onLocked(lockInfo, card);
@@ -2075,7 +2163,7 @@
 
       // 底层：锁定态仅展示当前阶卡面，绝不透出被锁定的第 3 阶 SSR！
       const underStage = this.locked ? this.fromStage : this.toStage;
-      const underTex = host.V4Cards.renderCardTexture(this.card, { peelStage: underStage, showAnomaly: this.locked });
+      const underTex = host.V4Cards.renderCardTexture(this.card, { peelStage: underStage, showAnomaly: this.locked, scars: this.opts?.scars });
       g.shadowColor = this.done ? '#ffbe2e' : (this.milestone30Fired ? '#ffae30' : 'rgba(0,0,0,0.72)');
       g.shadowBlur = this.done ? 34 : (this.milestone30Fired ? 26 : 18);
       g.drawImage(underTex, -cw * 0.5, -ch * 0.5, cw, ch);
@@ -2245,6 +2333,9 @@
   host.V4Packs = {
     PACK_TYPES,
     PACK_MAP,
+    packImages,
+    preloadPackArts,
+    getPackImage,
     PITY_THRESHOLD,
     JACKPOT_GRADES,
     PACK_JACKPOT_GRADES,

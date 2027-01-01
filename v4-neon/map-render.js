@@ -1,6 +1,6 @@
-/* 《这卡我炸定了》v4.4.0 · 浓墨漫画硬核质感 × 踢馆战书印章 × 围观热浪大地图 Canvas 渲染器
+/* 《这卡我炸定了》v5.0 · 浓墨漫画硬核质感 × P5 征服评级印章 × 独立零缝头像大地图 Canvas 渲染器
  * - 优先铺满 9:16 高清手绘暖夕阳全景图 `assets/world-map.webp`（1080×1920）
- * - 零 Emoji：2.5px 浓墨描边 + 硬质实心偏移投影（告别软糊网页影）、发小原画头像（rivals.webp）、红金漫画事件印章
+ * - 零 Emoji：2.5px 浓墨描边 + 硬质实心偏移投影、独立零裂缝单图头像（assets/rivals/r0..r8.webp）、P5 倾斜 S+/S/A/B 评级印章
  * - 动态联动踢馆/战书/叫阵/请柬印章与随 crowdCount/通关数暴涨的围观热浪及荣耀星芒
  * - 支持两幕电影级平滑 Zoom-Out（第一幕聚焦梧桐小区 ↔ 第二幕拉远展露青藤街区与远方江城/天外擂）
  * - 支持拖拽平移、滚轮/双指缩放、一键切换视角、精准屏幕空间 hitTest、飘落金黄银杏叶与暖灯微光
@@ -237,6 +237,133 @@
     }
   }
 
+  // P5 倾斜猩红/鎏金评级小印章（S+ 熔金黑字 / S 猩红白字 / A 象牙白黑字 / B 深炭金字）
+  function drawP5GradeStamp(g, x, y, grade, stageW, opts = {}) {
+    const code = String(grade || '').trim().toUpperCase();
+    if (!code) return;
+    const isSPlus = code === 'S+';
+    const isS = code === 'S';
+    const isA = code === 'A';
+    const now = opts.now || 0;
+    const isRisky = !!opts.riskyCleared;
+
+    const pw = isSPlus ? 29 : 23;
+    const ph = isSPlus ? 20 : 18.5;
+    const hw = pw * 0.5;
+    const hh = ph * 0.5;
+    const sk = 4.2;
+    const safeX = (x >= -10 && x <= stageW + 10) ? clamp(x, hw + 5, stageW - hw - 5) : x;
+    const pulse = isSPlus ? (1 + 0.045 * Math.sin(now * 0.0055)) : 1;
+
+    g.save();
+    g.translate(safeX, y);
+    g.rotate(-0.19);
+    g.scale(pulse, pulse);
+
+    const traceStamp = (ox, oy) => {
+      g.beginPath();
+      g.moveTo(-hw + sk + ox, -hh + oy);
+      g.lineTo(hw + ox, -hh + oy);
+      g.lineTo(hw - sk + ox, hh + oy);
+      g.lineTo(-hw + ox, hh + oy);
+      g.closePath();
+    };
+
+    // 1. 硬质死黑偏移阴影
+    traceStamp(2.5, 2.8);
+    g.fillStyle = 'rgba(11, 11, 15, 0.92)';
+    g.fill();
+
+    // 2. 分级高对比 P5 底色
+    const grad = g.createLinearGradient(-hw, -hh, hw, hh);
+    if (isSPlus) {
+      grad.addColorStop(0, '#FFF4A8');
+      grad.addColorStop(0.45, '#FFD43B');
+      grad.addColorStop(1, '#E08C12');
+    } else if (isS) {
+      grad.addColorStop(0, '#FF2C3E');
+      grad.addColorStop(0.55, '#E60012');
+      grad.addColorStop(1, '#98000D');
+    } else if (isA) {
+      grad.addColorStop(0, '#FFFFFF');
+      grad.addColorStop(0.65, '#FAF6EE');
+      grad.addColorStop(1, '#DFD6C6');
+    } else {
+      grad.addColorStop(0, '#2A2A36');
+      grad.addColorStop(0.6, '#16161F');
+      grad.addColorStop(1, '#0B0B0F');
+    }
+    traceStamp(0, 0);
+    g.fillStyle = grad;
+    g.fill();
+
+    // S+ / A 左侧猩红锐角切边点缀
+    if (isSPlus || isA) {
+      g.save();
+      traceStamp(0, 0);
+      g.clip();
+      g.beginPath();
+      g.moveTo(-hw + sk - 1, -hh);
+      g.lineTo(-hw + sk + 4.2, -hh);
+      g.lineTo(-hw + 4.2, hh);
+      g.lineTo(-hw - 1, hh);
+      g.closePath();
+      g.fillStyle = '#E60012';
+      g.fill();
+      g.restore();
+    }
+
+    // 3. 2.4px 死黑硬描边 + 内嵌高对比细边
+    traceStamp(0, 0);
+    g.lineJoin = 'miter';
+    g.strokeStyle = '#0B0B0F';
+    g.lineWidth = 2.4;
+    g.stroke();
+
+    const ins = 1.6;
+    g.beginPath();
+    g.moveTo(-hw + sk + ins * 0.7, -hh + ins);
+    g.lineTo(hw - ins * 1.1, -hh + ins);
+    g.lineTo(hw - sk - ins * 0.7, hh - ins);
+    g.lineTo(-hw + ins * 1.1, hh - ins);
+    g.closePath();
+    g.strokeStyle = isSPlus ? 'rgba(255, 250, 224, 0.88)'
+      : isS ? 'rgba(250, 246, 238, 0.9)'
+        : isA ? 'rgba(11, 11, 15, 0.25)'
+          : 'rgba(255, 212, 59, 0.72)';
+    g.lineWidth = 1.15;
+    g.stroke();
+
+    // 4. P5 粗斜体评级大字
+    g.font = `italic 1000 ${isSPlus ? 11.8 : 12.2}px "Avenir Next Condensed",Impact,${fonts}`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    const textX = (isSPlus || isA) ? 1.2 : 0.2;
+    const textY = 0.6;
+    if (isS) {
+      g.lineWidth = 2.4;
+      g.strokeStyle = '#0B0B0F';
+      g.strokeText(code, textX, textY);
+      g.fillStyle = '#FAF6EE';
+      g.fillText(code, textX, textY);
+    } else if (isSPlus) {
+      g.fillStyle = '#0B0B0F';
+      g.fillText(code, textX, textY);
+    } else if (isA) {
+      g.fillStyle = '#0B0B0F';
+      g.fillText(code, textX, textY);
+    } else {
+      g.fillStyle = '#FFD43B';
+      g.fillText(code, textX, textY);
+    }
+
+    // S+ 或豪赌通关追加一颗极锐星芒角标
+    if (isSPlus || isRisky) {
+      drawFourPointSpark(g, hw - 1, -hh - 1, isSPlus ? 4.4 : 3.6, isRisky ? '#FF5533' : '#FFF8CC', '#0B0B0F');
+    }
+    g.restore();
+  }
+
   function drawStar(g, cx, cy, outerR, innerR, fill, stroke) {
     g.beginPath();
     for (let i = 0; i < 10; i++) {
@@ -367,6 +494,7 @@
       this.mapFadeIn = 0;
 
       this.rivalsImg = null;
+      this.rivalPortraits = new Array(9).fill(null);
 
       // 相机状态（归一化焦点 + 缩放倍率）
       this.minZoom = 1.0;
@@ -438,13 +566,38 @@
         im.src = mapSrc;
       }
 
+      // 优先加载 9 张零裂缝独立高清对手单图 assets/rivals/r0.webp ~ r8.webp
+      if (typeof Image !== 'undefined') {
+        const baseDir = this.opts.rivalsDir || 'assets/rivals/';
+        for (let i = 0; i < 9; i++) {
+          const src = (host.V4Story && typeof host.V4Story.getRivalPortrait === 'function')
+            ? host.V4Story.getRivalPortrait(i)
+            : `${baseDir}r${i}.webp`;
+          const pImg = new Image();
+          pImg.onload = () => {
+            this.rivalPortraits[i] = pImg;
+          };
+          pImg.onerror = () => {
+            // 单图加载失败时保持 null，走安全兜底
+          };
+          pImg.src = src;
+        }
+      }
+
       if (host.V4Cards?.images?.rivals) {
         this.rivalsImg = host.V4Cards.images.rivals;
-      } else if (typeof Image !== 'undefined') {
-        const rim = new Image();
-        rim.onload = () => { this.rivalsImg = rim; };
-        rim.src = this.opts.rivalsSrc || '../web/assets/rivals.webp';
       }
+    }
+
+    _getRivalPortrait(idx) {
+      const i = Number(idx);
+      if (Number.isInteger(i) && i >= 0 && i < this.rivalPortraits.length) {
+        const im = this.rivalPortraits[i];
+        if (im && im.complete !== false && (im.naturalWidth || im.width) > 0) {
+          return im;
+        }
+      }
+      return null;
     }
 
     _getRivalsImage() {
@@ -1438,16 +1591,37 @@
           g.fillStyle = shopBg;
           g.fillRect(cx - medR, cy - medR, medR * 2, medR * 2);
           drawLanternEmblem(g, cx, cy + 1, medR * 0.86, now);
-        } else if (rivalsImg && node.avatarIdx >= 0) {
-          const cw = rivalsImg.width / 3;
-          const ch = rivalsImg.height / 3;
-          const tx = (node.avatarIdx % 3) * cw;
-          const ty = Math.floor(node.avatarIdx / 3) * ch;
+        } else if (node.avatarIdx >= 0) {
+          const soloImg = this._getRivalPortrait(node.avatarIdx);
+          const d = (medR - 1.5) * 2;
           if (!st.unlocked) {
             g.filter = 'grayscale(100%) brightness(48%) contrast(95%)';
           }
-          const d = (medR - 1.5) * 2;
-          g.drawImage(rivalsImg, tx + 10, ty + 8, cw - 20, ch - 20, cx - d * 0.5, cy - d * 0.5, d, d);
+          if (soloImg) {
+            // 等比居中偏上裁切（零裂缝、零拉伸）
+            const sw = soloImg.naturalWidth || soloImg.width || 384;
+            const sh = soloImg.naturalHeight || soloImg.height || 384;
+            const crop = Math.min(sw, sh);
+            const sx = (sw - crop) * 0.5;
+            const sy = Math.max(0, (sh - crop) * 0.25);
+            g.drawImage(soloImg, sx, sy, crop, crop, cx - d * 0.5, cy - d * 0.5, d, d);
+          } else if (rivalsImg) {
+            const cw = rivalsImg.width / 3;
+            const ch = rivalsImg.height / 3;
+            const tx = (node.avatarIdx % 3) * cw;
+            const ty = Math.floor(node.avatarIdx / 3) * ch;
+            g.drawImage(rivalsImg, tx + 10, ty + 8, cw - 20, ch - 20, cx - d * 0.5, cy - d * 0.5, d, d);
+          } else {
+            g.fillStyle = st.unlocked ? '#22222e' : '#15151e';
+            g.fillRect(cx - medR, cy - medR, medR * 2, medR * 2);
+            if (node.kid) {
+              g.fillStyle = st.unlocked ? '#FAF6EE' : '#7f8998';
+              g.font = `1000 ${Math.round(medR * 0.78)}px ${fonts}`;
+              g.textAlign = 'center';
+              g.textBaseline = 'middle';
+              g.fillText(String(node.kid).slice(0, 1), cx, cy + 1);
+            }
+          }
           g.filter = 'none';
           if (!st.unlocked) {
             g.fillStyle = 'rgba(11,18,28,0.42)';
@@ -1494,9 +1668,17 @@
         g.lineWidth = 1.2;
         g.stroke();
 
-        // 6. 锁定灰锁图标 / 已通关金星 / 豪赌双星 / 文具街鉴卡角标 / 小卖部提示红点
+        // 6. 锁定灰锁图标 / 已通关 P5 倾斜评级小印章（S+/S/A/B，无评级时回退金星） / 文具街鉴卡角标 / 小卖部提示红点
+        const nodeGrade = (!isShop && state.nodeGrades && state.nodeGrades[node.id])
+          ? String(state.nodeGrades[node.id]).trim().toUpperCase()
+          : '';
         if (!st.unlocked) {
           drawPadlock(g, cx, cy + 1, 1.0, '#d0d7e2', '#101824');
+        } else if (st.cleared && !isShop && (nodeGrade === 'S+' || nodeGrade === 'S' || nodeGrade === 'A' || nodeGrade === 'B')) {
+          drawP5GradeStamp(g, cx + medR * 0.78, cy - medR * 0.78, nodeGrade, this.W, {
+            riskyCleared: st.riskyCleared,
+            now
+          });
         } else if (st.cleared) {
           const sx = cx + medR * 0.72;
           const sy = cy - medR * 0.72;

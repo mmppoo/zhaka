@@ -25,6 +25,13 @@
   let enabled = true;
   let lastRubAt = 0;
   let lastScratchAt = 0;
+  let lastP5TickAt = 0;
+
+  function nowMsSafe() {
+    return (typeof performance !== 'undefined' && typeof performance.now === 'function')
+      ? performance.now()
+      : Date.now();
+  }
 
   function ensureCtx() {
     if (!ctx) {
@@ -583,6 +590,606 @@
     });
   }
 
+  /* ==================== P5 电影过场与高频清脆拟声（纯 Web Audio 离线合成） ==================== */
+
+  // 1. 高频清脆纸牌切音 + 紧实微击
+  function p5Click() {
+    if (!enabled) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime;
+
+    if (noiseBuf) {
+      const n = c.createBufferSource();
+      const f = c.createBiquadFilter();
+      const ng = c.createGain();
+      n.buffer = noiseBuf;
+      f.type = 'bandpass';
+      f.frequency.setValueAtTime(4800, now);
+      f.frequency.exponentialRampToValueAtTime(2200, now + 0.036);
+      f.Q.value = 2.1;
+      ng.gain.setValueAtTime(0.24, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+      n.connect(f);
+      f.connect(ng);
+      ng.connect(c.destination);
+      n.start(now, Math.random() * 0.8, 0.045);
+    }
+
+    const body = c.createOscillator();
+    const bg = c.createGain();
+    body.type = 'triangle';
+    body.frequency.setValueAtTime(920, now);
+    body.frequency.exponentialRampToValueAtTime(280, now + 0.032);
+    bg.gain.setValueAtTime(0.22, now);
+    bg.gain.exponentialRampToValueAtTime(0.001, now + 0.038);
+    body.connect(bg);
+    bg.connect(c.destination);
+    body.start(now);
+    body.stop(now + 0.042);
+
+    const sheen = c.createOscillator();
+    const sg = c.createGain();
+    sheen.type = 'sine';
+    sheen.frequency.setValueAtTime(2950, now);
+    sheen.frequency.exponentialRampToValueAtTime(1880, now + 0.024);
+    sg.gain.setValueAtTime(0.085, now);
+    sg.gain.exponentialRampToValueAtTime(0.001, now + 0.028);
+    sheen.connect(sg);
+    sg.connect(c.destination);
+    sheen.start(now);
+    sheen.stop(now + 0.032);
+  }
+
+  // 2. 140ms 带通白噪高速刀锋扫屏音 + 150ms 低频闷扣
+  function p5Slash() {
+    if (!enabled) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime;
+
+    // 140ms 带通白噪高速刀锋扫屏
+    if (noiseBuf) {
+      const n = c.createBufferSource();
+      const f = c.createBiquadFilter();
+      const ng = c.createGain();
+      n.buffer = noiseBuf;
+      f.type = 'bandpass';
+      f.Q.value = 2.6;
+      f.frequency.setValueAtTime(3800, now);
+      f.frequency.exponentialRampToValueAtTime(760, now + 0.14);
+      ng.gain.setValueAtTime(0.015, now);
+      ng.gain.linearRampToValueAtTime(0.34, now + 0.022);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.145);
+      n.connect(f);
+      f.connect(ng);
+      ng.connect(c.destination);
+      n.start(now, Math.random() * 0.6, 0.155);
+
+      // 刀锋边缘高亮掠风
+      const nHi = c.createBufferSource();
+      const fHi = c.createBiquadFilter();
+      const gHi = c.createGain();
+      nHi.buffer = noiseBuf;
+      fHi.type = 'highpass';
+      fHi.frequency.setValueAtTime(2800, now);
+      gHi.gain.setValueAtTime(0.14, now);
+      gHi.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      nHi.connect(fHi);
+      fHi.connect(gHi);
+      gHi.connect(c.destination);
+      nHi.start(now, Math.random() * 0.6, 0.12);
+    }
+
+    // 刀锋金属扫频寒光
+    const edge = c.createOscillator();
+    const ef = c.createBiquadFilter();
+    const eg = c.createGain();
+    edge.type = 'sawtooth';
+    edge.frequency.setValueAtTime(1920, now);
+    edge.frequency.exponentialRampToValueAtTime(540, now + 0.11);
+    ef.type = 'bandpass';
+    ef.frequency.setValueAtTime(1650, now);
+    ef.Q.value = 2.2;
+    eg.gain.setValueAtTime(0.11, now);
+    eg.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+    edge.connect(ef);
+    ef.connect(eg);
+    eg.connect(c.destination);
+    edge.start(now);
+    edge.stop(now + 0.125);
+
+    // 150ms 低频闷扣（卡在 140ms 切屏定格点砸落）
+    const tThud = now + 0.14;
+    const sub = c.createOscillator();
+    const lp = c.createBiquadFilter();
+    const sg = c.createGain();
+    sub.type = 'triangle';
+    sub.frequency.setValueAtTime(158, tThud);
+    sub.frequency.exponentialRampToValueAtTime(42, tThud + 0.15);
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(280, tThud);
+    sg.gain.setValueAtTime(0.38, tThud);
+    sg.gain.exponentialRampToValueAtTime(0.001, tThud + 0.155);
+    sub.connect(lp);
+    lp.connect(sg);
+    sg.connect(c.destination);
+    sub.start(tThud);
+    sub.stop(tThud + 0.165);
+  }
+
+  // 3. 锐利金属拔刀扫频 + Sub-bass 重低音撞击
+  function p5CutIn() {
+    if (!enabled) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime;
+
+    // 0~155ms 锐利金属拔刀扫频
+    [980, 1480].forEach((baseFreq, idx) => {
+      const osc = c.createOscillator();
+      const bp = c.createBiquadFilter();
+      const g = c.createGain();
+      osc.type = idx === 0 ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(baseFreq, now);
+      osc.frequency.exponentialRampToValueAtTime(baseFreq * 3.1, now + 0.15);
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(1400 + idx * 500, now);
+      bp.frequency.exponentialRampToValueAtTime(4600, now + 0.15);
+      bp.Q.value = 4.2;
+      g.gain.setValueAtTime(0.015, now);
+      g.gain.linearRampToValueAtTime(idx === 0 ? 0.18 : 0.13, now + 0.045);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.21);
+      osc.connect(bp);
+      bp.connect(g);
+      g.connect(c.destination);
+      osc.start(now);
+      osc.stop(now + 0.22);
+    });
+
+    if (noiseBuf) {
+      const n = c.createBufferSource();
+      const hp = c.createBiquadFilter();
+      const ng = c.createGain();
+      n.buffer = noiseBuf;
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(3200, now);
+      ng.gain.setValueAtTime(0.16, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      n.connect(hp);
+      hp.connect(ng);
+      ng.connect(c.destination);
+      n.start(now, Math.random() * 0.5, 0.15);
+    }
+
+    // 145ms VS 对撞 Sub-bass 重低音撞击 + 白电劈响
+    const tHit = now + 0.145;
+    const sub = c.createOscillator();
+    const subG = c.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(132, tHit);
+    sub.frequency.exponentialRampToValueAtTime(34, tHit + 0.28);
+    subG.gain.setValueAtTime(0.52, tHit);
+    subG.gain.exponentialRampToValueAtTime(0.001, tHit + 0.3);
+    sub.connect(subG);
+    subG.connect(c.destination);
+    sub.start(tHit);
+    sub.stop(tHit + 0.32);
+
+    const punch = c.createOscillator();
+    const pf = c.createBiquadFilter();
+    const pg = c.createGain();
+    punch.type = 'sawtooth';
+    punch.frequency.setValueAtTime(280, tHit);
+    punch.frequency.exponentialRampToValueAtTime(64, tHit + 0.12);
+    pf.type = 'lowpass';
+    pf.frequency.setValueAtTime(520, tHit);
+    pg.gain.setValueAtTime(0.26, tHit);
+    pg.gain.exponentialRampToValueAtTime(0.001, tHit + 0.13);
+    punch.connect(pf);
+    pf.connect(pg);
+    pg.connect(c.destination);
+    punch.start(tHit);
+    punch.stop(tHit + 0.14);
+
+    if (noiseBuf) {
+      const snap = c.createBufferSource();
+      const sf = c.createBiquadFilter();
+      const sg = c.createGain();
+      snap.buffer = noiseBuf;
+      sf.type = 'bandpass';
+      sf.frequency.setValueAtTime(2100, tHit);
+      sf.Q.value = 1.6;
+      sg.gain.setValueAtTime(0.32, tHit);
+      sg.gain.exponentialRampToValueAtTime(0.001, tHit + 0.08);
+      snap.connect(sf);
+      sf.connect(sg);
+      sg.connect(c.destination);
+      snap.start(tHit, Math.random() * 0.5, 0.09);
+    }
+
+    // 刀鸣余振泛音
+    [2093, 3136].forEach((freq, i) => {
+      const ring = c.createOscillator();
+      const rg = c.createGain();
+      ring.type = 'sine';
+      ring.frequency.setValueAtTime(freq, tHit + i * 0.014);
+      rg.gain.setValueAtTime(i === 0 ? 0.09 : 0.06, tHit + i * 0.014);
+      rg.gain.exponentialRampToValueAtTime(0.001, tHit + 0.28);
+      ring.connect(rg);
+      rg.connect(c.destination);
+      ring.start(tHit + i * 0.014);
+      ring.stop(tHit + 0.3);
+    });
+  }
+
+  // 4. 厚重红印章砸桌咔嗒脆响
+  function p5Stamp() {
+    if (!enabled) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime;
+
+    // 沉重砸桌闷响
+    const thump = c.createOscillator();
+    const tg = c.createGain();
+    thump.type = 'triangle';
+    thump.frequency.setValueAtTime(192, now);
+    thump.frequency.exponentialRampToValueAtTime(46, now + 0.14);
+    tg.gain.setValueAtTime(0.48, now);
+    tg.gain.exponentialRampToValueAtTime(0.001, now + 0.155);
+    thump.connect(tg);
+    tg.connect(c.destination);
+    thump.start(now);
+    thump.stop(now + 0.165);
+
+    const sub = c.createOscillator();
+    const subG = c.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(98, now);
+    sub.frequency.exponentialRampToValueAtTime(38, now + 0.16);
+    subG.gain.setValueAtTime(0.34, now);
+    subG.gain.exponentialRampToValueAtTime(0.001, now + 0.175);
+    sub.connect(subG);
+    subG.connect(c.destination);
+    sub.start(now);
+    sub.stop(now + 0.185);
+
+    // 印章硬壳双响「咔-嗒」
+    [
+      { t: 0,     f: 680,  end: 210, nFreq: 1800, dur: 0.052, vol: 0.28 },
+      { t: 0.028, f: 1180, end: 460, nFreq: 2950, dur: 0.032, vol: 0.18 }
+    ].forEach((hit) => {
+      const t0 = now + hit.t;
+      const osc = c.createOscillator();
+      const og = c.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(hit.f, t0);
+      osc.frequency.exponentialRampToValueAtTime(hit.end, t0 + hit.dur);
+      og.gain.setValueAtTime(hit.vol * 0.65, t0);
+      og.gain.exponentialRampToValueAtTime(0.001, t0 + hit.dur + 0.008);
+      osc.connect(og);
+      og.connect(c.destination);
+      osc.start(t0);
+      osc.stop(t0 + hit.dur + 0.012);
+
+      if (noiseBuf) {
+        const n = c.createBufferSource();
+        const f = c.createBiquadFilter();
+        const ng = c.createGain();
+        n.buffer = noiseBuf;
+        f.type = 'bandpass';
+        f.frequency.setValueAtTime(hit.nFreq, t0);
+        f.Q.value = 2.2;
+        ng.gain.setValueAtTime(hit.vol, t0);
+        ng.gain.exponentialRampToValueAtTime(0.001, t0 + hit.dur);
+        n.connect(f);
+        f.connect(ng);
+        ng.connect(c.destination);
+        n.start(t0, Math.random() * 0.6, hit.dur + 0.01);
+      }
+    });
+  }
+
+  // 5. 极短真空停顿后核爆撕裂和弦 + 高亢铜管胜利三音阶
+  function p5AllOut() {
+    if (!enabled) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime;
+
+    // 0~65ms 极短真空抽吸，随后 25ms 真空静默停顿
+    if (noiseBuf) {
+      const inhale = c.createBufferSource();
+      const ihf = c.createBiquadFilter();
+      const ihg = c.createGain();
+      inhale.buffer = noiseBuf;
+      ihf.type = 'bandpass';
+      ihf.Q.value = 2.4;
+      ihf.frequency.setValueAtTime(520, now);
+      ihf.frequency.exponentialRampToValueAtTime(2600, now + 0.062);
+      ihg.gain.setValueAtTime(0.01, now);
+      ihg.gain.linearRampToValueAtTime(0.18, now + 0.056);
+      ihg.gain.exponentialRampToValueAtTime(0.001, now + 0.066);
+      inhale.connect(ihf);
+      ihf.connect(ihg);
+      ihg.connect(c.destination);
+      inhale.start(now, 0.08, 0.07);
+    }
+
+    // 90ms 核爆撕裂重击与摇滚和弦爆发
+    const tBoom = now + 0.09;
+    const sub = c.createOscillator();
+    const subG = c.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(148, tBoom);
+    sub.frequency.exponentialRampToValueAtTime(32, tBoom + 0.36);
+    subG.gain.setValueAtTime(0.56, tBoom);
+    subG.gain.exponentialRampToValueAtTime(0.001, tBoom + 0.39);
+    sub.connect(subG);
+    subG.connect(c.destination);
+    sub.start(tBoom);
+    sub.stop(tBoom + 0.41);
+
+    if (noiseBuf) {
+      const rip = c.createBufferSource();
+      const rf = c.createBiquadFilter();
+      const rg = c.createGain();
+      rip.buffer = noiseBuf;
+      rf.type = 'bandpass';
+      rf.Q.value = 1.1;
+      rf.frequency.setValueAtTime(1850, tBoom);
+      rf.frequency.exponentialRampToValueAtTime(480, tBoom + 0.24);
+      rg.gain.setValueAtTime(0.36, tBoom);
+      rg.gain.exponentialRampToValueAtTime(0.001, tBoom + 0.25);
+      rip.connect(rf);
+      rf.connect(rg);
+      rg.connect(c.destination);
+      rip.start(tBoom, Math.random() * 0.4, 0.26);
+
+      const glass = c.createBufferSource();
+      const gf = c.createBiquadFilter();
+      const gg = c.createGain();
+      glass.buffer = noiseBuf;
+      gf.type = 'highpass';
+      gf.frequency.setValueAtTime(4100, tBoom);
+      gg.gain.setValueAtTime(0.18, tBoom);
+      gg.gain.exponentialRampToValueAtTime(0.001, tBoom + 0.16);
+      glass.connect(gf);
+      gf.connect(gg);
+      gg.connect(c.destination);
+      glass.start(tBoom, Math.random() * 0.4, 0.17);
+    }
+
+    // 撕裂强力和弦（D4 + A4 + D5 + F#5）
+    [293.66, 440.0, 587.33, 739.99].forEach((freq, i) => {
+      const osc = c.createOscillator();
+      const f = c.createBiquadFilter();
+      const g = c.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, tBoom);
+      f.type = 'lowpass';
+      f.frequency.setValueAtTime(2900, tBoom);
+      f.frequency.exponentialRampToValueAtTime(1150, tBoom + 0.32);
+      g.gain.setValueAtTime(i < 2 ? 0.11 : 0.085, tBoom);
+      g.gain.exponentialRampToValueAtTime(0.001, tBoom + 0.35);
+      osc.connect(f);
+      f.connect(g);
+      g.connect(c.destination);
+      osc.start(tBoom);
+      osc.stop(tBoom + 0.37);
+    });
+
+    // 高亢铜管胜利三音阶（D5 -> F#5 -> A5 + 高八度闪耀）
+    const fanfare = [
+      { t: 0.21, freq: 587.33, dur: 0.13, vol: 0.15 },
+      { t: 0.32, freq: 739.99, dur: 0.13, vol: 0.16 },
+      { t: 0.43, freq: 880.00, dur: 0.34, vol: 0.19, top: true }
+    ];
+    fanfare.forEach((n) => {
+      const t0 = now + n.t;
+      [-4, 4].forEach((det) => {
+        const osc = c.createOscillator();
+        const bf = c.createBiquadFilter();
+        const g = c.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(n.freq, t0);
+        if (osc.detune && typeof osc.detune.setValueAtTime === 'function') {
+          osc.detune.setValueAtTime(det, t0);
+        }
+        bf.type = 'lowpass';
+        bf.frequency.setValueAtTime(950, t0);
+        bf.frequency.exponentialRampToValueAtTime(3600, t0 + 0.035);
+        bf.frequency.exponentialRampToValueAtTime(1750, t0 + n.dur);
+        bf.Q.value = 1.6;
+        g.gain.setValueAtTime(0.005, t0);
+        g.gain.linearRampToValueAtTime(n.vol * 0.55, t0 + 0.018);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + n.dur);
+        osc.connect(bf);
+        bf.connect(g);
+        g.connect(c.destination);
+        osc.start(t0);
+        osc.stop(t0 + n.dur + 0.02);
+      });
+      if (n.top) {
+        const hi = c.createOscillator();
+        const hg = c.createGain();
+        hi.type = 'triangle';
+        hi.frequency.setValueAtTime(1760, t0);
+        hg.gain.setValueAtTime(0.09, t0);
+        hg.gain.exponentialRampToValueAtTime(0.001, t0 + n.dur);
+        hi.connect(hg);
+        hg.connect(c.destination);
+        hi.start(t0);
+        hi.stop(t0 + n.dur + 0.02);
+      }
+    });
+  }
+
+  // 6. 成绩跳表清脆机械滴答音
+  function p5Tick(pitch = 1) {
+    if (!enabled) return;
+    const nowMs = nowMsSafe();
+    if (nowMs - lastP5TickAt < 28) return;
+    lastP5TickAt = nowMs;
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime;
+    const p = Math.max(0.75, Math.min(1.6, Number(pitch) || 1));
+
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(1520 * p, now);
+    osc.frequency.exponentialRampToValueAtTime(740 * p, now + 0.022);
+    g.gain.setValueAtTime(0.13, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.026);
+    osc.connect(g);
+    g.connect(c.destination);
+    osc.start(now);
+    osc.stop(now + 0.03);
+
+    if (noiseBuf) {
+      const n = c.createBufferSource();
+      const hp = c.createBiquadFilter();
+      const ng = c.createGain();
+      n.buffer = noiseBuf;
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(3600, now);
+      ng.gain.setValueAtTime(0.085, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.016);
+      n.connect(hp);
+      hp.connect(ng);
+      ng.connect(c.destination);
+      n.start(now, Math.random() * 0.85, 0.02);
+    }
+  }
+
+  // 7. 电流蓄压攀升 + 纸瓷脆裂 + 宏大五度和弦绽放
+  function p5Awaken() {
+    if (!enabled) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime;
+
+    // 阶段一 (0~300ms)：电流蓄压攀升
+    [185, 277.5].forEach((f0, idx) => {
+      const osc = c.createOscillator();
+      const bp = c.createBiquadFilter();
+      const g = c.createGain();
+      osc.type = idx === 0 ? 'sawtooth' : 'square';
+      osc.frequency.setValueAtTime(f0, now);
+      osc.frequency.exponentialRampToValueAtTime(f0 * 4.8, now + 0.30);
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(520, now);
+      bp.frequency.exponentialRampToValueAtTime(3400, now + 0.30);
+      bp.Q.value = 3.2;
+      g.gain.setValueAtTime(0.012, now);
+      g.gain.linearRampToValueAtTime(idx === 0 ? 0.16 : 0.10, now + 0.28);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      osc.connect(bp);
+      bp.connect(g);
+      g.connect(c.destination);
+      osc.start(now);
+      osc.stop(now + 0.33);
+    });
+
+    if (noiseBuf) {
+      [0.05, 0.14, 0.22].forEach((offset) => {
+        const zap = c.createBufferSource();
+        const zf = c.createBiquadFilter();
+        const zg = c.createGain();
+        zap.buffer = noiseBuf;
+        zf.type = 'highpass';
+        zf.frequency.setValueAtTime(3100, now + offset);
+        zg.gain.setValueAtTime(0.14, now + offset);
+        zg.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.028);
+        zap.connect(zf);
+        zf.connect(zg);
+        zg.connect(c.destination);
+        zap.start(now + offset, Math.random() * 0.7, 0.032);
+      });
+    }
+
+    // 阶段二 (300~410ms)：纸瓷脆裂与假面撕碎
+    const tCrack = now + 0.30;
+    [
+      { dt: 0,     f: 2680 },
+      { dt: 0.032, f: 3920 },
+      { dt: 0.062, f: 5180 }
+    ].forEach((pk) => {
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(pk.f, tCrack + pk.dt);
+      osc.frequency.exponentialRampToValueAtTime(pk.f * 0.62, tCrack + pk.dt + 0.048);
+      g.gain.setValueAtTime(0.17, tCrack + pk.dt);
+      g.gain.exponentialRampToValueAtTime(0.001, tCrack + pk.dt + 0.055);
+      osc.connect(g);
+      g.connect(c.destination);
+      osc.start(tCrack + pk.dt);
+      osc.stop(tCrack + pk.dt + 0.06);
+    });
+
+    if (noiseBuf) {
+      const tear = c.createBufferSource();
+      const tf = c.createBiquadFilter();
+      const tg = c.createGain();
+      tear.buffer = noiseBuf;
+      tf.type = 'bandpass';
+      tf.Q.value = 1.8;
+      tf.frequency.setValueAtTime(2900, tCrack);
+      tf.frequency.exponentialRampToValueAtTime(1050, tCrack + 0.12);
+      tg.gain.setValueAtTime(0.32, tCrack);
+      tg.gain.exponentialRampToValueAtTime(0.001, tCrack + 0.13);
+      tear.connect(tf);
+      tf.connect(tg);
+      tg.connect(c.destination);
+      tear.start(tCrack, Math.random() * 0.5, 0.14);
+    }
+
+    // 阶段三 (370~1020ms)：低频降临 + 宏大纯五度与泛音和弦绽放 (C4-G4-C5-G5-D6)
+    const tBloom = now + 0.37;
+    const sub = c.createOscillator();
+    const subG = c.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(130.81, tBloom);
+    sub.frequency.exponentialRampToValueAtTime(65.41, tBloom + 0.44);
+    subG.gain.setValueAtTime(0.42, tBloom);
+    subG.gain.exponentialRampToValueAtTime(0.001, tBloom + 0.48);
+    sub.connect(subG);
+    subG.connect(c.destination);
+    sub.start(tBloom);
+    sub.stop(tBloom + 0.5);
+
+    const fifthChord = [
+      { dt: 0,     freq: 261.63, type: 'triangle', vol: 0.15, dur: 0.62 },
+      { dt: 0.022, freq: 392.00, type: 'triangle', vol: 0.14, dur: 0.62 },
+      { dt: 0.045, freq: 523.25, type: 'sawtooth', vol: 0.09, dur: 0.58 },
+      { dt: 0.068, freq: 783.99, type: 'sine',     vol: 0.12, dur: 0.56 },
+      { dt: 0.095, freq: 1174.66, type: 'sine',    vol: 0.085, dur: 0.52 }
+    ];
+    fifthChord.forEach((n) => {
+      const t0 = tBloom + n.dt;
+      const osc = c.createOscillator();
+      const f = c.createBiquadFilter();
+      const g = c.createGain();
+      osc.type = n.type;
+      osc.frequency.setValueAtTime(n.freq * 0.992, t0);
+      osc.frequency.exponentialRampToValueAtTime(n.freq, t0 + 0.08);
+      f.type = 'lowpass';
+      f.frequency.setValueAtTime(n.type === 'sawtooth' ? 2400 : 4800, t0);
+      g.gain.setValueAtTime(0.005, t0);
+      g.gain.linearRampToValueAtTime(n.vol, t0 + 0.045);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + n.dur);
+      osc.connect(f);
+      f.connect(g);
+      g.connect(c.destination);
+      osc.start(t0);
+      osc.stop(t0 + n.dur + 0.02);
+    });
+  }
+
   function vibrate(ms) {
     if (enabled && host.GameDevice?.pulse) {
       host.GameDevice.pulse(Math.min(60, Array.isArray(ms) ? ms[0] : ms));
@@ -610,6 +1217,13 @@
     interrupt,
     bankPot,
     mapZoom,
+    p5Click,
+    p5Slash,
+    p5CutIn,
+    p5Stamp,
+    p5AllOut,
+    p5Tick,
+    p5Awaken,
     vibrate
   };
 })(globalThis);

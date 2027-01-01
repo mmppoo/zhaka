@@ -1,12 +1,13 @@
-/* 《这卡我炸定了》v4.2 · 10 级全出血精印卡面渲染器 + 28 张实体卡库 + 物理元素协同 / 手工改卡 / 街区法宝
- * 彻底继承 3.0 原版精品全出血卡面结构（金属渐变框 + 凌厉斜切标级 + 流派燕尾旗 + 厚描边斜体卡名 + 金属星芒底饰），
- * 并精细区分 10 级稀有度（N→SSR）工艺与伪标残卡电影感灰阶裂纹。
+/* 《这卡我炸定了》v4.3 · 精简 4 流派 × 3 材质 × 4 反应 × 4 改卡 + 透明战力成长公式
+ * 彻底继承 3.0 原版精品全出血精印卡面结构（金属渐变框 + 凌厉斜切标级 + 流派燕尾旗 + 厚描边斜体卡名 + 金属星芒底饰），
+ * 并提供透明可算的升星 / 破壳 / 改卡力道计算器 getCardStats(card, opts)。
  */
 (function (host) {
   'use strict';
 
   const PI = Math.PI;
   const fonts = '"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif';
+  const clampInt = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
 
   // 10 级金属边框调色板（每级 5 色金属渐变 + 深底印色 + 辉光）
   const GRADES = [
@@ -24,174 +25,225 @@
 
   const GRADE_MAP = Object.fromEntries(GRADES.map((g) => [g.id, g]));
 
+  // 透明升星与伪标破壳成长倍率表（与 V4World 保持 100% 一致）
+  const MAX_STARS = 3;
+  const STAR_NEED = [0, 2, 3];               // 1★升2★需2片，2★升3★需3片
+  const STAR_MULT = [1.0, 1.0, 1.32, 1.72];  // 1★=1.00, 2★=1.32 (+32%), 3★=1.72 (+72%)
+  const PEEL_MULTS = [1.0, 2.45, 5.85, 10.0]; // 0阶 N? / 1阶 SR / 2阶 UR / 3阶 SSR
+  const PEEL_UNLOCK_STAGES = [
+    { stage: 0, grade: 'N',   unlockAct: 1, unlockLabel: '初始伪标残卡',           locked: false, lockReason: '' },
+    { stage: 1, grade: 'SR',  unlockAct: 1, unlockLabel: '梧桐小区破壳',           locked: false, lockReason: '' },
+    { stage: 2, grade: 'UR',  unlockAct: 2, unlockLabel: '青藤街区破壳',           locked: false, lockReason: '' },
+    { stage: 3, grade: 'SSR', unlockAct: 3, unlockLabel: '国运天外擂终极觉醒（锁定）', locked: true,  lockReason: '需踏上「云端天外擂 · 国运之战」方可解封最终 SSR 真身' }
+  ];
+
+  // 3 种一眼分清的物理卡质：纸（无角标）/ 厚（扣角撬边）/ 膜（斜切推滑）
+  const CORE_MATERIALS = ['thin', 'thick', 'film'];
   const MATERIALS = {
-    thin:  { id: 'thin',  name: '薄纸', tag: '薄', color: '#84f5be', mass: 0.85, friction: 4.8, suction: 0.12, curlEase: 1.25 },
-    thick: { id: 'thick', name: '厚卡', tag: '厚', color: '#a8e3ff', mass: 1.55, friction: 5.5, suction: 0.25, curlEase: 0.72 },
-    film:  { id: 'film',  name: '覆膜', tag: '膜', color: '#64ece0', mass: 1.05, friction: 1.9, suction: 0.88, curlEase: 0.65 },
-    iron:  { id: 'iron',  name: '铁卡', tag: '铁', color: '#ffca44', mass: 2.15, friction: 6.2, suction: 0.32, curlEase: 0.50 }
+    thin:  { id: 'thin',  name: '纸卡', short: '纸', tag: '',   color: '#84f5be', mass: 0.85, friction: 4.8, suction: 0.12, curlEase: 1.25, desc: '普通纸卡，轻薄吃风，翘边好吹' },
+    thick: { id: 'thick', name: '厚卡', short: '厚', tag: '厚', color: '#ffca44', mass: 1.72, friction: 5.7, suction: 0.26, curlEase: 0.64, desc: '加厚硬卡，沉重耐吹，先扣角撬边再灌风' },
+    film:  { id: 'film',  name: '膜卡', short: '膜', tag: '膜', color: '#64ece0', mass: 1.05, friction: 1.9, suction: 0.88, curlEase: 0.65, desc: '覆膜滑卡，贴地吸真空，侧手斜切推滑' }
   };
+  const MATERIAL_ALIASES = { iron: 'thick' };
+  Object.defineProperty(MATERIALS, 'iron', {
+    value: MATERIALS.thick,
+    enumerable: false,
+    configurable: true
+  });
 
+  function normalizeMaterial(matId) {
+    if (!matId) return 'thin';
+    const key = String(matId);
+    if (MATERIALS[key]) return MATERIALS[key].id;
+    return MATERIAL_ALIASES[key] || 'thin';
+  }
+
+  // 4 大一眼秒懂的核心流派：风 / 火 / 雷 / 铁
+  const CORE_SCHOOLS = ['wind', 'fire', 'volt', 'iron'];
   const SCHOOLS = {
-    wind:   { id: 'wind',   key: '风', name: '掀风', color: '#59e7d4', ink: '#065c5c' },
-    impact: { id: 'impact', key: '撞', name: '撞击', color: '#ffba49', ink: '#804108' },
-    heavy:  { id: 'heavy',  key: '重', name: '重压', color: '#ff824d', ink: '#8c2814' },
-    ember:  { id: 'ember',  key: '火', name: '爆燃', color: '#ff6e42', ink: '#942212' },
-    volt:   { id: 'volt',   key: '雷', name: '霜电', color: '#cba3ff', ink: '#532688' },
-    echo:   { id: 'echo',   key: '影', name: '接力', color: '#78f5a3', ink: '#125c30' }
+    wind: { id: 'wind', key: '风', name: '掀风', color: '#59e7d4', ink: '#065c5c', desc: '翘边暴击 + 尾流连掀' },
+    fire: { id: 'fire', key: '火', name: '爆燃', color: '#ff6e42', ink: '#942212', desc: '遇油膜气爆 + 翻卡炸邻卡' },
+    volt: { id: 'volt', key: '雷', name: '感电', color: '#cba3ff', ink: '#532688', desc: '遇水洼传导震翘全场' },
+    iron: { id: 'iron', key: '铁', name: '重撞', color: '#ffba49', ink: '#804108', desc: '硬砸叠卡 + 撞击连弹 + 留场接力' }
   };
+  const SCHOOL_ALIASES = { ember: 'fire', impact: 'iron', heavy: 'iron', echo: 'iron' };
+  for (const [alias, target] of Object.entries(SCHOOL_ALIASES)) {
+    Object.defineProperty(SCHOOLS, alias, {
+      value: SCHOOLS[target],
+      enumerable: false,
+      configurable: true
+    });
+  }
 
-  // 9 种物理×元素构筑标签（#6 Synergy & #20 Systems That Collide）
-  const TAGS = {
-    wind:  { id: 'wind',  name: '借风', short: '风', color: '#59e7d4' },
-    oil:   { id: 'oil',   name: '油膜', short: '油', color: '#d48cff' },
-    fire:  { id: 'fire',  name: '火星', short: '火', color: '#ff6e42' },
-    water: { id: 'water', name: '水润', short: '水', color: '#64d8ff' },
-    volt:  { id: 'volt',  name: '静电', short: '电', color: '#cba3ff' },
-    heavy: { id: 'heavy', name: '沉压', short: '重', color: '#ff9452' },
-    iron:  { id: 'iron',  name: '铁皮', short: '铁', color: '#ffca44' },
-    echo:  { id: 'echo',  name: '留场', short: '影', color: '#78f5a3' },
-    blade: { id: 'blade', name: '锋刃', short: '刃', color: '#7eeada' }
-  };
+  function normalizeSchool(schoolId) {
+    if (!schoolId) return 'wind';
+    const key = String(schoolId);
+    if (SCHOOLS[key]) return SCHOOLS[key].id;
+    return SCHOOL_ALIASES[key] || 'wind';
+  }
 
-  // 6 组乘法级联物理×元素反应定义（#6 / #20）
+  // 砍掉晦涩 9 标签展示（保留空对象防旧代码报错）
+  const TAGS = {};
+
+  // 4 条极直白核心物理反应（与 4 大流派一一对应）
   const SYNERGIES = [
     {
+      id: 'gap_cup',
+      school: 'wind',
+      name: '风吹翘边',
+      pair: '风 / 拱掌 + 翘边',
+      mult: 2.4,
+      color: '#59e7d4',
+      desc: '拍在翘起边外侧灌风，打出 ×2.4 风口暴击并掀动邻卡'
+    },
+    {
       id: 'oil_fire',
-      name: '闪燃气爆',
-      pair: '油膜 + 火星',
-      tags: ['oil', 'fire'],
-      mult: 2.2,
-      color: '#ff7d3b',
-      desc: '火系/爆燃或高速撞击触碰油膜，引爆垂直气爆 ×2.2 并掀翻邻卡'
+      school: 'fire',
+      name: '火炸油膜',
+      pair: '火卡 / 刷煤油 + 油膜',
+      mult: 2.1,
+      color: '#ff6e42',
+      desc: '火卡或煤油改卡命中油膜，引爆气浪 ×2.1 炸翻邻卡'
     },
     {
       id: 'water_volt',
-      name: '湿面感电',
-      pair: '水洼 + 静电',
-      tags: ['water', 'volt'],
+      school: 'volt',
+      name: '雷导水洼',
+      pair: '雷卡 / 绕铜丝 + 水洼',
       mult: 1.8,
       color: '#cba3ff',
-      desc: '雷电命中水洼或湿卡，连环电弧 ×1.8 震翘全场湿卡并破除吸地'
-    },
-    {
-      id: 'water_slice',
-      name: '冰壶弹珠',
-      pair: '水洼 + 斜切',
-      tags: ['water', 'blade'],
-      mult: 1.55,
-      color: '#5be8db',
-      desc: '斜切水洼或覆膜卡阻力锐减，超高速滑撞引发连环弹珠碰撞'
-    },
-    {
-      id: 'gap_cup',
-      name: '风口暴击',
-      pair: '翘边 + 拱掌',
-      tags: ['wind'],
-      mult: 2.8,
-      color: '#ffdf6b',
-      desc: '拱掌拍在高翘边外侧，高压灌风直冲最高 ×2.8 风口暴击'
+      desc: '雷卡或铜丝改卡打进水洼，电弧 ×1.8 震翘全场湿卡'
     },
     {
       id: 'iron_impact',
-      name: '重震连环',
-      pair: '铁皮 + 撞击',
-      tags: ['iron', 'heavy'],
-      mult: 1.75,
-      color: '#ffca44',
-      desc: '铁卡/贴铁重卡砸击或碰撞，以质量震波震翘并重伤周围卡阵'
-    },
-    {
-      id: 'relay_sweep',
-      name: '二段接力',
-      pair: '留场 + 扫过',
-      tags: ['echo'],
-      mult: 2.0,
-      color: '#78f5a3',
-      desc: '气浪扫过己方留场垫脚卡，二段借力弹射 ×2.0 直斩最近目标'
+      school: 'iron',
+      name: '铁撞连弹',
+      pair: '铁卡 / 贴铁片 + 砸撞留场',
+      mult: 1.7,
+      color: '#ffba49',
+      desc: '铁卡硬砸、撞击或留场接力，触发 ×1.7 震波连弹'
     }
   ];
   const SYNERGY_MAP = Object.fromEntries(SYNERGIES.map((s) => [s.id, s]));
+  Object.defineProperties(SYNERGY_MAP, {
+    relay_sweep: { value: SYNERGY_MAP.iron_impact, enumerable: false, configurable: true },
+    water_slice: { value: SYNERGY_MAP.water_volt, enumerable: false, configurable: true }
+  });
 
-  // 6 种手工改卡词条（真实改变物理参数或追加系统碰撞标签！）
+  // 4 种高辨识度手工改卡（分别对应风 / 火 / 雷 / 铁）
   const MODS = [
     {
       id: 'swallow_fold',
-      name: '折燕尾角',
+      name: '折燕尾',
       short: '燕尾',
+      school: 'wind',
       color: '#59e7d4',
-      addTags: ['wind'],
-      phys: { gapBonus: 6, reachMult: 1.12, dmgMult: 1.1 },
-      desc: '卡角折出燕尾导风槽：进风判定 +6°，气浪覆盖 +12%，追加「风」标签'
-    },
-    {
-      id: 'iron_plate',
-      name: '背面贴铁片',
-      short: '贴铁',
-      color: '#ffca44',
-      addTags: ['iron', 'heavy'],
-      phys: { massMult: 1.55, impactMult: 1.35, pryBonus: 5 },
-      desc: '背面贴一层薄铁片：质量 ×1.55，撞击与砸卡传力 ×1.35，撬角 +5°，追加「铁/重」标签'
-    },
-    {
-      id: 'talc_powder',
-      name: '撒滑石粉',
-      short: '滑粉',
-      color: '#7eeada',
-      addTags: ['blade'],
-      phys: { suctionMult: 0.35, slideMult: 1.45, frictionMult: 0.65 },
-      desc: '卡面抹满滑石粉：无视 65% 覆膜真空吸力，斜切推滑速度 ×1.45，追加「刃」标签'
+      atkRate: 0.15,
+      phys: { gapBonus: 7, gapDmgMult: 1.13, reachMult: 1.14 },
+      desc: '翘边风口伤害 +30%，基础力道 +15%，归属风'
     },
     {
       id: 'kerosene_coat',
-      name: '刷煤油膜',
+      name: '刷煤油',
       short: '煤油',
-      color: '#ff7d3b',
-      addTags: ['oil', 'fire'],
+      school: 'fire',
+      color: '#ff6e42',
+      atkRate: 0.20,
       phys: { igniteOil: true, oilSplash: true, wakeMult: 1.25 },
-      desc: '卡边刷薄层煤油：命中溅油并引爆闪燃气爆，尾流增幅 25%，追加「油/火」标签'
+      desc: '命中留油并引爆气浪，力道 +20%，归属火'
     },
     {
       id: 'copper_wire',
-      name: '绕铜丝导电',
+      name: '绕铜丝',
       short: '铜丝',
+      school: 'volt',
       color: '#cba3ff',
-      addTags: ['volt'],
-      phys: { conductVolt: true, wetMult: 1.3, curlBonus: 6 },
-      desc: '卡缘绕一圈细铜丝：打进水洼/湿卡必触发连环感电，湿面增伤 30%，追加「电」标签'
+      atkRate: 0.20,
+      phys: { conductVolt: true, wetMult: 1.22, curlBonus: 6 },
+      desc: '遇水洼感电全翘，力道 +20%，归属雷'
     },
     {
-      id: 'bounce_glue',
-      name: '贴回弹胶',
-      short: '弹胶',
-      color: '#78f5a3',
-      addTags: ['echo'],
-      phys: { bounceMult: 1.45, relayMult: 1.45, collisionMult: 1.3 },
-      desc: '背面贴橡皮回弹胶：撞沿反弹与碰撞传力大增，留场二段接力 ×1.45，追加「影」标签'
+      id: 'iron_plate',
+      name: '贴铁片',
+      short: '贴铁',
+      school: 'iron',
+      color: '#ffba49',
+      atkRate: 0.35,
+      phys: { massMult: 1.50, impactMult: 1.18, pryBonus: 5, collisionMult: 1.28, relayMult: 1.25 },
+      desc: '砸击与撞卡力道 +35%，撬边 +5°，归属铁'
     }
   ];
   const MOD_MAP = Object.fromEntries(MODS.map((m) => [m.id, m]));
+  const MOD_ALIASES = {
+    // 兼容旧版 6 改卡与旧存档别名
+    talc_powder: 'swallow_fold',
+    bounce_glue: 'iron_plate',
+    fold: 'swallow_fold',
+    swallow: 'swallow_fold',
+    talc: 'swallow_fold',
+    powder: 'swallow_fold',
+    '折燕尾角': 'swallow_fold',
+    '折燕尾': 'swallow_fold',
+    '撒滑石粉': 'swallow_fold',
+    '抹滑石粉': 'swallow_fold',
+    oil: 'kerosene_coat',
+    kerosene: 'kerosene_coat',
+    '刷煤油膜': 'kerosene_coat',
+    '刷煤油': 'kerosene_coat',
+    copper: 'copper_wire',
+    wire: 'copper_wire',
+    '绕铜丝导电': 'copper_wire',
+    '绕铜丝': 'copper_wire',
+    iron: 'iron_plate',
+    plate: 'iron_plate',
+    glue: 'iron_plate',
+    bounce: 'iron_plate',
+    '背面贴铁片': 'iron_plate',
+    '贴铁片': 'iron_plate',
+    '贴回弹胶': 'iron_plate',
+    '双面回弹胶': 'iron_plate'
+  };
+  for (const [alias, target] of Object.entries(MOD_ALIASES)) {
+    if (!Object.prototype.hasOwnProperty.call(MOD_MAP, alias)) {
+      Object.defineProperty(MOD_MAP, alias, {
+        value: MOD_MAP[target],
+        enumerable: false,
+        configurable: true
+      });
+    }
+  }
+
+  function resolveMod(modInput) {
+    if (!modInput) return null;
+    if (typeof modInput === 'object') {
+      if (modInput.id && MOD_MAP[modInput.id]) return MOD_MAP[modInput.id];
+      return modInput.phys ? modInput : null;
+    }
+    const key = String(modInput);
+    return MOD_MAP[key] || MOD_MAP[MOD_ALIASES[key]] || null;
+  }
 
   // 6 件街区法宝（局内/长期被动改写物理规则）
   const RELICS = [
     {
       id: 'old_magnet',
       name: '旧磁铁',
-      tag: '破铁重击',
+      tag: '破厚重击',
       iconIdx: 1,
       tile: 4,
       color: '#ff9452',
       effect: { armorMult: 1.32, collisionMult: 1.25 },
-      desc: '从旧喇叭拆下的磁铁：对厚卡与铁卡伤害 ×1.32，撞击传力 +25%'
+      desc: '对厚卡伤害 ×1.32，撞击传力 +25%'
     },
     {
       id: 'marble_jar',
       name: '弹珠罐',
-      tag: '弹珠连撞',
+      tag: '撞击连弹',
       iconIdx: 2,
       tile: 5,
       color: '#5be8db',
       effect: { collisionMult: 1.55, bankMult: 1.55, pushMult: 1.22 },
-      desc: '装满玻璃弹珠的铁罐：撞卡与撞沿伤害 ×1.55，卡片推滑初速 +22%'
+      desc: '撞卡与撞沿伤害 ×1.55，推滑初速 +22%'
     },
     {
       id: 'jade_gourd',
@@ -201,7 +253,7 @@
       tile: 6,
       color: '#78f5a3',
       effect: { wakeRadiusMult: 1.28, wakeDmgMult: 1.35, multiFlipBonus: 0.18 },
-      desc: '小卖部玻璃柜镇摊物件：翻卡尾流范围 +28%、尾流伤害 ×1.35，多翻越震越猛'
+      desc: '翻卡尾流范围 +28%、伤害 ×1.35，连翻更猛'
     },
     {
       id: 'iron_beads',
@@ -211,7 +263,7 @@
       tile: 3,
       color: '#ffca44',
       effect: { heavyFlipShock: true, shockDmg: 32, shockCurl: 10 },
-      desc: '沉甸甸的乌铁珠串：每翻掉厚卡、铁卡或阵眼卡，向全场再震一圈重波并撬翘 +10°'
+      desc: '每翻掉厚卡或阵眼卡，全场震波再撬 +10°'
     },
     {
       id: 'folding_fan',
@@ -221,7 +273,7 @@
       tile: 7,
       color: '#ffdf6b',
       effect: { wideSweet: true, windMult: 1.22 },
-      desc: '凉亭借风竹骨折扇：巧劲完美窗口扩宽至 62%~94%，拱掌与风系伤害 ×1.22'
+      desc: '巧劲绿窗扩至 62%~94%，风卡与拱掌 ×1.22'
     },
     {
       id: 'chalk_dust',
@@ -231,147 +283,213 @@
       tile: 8,
       color: '#d8e9ff',
       effect: { pryBonus: 5, sweetBonus: 0.2 },
-      desc: '讲台蹭来的半盒白粉笔灰：出拍不打滑，所有手法撬角 +5°，巧劲暴击倍率再 +0.20×'
+      desc: '所有手法撬角 +5°，巧劲暴击倍率再 +0.20×'
     }
   ];
   const RELIC_MAP = Object.fromEntries(RELICS.map((r) => [r.id, r]));
 
-  // 28 张实体卡库（覆盖 N / R / NR / SR / HR / PR / UR / SP / MR + 4 张伪标残卡 → 国运 SSR）
+  function buildFakeStages(cfg) {
+    return [
+      {
+        stage: 0,
+        grade: 'N',
+        title: cfg.s0Title,
+        tag: 'N? 异样残卡',
+        unlockAct: 1,
+        unlockLabel: '初始伪标残卡',
+        locked: false,
+        desc: cfg.s0Desc
+      },
+      {
+        stage: 1,
+        grade: 'SR',
+        title: cfg.s1Title,
+        tag: '一阶破壳 · 梧桐小区',
+        unlockAct: 1,
+        unlockLabel: '梧桐小区破壳',
+        locked: false,
+        desc: cfg.s1Desc
+      },
+      {
+        stage: 2,
+        grade: 'UR',
+        title: cfg.s2Title,
+        tag: '二阶破壳 · 青藤街区',
+        unlockAct: 2,
+        unlockLabel: '青藤街区破壳',
+        locked: false,
+        desc: cfg.s2Desc
+      },
+      {
+        stage: 3,
+        grade: 'SSR',
+        title: cfg.s3Title,
+        tag: '终极觉醒 · 国运天外擂',
+        unlockAct: 3,
+        unlockLabel: '国运天外擂终极觉醒（锁定）',
+        locked: true,
+        lockReason: '需踏上「云端天外擂 · 国运之战」方可解封最终 SSR 真身',
+        desc: cfg.s3Desc
+      }
+    ];
+  }
+
+  // 28 张实体卡库（统一归并至 4 核心流派 wind/fire/volt/iron × 3 核心材质 thin/thick/film）
   const CARDS = [
     // N 普卡 (4)
-    { id: 'n_bear',       name: '黑熊精',   grade: 'N',  mat: 'thick', school: 'heavy',  tags: ['heavy'],          sheet: 'fire',     tile: 5, power: 18,  flavor: '小卖部五毛包常客，纸板厚实，石头爱拿来垫底。', perk: '扣角撬边额外增加 6° 翘角' },
-    { id: 'n_fish',       name: '沙悟净',   grade: 'N',  mat: 'thin',  school: 'wind',   tags: ['wind', 'water'],  sheet: 'wind',     tile: 6, power: 14,  flavor: '薄纸轻卡，边角吃风，最适合练拱掌。', perk: '拱掌气浪范围扩大 14%' },
-    { id: 'n_wind',       name: '黄风怪',   grade: 'N',  mat: 'thin',  school: 'wind',   tags: ['wind'],           sheet: 'wind',     tile: 4, power: 16,  flavor: '进风口大，顺缝一吹能带起一片尘土。', perk: '进风钻缝系数提升 18%' },
-    { id: 'n_bug',        name: '九头虫',   grade: 'N',  mat: 'film',  school: 'volt',   tags: ['water', 'oil'],   sheet: 'fire',     tile: 6, power: 19,  flavor: '亮面滑卡，沾上水洼滑得像泥鳅。', perk: '水洼内滑动阻力大幅下降' },
+    { id: 'n_bear',       name: '黑熊精',   grade: 'N',  mat: 'thick', school: 'iron', tags: ['iron'], sheet: 'fire',     tile: 5, power: 18,  flavor: '小卖部五毛包常客，纸板厚实耐砸。', perk: '扣角撬边多翘 6°，砸卡更沉' },
+    { id: 'n_fish',       name: '沙悟净',   grade: 'N',  mat: 'thin',  school: 'wind', tags: ['wind'], sheet: 'wind',     tile: 6, power: 14,  flavor: '普通薄纸轻卡，边角吃风好上手。', perk: '拱掌气浪宽一圈，好吹翘边' },
+    { id: 'n_wind',       name: '黄风怪',   grade: 'N',  mat: 'thin',  school: 'wind', tags: ['wind'], sheet: 'wind',     tile: 4, power: 16,  flavor: '顺缝一吹就带起尘土的小区旧卡。', perk: '钻缝借风更猛，翘边翻得快' },
+    { id: 'n_bug',        name: '九头虫',   grade: 'N',  mat: 'film',  school: 'volt', tags: ['volt'], sheet: 'fire',     tile: 6, power: 19,  flavor: '亮面覆膜滑卡，沾水滑得像泥鳅。', perk: '水洼里极滑，撞卡顺带感电' },
 
     // R 铜精印 (4)
-    { id: 'r_horse',      name: '白龙马',   grade: 'R',  mat: 'film',  school: 'impact', tags: ['blade', 'water'], sheet: 'wind',     tile: 1, power: 34,  flavor: '阿满最爱的铜边滑卡，侧切撞卡极其凶狠。', perk: '斜切推力提升 35%，撞卡传力大增' },
-    { id: 'r_pig',        name: '猪八戒',   grade: 'R',  mat: 'thick', school: 'heavy',  tags: ['heavy', 'oil'],   sheet: 'wind',     tile: 5, power: 36,  flavor: '粘过两层硬纸板，拍下去井盖嗡嗡震。', perk: '震地波令周围卡集体微翘' },
-    { id: 'r_thunder',    name: '雷公',     grade: 'R',  mat: 'thin',  school: 'volt',   tags: ['volt', 'wind'],   sheet: 'thunder',  tile: 6, power: 38,  flavor: '遇上雨后水洼居然真的会劈啪引电。', perk: '水洼感电，震起全水洼贴地卡' },
-    { id: 'r_flash',      name: '电母',     grade: 'R',  mat: 'film',  school: 'volt',   tags: ['volt', 'blade'],  sheet: 'thunder',  tile: 7, power: 35,  flavor: '反光刺眼，专破贴地吸真空的覆膜卡。', perk: '无视覆膜卡半数真空减伤' },
+    { id: 'r_horse',      name: '白龙马',   grade: 'R',  mat: 'film',  school: 'iron', tags: ['iron'], sheet: 'wind',     tile: 1, power: 34,  flavor: '阿满最爱的铜边滑卡，推撞极其凶狠。', perk: '斜切推滑极猛，撞卡连弹翻面' },
+    { id: 'r_pig',        name: '猪八戒',   grade: 'R',  mat: 'thick', school: 'iron', tags: ['iron'], sheet: 'wind',     tile: 5, power: 36,  flavor: '粘过两层硬纸板，拍下井盖嗡嗡震。', perk: '厚卡重砸震井盖，邻卡齐翘' },
+    { id: 'r_thunder',    name: '雷公',     grade: 'R',  mat: 'thin',  school: 'volt', tags: ['volt'], sheet: 'thunder',  tile: 6, power: 38,  flavor: '雨后打进水洼竟会劈啪引电。', perk: '打进水洼连环感电，湿卡全翘' },
+    { id: 'r_flash',      name: '电母',     grade: 'R',  mat: 'film',  school: 'volt', tags: ['volt'], sheet: 'thunder',  tile: 7, power: 35,  flavor: '反光刺眼，专破贴地吸死的覆膜卡。', perk: '专克覆膜吸地，水洼传导增伤' },
 
     // NR 镭射闪 (4)
-    { id: 'nr_fire',      name: '红孩儿',   grade: 'NR', mat: 'thin',  school: 'ember',  tags: ['fire'],           sheet: 'fire',     tile: 2, power: 54,  flavor: '斜着太阳看带彩虹镭射光，翻面带火浪。', perk: '翻卡瞬间爆燃，震翻邻近翘边卡' },
-    { id: 'nr_axe',       name: '巨灵神',   grade: 'NR', mat: 'iron',  school: 'heavy',  tags: ['iron', 'heavy'],  sheet: 'fire',     tile: 4, power: 58,  flavor: '铁皮压边款，甩出去能把整摞叠卡砸散。', perk: '飞卡砸击动量提升 45%' },
-    { id: 'nr_rain',      name: '雨师',     grade: 'NR', mat: 'film',  school: 'volt',   tags: ['water', 'volt'],  sheet: 'moon',     tile: 4, power: 52,  flavor: '雨桐套了两层透明膜，平拍几乎纹丝不动。', perk: '斜切破膜并溅射感电水花' },
-    { id: 'nr_oil',       name: '火德星君', grade: 'NR', mat: 'film',  school: 'ember',  tags: ['oil', 'fire'],    sheet: 'fire',     tile: 3, power: 56,  flavor: '红漆油亮镭射卡，擦过井盖油膜瞬间轰出火柱。', perk: '命中溅油并直接引爆油膜闪燃气爆' },
+    { id: 'nr_fire',      name: '红孩儿',   grade: 'NR', mat: 'thin',  school: 'fire', tags: ['fire'], sheet: 'fire',     tile: 2, power: 54,  flavor: '彩虹镭射闪卡，翻面自带烈焰气浪。', perk: '翻卡自带火浪，顺势炸翻邻卡' },
+    { id: 'nr_axe',       name: '巨灵神',   grade: 'NR', mat: 'thick', school: 'iron', tags: ['iron'], sheet: 'fire',     tile: 4, power: 58,  flavor: '压边加厚重卡，一甩就能砸散叠堆。', perk: '超重硬卡，飞卡一下砸散叠堆' },
+    { id: 'nr_rain',      name: '雨师',     grade: 'NR', mat: 'film',  school: 'volt', tags: ['volt'], sheet: 'moon',     tile: 4, power: 52,  flavor: '雨桐套了两层膜，平拍几乎纹丝不动。', perk: '斜切破膜溅电花，震翘水洼卡' },
+    { id: 'nr_oil',       name: '火德星君', grade: 'NR', mat: 'film',  school: 'fire', tags: ['fire'], sheet: 'fire',     tile: 3, power: 56,  flavor: '红漆油亮镭射卡，擦过油膜轰出火柱。', perk: '命中留油膜，遇火炸翻一片' },
 
     // SR 银紫烫 (4)
-    { id: 'sr_bull',      name: '牛魔王',   grade: 'SR', mat: 'iron',  school: 'impact', tags: ['iron', 'fire'],   sheet: 'fire',     tile: 1, power: 78,  flavor: '银紫烫边稀卡，撞到井沿反弹越撞越猛。', perk: '撞击井沿反弹不减速' },
-    { id: 'sr_fan',       name: '铁扇公主', grade: 'SR', mat: 'thin',  school: 'wind',   tags: ['wind', 'fire'],   sheet: 'wind',     tile: 3, power: 80,  flavor: '一掌掀起旋风，翘边卡遇上直接起飞。', perk: '掀翻后向四周再刮二段上升气流' },
-    { id: 'sr_bird',      name: '精卫',     grade: 'SR', mat: 'thick', school: 'echo',   tags: ['echo', 'wind'],   sheet: 'moon',     tile: 1, power: 76,  flavor: '韧性十足，留在场上可借力二次弹射。', perk: '飞卡留场接力伤害翻倍' },
-    { id: 'sr_roc',       name: '金翅大鹏', grade: 'SR', mat: 'thin',  school: 'wind',   tags: ['wind', 'blade'],  sheet: 'wind',     tile: 2, power: 84,  flavor: '双翼裁风如刃，贴地斜切能横穿整个井盖。', perk: '斜切风刃加长并触发水洼冰壶滑撞' },
+    { id: 'sr_bull',      name: '牛魔王',   grade: 'SR', mat: 'thick', school: 'iron', tags: ['iron'], sheet: 'fire',     tile: 1, power: 78,  flavor: '银紫烫边硬卡，撞到井沿反弹更猛。', perk: '撞井沿反弹不减速，越撞越狠' },
+    { id: 'sr_fan',       name: '铁扇公主', grade: 'SR', mat: 'thin',  school: 'wind', tags: ['wind'], sheet: 'wind',     tile: 3, power: 80,  flavor: '一掌掀起旋风，翘边卡遇上直接起飞。', perk: '掀翻后再卷旋风，连吹邻近翘边' },
+    { id: 'sr_bird',      name: '精卫',     grade: 'SR', mat: 'thick', school: 'iron', tags: ['iron'], sheet: 'moon',     tile: 1, power: 76,  flavor: '韧性十足，留在场上可借力二次弹射。', perk: '飞卡留场当跳板，扫过接力翻倍' },
+    { id: 'sr_roc',       name: '金翅大鹏', grade: 'SR', mat: 'thin',  school: 'wind', tags: ['wind'], sheet: 'wind',     tile: 2, power: 84,  flavor: '双翼裁风如刃，贴地斜切横穿井盖。', perk: '斜切风道加长，横穿井盖连扫' },
 
     // HR 浮雕稀 (2)
-    { id: 'hr_bow',       name: '后羿',     grade: 'HR', mat: 'thick', school: 'impact', tags: ['blade', 'fire'],  sheet: 'creation', tile: 1, power: 112, flavor: '立体浮雕压纹，文具街镇店珍藏。', perk: '斜切风道加长，贯穿远端目标' },
-    { id: 'hr_zhurong',   name: '祝融',     grade: 'HR', mat: 'thick', school: 'ember',  tags: ['fire', 'oil'],    sheet: 'creation', tile: 3, power: 118, flavor: '赤金火纹浮雕，沾到一滴煤油便能连环闪燃。', perk: '翻卡爆发广域烈焰，连环引燃全场油膜' },
+    { id: 'hr_bow',       name: '后羿',     grade: 'HR', mat: 'thick', school: 'iron', tags: ['iron'], sheet: 'creation', tile: 1, power: 112, flavor: '立体浮雕压纹，文具街镇店珍藏。', perk: '长距重切贯远端，撞击力道足' },
+    { id: 'hr_zhurong',   name: '祝融',     grade: 'HR', mat: 'thick', school: 'fire', tags: ['fire'], sheet: 'creation', tile: 3, power: 118, flavor: '赤金火纹浮雕，沾油便能连环引爆。', perk: '翻卡烈焰爆燃，连炸全场油膜' },
 
     // PR 满幅异画 (2)
-    { id: 'pr_snake',     name: '白素贞',   grade: 'PR', mat: 'film',  school: 'volt',   tags: ['water', 'volt'],  sheet: 'lake',     tile: 0, power: 138, flavor: '满幅特种异画纸，触手冰凉极滑。', perk: '切风附带霜电破防' },
-    { id: 'pr_leizhenzi', name: '雷震子',   grade: 'PR', mat: 'thin',  school: 'volt',   tags: ['volt', 'wind'],   sheet: 'thunder',  tile: 0, power: 144, flavor: '风雷双翼异画卡，打进水洼电弧串成整张雷网。', perk: '感电电弧范围大幅扩大并追加风力掀角' },
+    { id: 'pr_snake',     name: '白素贞',   grade: 'PR', mat: 'film',  school: 'volt', tags: ['volt'], sheet: 'lake',     tile: 0, power: 138, flavor: '满幅特种异画膜卡，触手冰凉极滑。', perk: '极滑膜卡配感电，轻松破膜破防' },
+    { id: 'pr_leizhenzi', name: '雷震子',   grade: 'PR', mat: 'thin',  school: 'volt', tags: ['volt'], sheet: 'thunder',  tile: 0, power: 144, flavor: '风雷双翼异画，打进水洼串成雷网。', perk: '水洼拉出广域雷网，全员震翘' },
 
     // UR 碎钻烫金 (2)
-    { id: 'ur_axe',       name: '盘古',     grade: 'UR', mat: 'iron',  school: 'heavy',  tags: ['iron', 'heavy'],  sheet: 'creation', tile: 0, power: 185, flavor: '碎钻烫金重卡，扣角一砸半桌起翘。', perk: '扣角震波扩大，无视叠压减伤' },
-    { id: 'ur_xiangyu',   name: '项羽',     grade: 'UR', mat: 'iron',  school: 'heavy',  tags: ['iron', 'heavy'],  sheet: 'history',  tile: 1, power: 192, flavor: '烫金玄铁霸王重卡，撞上邻卡震得半桌同时弹起。', perk: '重震连环伤害翻倍，撞卡震翻周围残血卡' },
+    { id: 'ur_axe',       name: '盘古',     grade: 'UR', mat: 'thick', school: 'iron', tags: ['iron'], sheet: 'creation', tile: 0, power: 185, flavor: '碎钻烫金重卡，扣角一砸半桌起翘。', perk: '扣角重震无视叠压，一砸半桌翘' },
+    { id: 'ur_xiangyu',   name: '项羽',     grade: 'UR', mat: 'thick', school: 'iron', tags: ['iron'], sheet: 'history',  tile: 1, power: 192, flavor: '烫金霸王重卡，撞卡震得半桌弹起。', perk: '重撞震波翻倍，撞卡连掀残血' },
 
     // SP 赛事特典 (1)
-    { id: 'sp_fan',       name: '诸葛亮',   grade: 'SP', mat: 'thin',  school: 'wind',   tags: ['wind', 'echo'],   sheet: 'history',  tile: 3, power: 220, flavor: '赛事折光特典，借风放大一切进风口。', perk: '翘边暴击倍率大幅提高，巧劲窗口加宽' },
+    { id: 'sp_fan',       name: '诸葛亮',   grade: 'SP', mat: 'thin',  school: 'wind', tags: ['wind'], sheet: 'history',  tile: 3, power: 220, flavor: '赛事折光特典，借风放大一切进风口。', perk: '风口暴击大涨，巧劲绿窗更宽' },
 
     // MR 黑金秘藏 (1)
-    { id: 'mr_sword',     name: '韩信',     grade: 'MR', mat: 'iron',  school: 'echo',   tags: ['echo', 'blade'],  sheet: 'history',  tile: 0, power: 290, flavor: '黑金秘藏，手感沉重如冷铁。', perk: '飞卡留场与借力爆发成倍提升' },
+    { id: 'mr_sword',     name: '韩信',     grade: 'MR', mat: 'thick', school: 'iron', tags: ['iron'], sheet: 'history',  tile: 0, power: 290, flavor: '黑金秘藏，手感沉重如冷铁。', perk: '飞卡留场二段连弹，重撞翻倍' },
 
-    // 主角特质：4 张伪标残卡（灰阶石雕质感 + N?/R? 廉价标签 + 暗金裂纹，剥壳逐阶升至国运 SSR）
+    // 主角特质：4 张伪标残卡（严格 4 阶：0: N? / 1: SR 梧桐小区 / 2: UR 青藤街区 / 3: SSR 国运天外擂锁定）
     {
       id: 'fake_wukong',
       isFake: true,
       fakeName: '一块石头',
       fakeTag: '战力 0',
-      fakeHint: '被机器印成 0 战力废卡，掂在手里却沉得像块铁，边缝透出一丝金芒。',
+      fakeHint: '印成 0 战力废卡，掂在手里沉得像铁，边缝透出一丝金芒。',
       name: '孙悟空',
       grade: 'N',
-      stages: [
-        { grade: 'N',   title: '一块石头', tag: 'N? 异样残卡', desc: '机器误标为 0 战力废卡，但重量反常、边缘微烫。' },
-        { grade: 'SR',  title: '石猴初醒', tag: '一阶揭膜',   desc: '假漆剥落一角！砸卡震出金色涟漪，轻松打穿高阶卡。' },
-        { grade: 'UR',  title: '齐天大圣', tag: '二阶识名',   desc: '金箍横扫！任意手法引动强气浪与撞击，叠卡一击散架。' },
-        { grade: 'SSR', title: '孙悟空',   tag: '国运真身',   desc: '国运唯一级真身觉醒！出招显大圣金影，掀翻全场引爆连翻！' }
-      ],
-      mat: 'iron',
-      school: 'ember',
-      tags: ['fire', 'iron'],
+      stages: buildFakeStages({
+        s0Title: '一块石头',
+        s0Desc: '误印成 0 战力废卡，重量反常、边缘微烫。',
+        s1Title: '石猴初醒',
+        s1Desc: '梧桐小区破壳！砸卡震出金浪，翻卡自带爆燃。',
+        s2Title: '齐天大圣',
+        s2Desc: '青藤街区破壳！金箍横扫，气浪与重撞一击散阵。',
+        s3Title: '孙悟空',
+        s3Desc: '国运天外擂终极觉醒！大圣金影现世，连翻全场！'
+      }),
+      mat: 'thick',
+      school: 'fire',
+      tags: ['fire'],
       sheet: 'fire',
       tile: 0,
       power: 0,
+      realBasePower: 36,
       truePower: 999,
-      perk: '伪标残卡 · 亲手擦漆可逐阶觉醒为国运 SSR'
+      perk: '伪标残卡，擦漆逐阶觉醒显真身'
     },
     {
       id: 'fake_nuwa',
       isFake: true,
       fakeName: '补锅姑娘',
       fakeTag: '战力 0',
-      fakeHint: '一毛筐里没人要的灰卡，可那五块石头在逆光下隐约流光。',
+      fakeHint: '一毛筐里没人要的灰卡，逆光下五块石头隐约流光。',
       name: '女娲',
       grade: 'N',
-      stages: [
-        { grade: 'N',   title: '补锅姑娘', tag: 'N? 异样残卡', desc: '被嫌弃的三毛灰卡，却总能把旁边厚卡悄悄震松。' },
-        { grade: 'SR',  title: '五色石影', tag: '一阶揭膜',   desc: '漆面剥落！出拍溅射灵石冲击，令贴地卡自行翘角。' },
-        { grade: 'UR',  title: '补天神女', tag: '二阶识名',   desc: '五色神光点砸硬卡，制造绝佳进风口。' },
-        { grade: 'SSR', title: '女娲',     tag: '国运真身',   desc: '国运唯一级！无视真空吸附与铁壁，连环掀翻全场！' }
-      ],
+      stages: buildFakeStages({
+        s0Title: '补锅姑娘',
+        s0Desc: '嫌弃的三毛灰卡，拍下却能把旁卡悄悄震翘。',
+        s1Title: '五色石影',
+        s1Desc: '梧桐小区破壳！出拍溅射灵石电光，贴地卡自翘。',
+        s2Title: '补天神女',
+        s2Desc: '青藤街区破壳！五色神光点砸硬卡，水洼连电。',
+        s3Title: '女娲',
+        s3Desc: '国运天外擂终极觉醒！无视吸地与厚卡连环掀翻！'
+      }),
       mat: 'thick',
       school: 'volt',
-      tags: ['volt', 'heavy'],
+      tags: ['volt'],
       sheet: 'sky',
       tile: 0,
       power: 0,
+      realBasePower: 36,
       truePower: 999,
-      perk: '伪标残卡 · 五色石自动撬起全场贴地卡'
+      perk: '伪标残卡，震起贴地卡顺带感电'
     },
     {
       id: 'fake_nezha',
       isFake: true,
       fakeName: '卖轮子的',
       fakeTag: '战力 0',
-      fakeHint: '被错归进交通道具类的旧卡，搓开卡角时指尖莫名发烫。',
+      fakeHint: '错归进道具类的旧卡，搓开卡角指尖莫名发烫。',
       name: '哪吒',
       grade: 'N',
-      stages: [
-        { grade: 'N',   title: '卖轮子的', tag: 'N? 异样残卡', desc: '图鉴标成修车道具，滑行撞击却快得离谱。' },
-        { grade: 'SR',  title: '风火双轮', tag: '一阶揭膜',   desc: '假漆烧焦剥落！滑过之处自带爆燃火浪。' },
-        { grade: 'UR',  title: '三坛海会', tag: '二阶识名',   desc: '火环连撞，专收已经翘边的厚卡与铁卡。' },
-        { grade: 'SSR', title: '哪吒',     tag: '国运真身',   desc: '国运唯一级！风火轮踏碎井盖，火浪连环引爆整桌！' }
-      ],
+      stages: buildFakeStages({
+        s0Title: '卖轮子的',
+        s0Desc: '标成修车道具，滑行撞卡却快得离谱。',
+        s1Title: '风火双轮',
+        s1Desc: '梧桐小区破壳！滑过之处自带爆燃火浪。',
+        s2Title: '三坛海会',
+        s2Desc: '青藤街区破壳！火环连撞，专收翘边厚卡。',
+        s3Title: '哪吒',
+        s3Desc: '国运天外擂终极觉醒！风火轮连环引爆整桌！'
+      }),
       mat: 'film',
-      school: 'ember',
-      tags: ['fire', 'blade'],
+      school: 'fire',
+      tags: ['fire'],
       sheet: 'fire',
       tile: 8,
       power: 0,
+      realBasePower: 36,
       truePower: 999,
-      perk: '伪标残卡 · 滑行燃火，撞卡引爆气浪'
+      perk: '伪标残卡，滑行燃火撞卡引气爆'
     },
     {
       id: 'fake_erlang',
       isFake: true,
       fakeName: '遛狗的',
       fakeTag: '战力 1',
-      fakeHint: '印得灰蒙蒙的路人卡，额头中间那道竖纹晃动时却闪过银光。',
+      fakeHint: '印得灰蒙蒙的路人卡，额头竖纹晃动时闪过银光。',
       name: '二郎神',
-      grade: 'R',
-      stages: [
-        { grade: 'R',   title: '遛狗的',   tag: 'R? 异样残卡', desc: '不起眼的街坊卡，平拍覆盖范围却比常卡宽一圈。' },
-        { grade: 'SR',  title: '清源真君', tag: '一阶揭膜',   desc: '气浪大幅加宽，轻松扫穿散落卡阵。' },
-        { grade: 'UR',  title: '天眼破阵', tag: '二阶识名',   desc: '洞穿一切覆膜真空吸附与叠压减伤。' },
-        { grade: 'SSR', title: '二郎神',   tag: '国运真身',   desc: '国运唯一级！天眼洞开，破防收割全场！' }
-      ],
+      grade: 'N',
+      stages: buildFakeStages({
+        s0Title: '遛狗的',
+        s0Desc: '不起眼的街坊卡，平拍气浪却比常卡宽一圈。',
+        s1Title: '清源真君',
+        s1Desc: '梧桐小区破壳！掀风气浪加宽，扫穿散落卡阵。',
+        s2Title: '天眼破阵',
+        s2Desc: '青藤街区破壳！洞穿覆膜吸地与叠压减伤。',
+        s3Title: '二郎神',
+        s3Desc: '国运天外擂终极觉醒！天眼洞开，破防收割全场！'
+      }),
       mat: 'thick',
       school: 'wind',
-      tags: ['wind', 'blade'],
+      tags: ['wind'],
       sheet: 'wind',
       tile: 0,
       power: 1,
+      realBasePower: 36,
       truePower: 999,
-      perk: '伪标残卡 · 天眼洞穿贴地吸附'
+      perk: '伪标残卡，掀风破膜无视叠压'
     }
   ];
 
@@ -390,6 +508,98 @@
       im.onerror = () => { resolve(); };
       im.src = basePath + key + '.webp';
     })));
+  }
+
+  function resolveCard(cardOrId) {
+    if (!cardOrId) return CARDS[0];
+    if (typeof cardOrId === 'string') return CARD_MAP[cardOrId] || CARDS[0];
+    if (cardOrId.cardId && CARD_MAP[cardOrId.cardId]) return CARD_MAP[cardOrId.cardId];
+    if (cardOrId.id && CARD_MAP[cardOrId.id]) return CARD_MAP[cardOrId.id];
+    return cardOrId;
+  }
+
+  function calcAtkNumbers(baseAtk, peelMult, starMult, modObj, bonusPower) {
+    const coreAtk = Math.max(1, Math.round(baseAtk * peelMult * starMult + bonusPower));
+    const modRate = modObj ? (modObj.atkRate || 0) : 0;
+    const modBonus = modRate > 0 ? Math.max(1, Math.round(coreAtk * modRate)) : 0;
+    return { coreAtk, modBonus, atk: coreAtk + modBonus };
+  }
+
+  /**
+   * 透明可见的变强数值计算器
+   * @param {object|string} cardOrId 卡牌定义、卡牌 ID 或收藏项
+   * @param {{ peelStage?: number, stars?: number, modId?: string|null, bonusPower?: number }} opts
+   * @returns {{ atk, baseAtk, starMult, peelMult, modBonus, nextStarAtk, nextPeelAtk, summary, stars, peelStage, modId, modName, starGainPct, nextStarGain, nextPeelLocked, nextPeelLabel }}
+   */
+  function getCardStats(cardOrId, opts = {}) {
+    const card = resolveCard(cardOrId);
+    const entryFallback = (cardOrId && typeof cardOrId === 'object' && cardOrId.cardId) ? cardOrId : null;
+
+    const rawStage = opts.peelStage ?? entryFallback?.peelStage ?? 0;
+    const peelStage = card.isFake ? clampInt(rawStage, 0, 3) : 0;
+    const stars = clampInt(opts.stars ?? entryFallback?.stars ?? 1, 1, MAX_STARS);
+    const modObj = resolveMod(opts.modId !== undefined ? opts.modId : entryFallback?.modId);
+    const bonusPower = Math.max(0, Math.round(Number(opts.bonusPower ?? entryFallback?.bonusPower ?? 0) || 0));
+
+    const baseAtk = card.isFake
+      ? Math.max(1, Number(card.realBasePower) || 36)
+      : Math.max(1, Number(card.power) || 14);
+    const peelMult = card.isFake ? PEEL_MULTS[peelStage] : 1.0;
+    const starMult = STAR_MULT[stars];
+
+    const cur = calcAtkNumbers(baseAtk, peelMult, starMult, modObj, bonusPower);
+    const nextStarAtk = stars < MAX_STARS
+      ? calcAtkNumbers(baseAtk, peelMult, STAR_MULT[stars + 1], modObj, bonusPower).atk
+      : null;
+    const nextPeelAtk = (card.isFake && peelStage < 3)
+      ? calcAtkNumbers(baseAtk, PEEL_MULTS[peelStage + 1], starMult, modObj, bonusPower).atk
+      : null;
+
+    const nextPeelStageObj = (card.isFake && peelStage < 3) ? card.stages?.[peelStage + 1] : null;
+    const nextPeelLocked = Boolean(nextPeelStageObj && nextPeelStageObj.locked);
+    const nextPeelLabel = nextPeelStageObj ? (nextPeelStageObj.unlockLabel || '') : '';
+    const starGainPct = Math.round((starMult - 1) * 100);
+    const nextStarGain = nextStarAtk !== null ? (nextStarAtk - cur.atk) : 0;
+
+    // 清晰直观的大白话变强公式摘要
+    const parts = [];
+    if (card.isFake) {
+      if (peelStage === 0) parts.push(`隐匿底劲 ${baseAtk}`);
+      else parts.push(`${peelStage}阶破壳×${peelMult}`);
+    } else {
+      parts.push(`基础 ${baseAtk}`);
+    }
+    if (stars > 1) parts.push(`${stars}★ +${starGainPct}%`);
+    if (bonusPower > 0) parts.push(`淬炼 +${bonusPower}`);
+    if (modObj && cur.modBonus > 0) parts.push(`${modObj.name} +${cur.modBonus}`);
+
+    const tail = [];
+    if (nextStarAtk !== null) tail.push(`升${stars + 1}★→${nextStarAtk}`);
+    if (nextPeelAtk !== null) {
+      tail.push(nextPeelLocked ? '3阶SSR锁定' : `破壳→${nextPeelAtk}`);
+    }
+
+    const detailStr = parts.concat(tail).join(' · ');
+    const summary = `力道 ${cur.atk}（${detailStr}）`;
+
+    return {
+      atk: cur.atk,
+      baseAtk,
+      starMult,
+      peelMult,
+      modBonus: cur.modBonus,
+      nextStarAtk,
+      nextPeelAtk,
+      summary,
+      stars,
+      peelStage,
+      modId: modObj ? modObj.id : null,
+      modName: modObj ? modObj.name : '',
+      starGainPct,
+      nextStarGain,
+      nextPeelLocked,
+      nextPeelLabel
+    };
   }
 
   function poly(g, pts, fill, stroke, lw = 1) {
@@ -431,40 +641,49 @@
     g.fillText(s, x, y);
   }
 
-  function displayInfo(card, peelStage = 0) {
-    if (!card.isFake) {
+  function displayInfo(card, peelStage = 0, opts = {}) {
+    const c = resolveCard(card);
+    if (!c.isFake) {
+      const stats = getCardStats(c, opts);
       return {
-        grade: card.grade,
-        gradeObj: GRADE_MAP[card.grade],
-        title: card.name,
-        tag: GRADE_MAP[card.grade].title,
-        power: card.power,
+        grade: c.grade,
+        gradeObj: GRADE_MAP[c.grade],
+        title: c.name,
+        tag: GRADE_MAP[c.grade].title,
+        power: stats.atk,
         isDisguised: false
       };
     }
-    const st = card.stages[Math.min(3, Math.max(0, peelStage))];
+    const stageIdx = clampInt(peelStage, 0, 3);
+    const st = c.stages[stageIdx];
+    const stats = getCardStats(c, { ...opts, peelStage: stageIdx });
     return {
       grade: st.grade,
       gradeObj: GRADE_MAP[st.grade],
       title: st.title,
       tag: st.tag,
-      power: peelStage === 0 ? card.power : peelStage === 1 ? 88 : peelStage === 2 ? 210 : card.truePower,
-      isDisguised: peelStage === 0
+      unlockLabel: st.unlockLabel || '',
+      locked: !!st.locked,
+      power: stageIdx === 0 ? c.power : stageIdx === 3 ? c.truePower : stats.atk,
+      realAtk: stats.atk,
+      isDisguised: stageIdx === 0
     };
   }
 
   /* 100% 沿用原版 3.0 精良全出血卡面构图（320×448 高清） */
   function renderCardTexture(card, opts = {}) {
+    const c = resolveCard(card);
     const peelStage = opts.peelStage ?? 0;
+    const stars = clampInt(opts.stars ?? 1, 1, MAX_STARS);
     const forceBack = !!opts.back;
     const showAnomaly = opts.showAnomaly !== false;
-    const modObj = opts.modId ? MOD_MAP[opts.modId] || null : null;
+    const modObj = resolveMod(opts.modId);
 
     const key = forceBack
       ? 'BACK_ORIG'
-      : `${card.id}_p${peelStage}_a${showAnomaly ? 1 : 0}${modObj ? `_m${modObj.id}` : ''}`;
+      : `${c.id}_p${peelStage}_s${stars}_a${showAnomaly ? 1 : 0}${modObj ? `_m${modObj.id}` : ''}`;
     if (texCache.has(key)) return texCache.get(key);
-    if (texCache.size > 112) texCache.delete(texCache.keys().next().value);
+    if (texCache.size > 128) texCache.delete(texCache.keys().next().value);
 
     const cv = document.createElement('canvas');
     cv.width = 320;
@@ -485,9 +704,9 @@
       return cv;
     }
 
-    const info = displayInfo(card, peelStage);
+    const info = displayInfo(c, peelStage, { stars, modId: modObj?.id || null });
     const gr = info.gradeObj;
-    const sch = SCHOOLS[card.school];
+    const sch = SCHOOLS[c.school] || SCHOOLS.wind;
     const isDisguised = info.isDisguised;
 
     // 1. 金属外框渐变（严格复刻原版精致金属反光）
@@ -498,20 +717,19 @@
     box(g, 1.5, 1.5, 197, 277, 10, ramp, '#1c100b', 3);
     box(g, 7, 7, 186, 266, 5, '#1d1919', '#3a2517', 2);
 
-    // 2. 全出血插画区（10, 10, 180, 259 —— 绝不截断！）
+    // 2. 全出血插画区（绝不截断！）
     g.save();
     const pad = gr.id === 'PR' || gr.id === 'SSR' ? 6 : 10;
     box(g, pad, pad, 200 - pad * 2, 280 - pad * 2 - 1, 3, null);
     g.clip();
 
-    const sheetImg = images[card.sheet];
+    const sheetImg = images[c.sheet];
     if (sheetImg) {
       const cw = sheetImg.width / 3;
       const ch = sheetImg.height / 3;
-      const tx = (card.tile % 3) * cw;
-      const ty = Math.floor(card.tile / 3) * ch;
+      const tx = (c.tile % 3) * cw;
+      const ty = Math.floor(c.tile / 3) * ch;
       if (isDisguised) {
-        // 电影感灰阶旧卡（呼应原版灰卡的高级质感！）
         g.filter = 'grayscale(100%) contrast(106%) brightness(88%)';
       } else if (gr.idx === 0) {
         g.filter = 'saturate(84%) contrast(96%)';
@@ -522,7 +740,7 @@
       g.filter = 'none';
     }
 
-    // 底部柔和压暗承托卡名（完全沿用原版）
+    // 底部柔和压暗承托卡名
     const shadow = g.createLinearGradient(0, 154, 0, 272);
     shadow.addColorStop(0, '#10071100');
     shadow.addColorStop(0.64, '#10070d8c');
@@ -550,14 +768,13 @@
         g.fillStyle = sweep;
         g.fillRect(8, 8, 184, 264);
       }
-      // HR 浮雕细框
       if (gr.id === 'HR') {
         g.strokeStyle = 'rgba(255,255,255,0.28)';
         g.lineWidth = 1.6;
         g.strokeRect(14, 14, 172, 252);
       }
     } else if (showAnomaly) {
-      // 伪标残卡：主角直觉可见的右下暗金微光裂纹（克制且高级！）
+      // 伪标残卡：主角直觉可见的右下暗金微光裂纹
       g.save();
       g.strokeStyle = '#ffd55e';
       g.shadowColor = '#ffaa1e';
@@ -573,7 +790,7 @@
     }
     g.restore();
 
-    // 3. 左上角：原版凌厉斜切等级牌（支持 10 级长度自适应）
+    // 3. 左上角：原版凌厉斜切等级牌
     const lbl = isDisguised ? `${gr.label}?` : gr.label;
     const gw = lbl.length >= 3 ? 75 : lbl.length === 2 ? 59 : 46;
     const badgeInk = isDisguised ? '#3d3a34' : gr.ink;
@@ -584,7 +801,7 @@
     strokeText(g, lbl, 0, 0, lbl.length >= 3 ? 23 : 24, isDisguised ? '#f5e4a8' : palette[2], badgeInk, 2);
     g.restore();
 
-    // 4. 右上角：原版流派燕尾旗
+    // 4. 右上角：原版 4 流派燕尾旗（风 / 火 / 雷 / 铁）
     poly(g, [[155, 8], [191, 8], [191, 49], [173, 42], [155, 49]], isDisguised ? '#3a3733' : sch.ink, ramp, 1.8);
     strokeText(g, sch.key, 173, 26, 20, '#fffce7', '#210906', 2);
 
@@ -596,7 +813,7 @@
     strokeText(g, info.title, 0, 0, sz, isDisguised ? '#e8e2d4' : gr.nameCol, '#100b10', 6);
     g.restore();
 
-    // 6. 原版底部金属双翼与星芒底饰
+    // 6. 原版底部金属双翼与星芒底饰（2★/3★ 时在中央点亮金星，1★ 保持极致清爽）
     for (const side of [1, -1]) {
       g.save();
       g.translate(100, 259);
@@ -605,9 +822,19 @@
       star(g, 29, 0, 4, 4, palette[1]);
       g.restore();
     }
-    poly(g, [[94, 259], [100, 254], [106, 259], [100, 264]], ramp);
+    if (stars >= 2) {
+      const gap = 14;
+      const startX = 100 - ((stars - 1) * gap) * 0.5;
+      for (let i = 0; i < stars; i++) {
+        const sx = startX + i * gap;
+        star(g, sx, 259, 6.6, 5, '#1b1108', 0.48);
+        star(g, sx, 259, 5.2, 5, '#ffe57a', 0.48);
+      }
+    } else {
+      poly(g, [[94, 259], [100, 254], [106, 259], [100, 264]], ramp);
+    }
 
-    // 7. 可选：手工改卡金属小印记（仅显式传入 modId 时浮在左上等级牌下方，绝不破坏全出血插画！）
+    // 7. 手工改卡金属小印记（仅显式传入 modId 时浮在左上等级牌下方，不遮插画）
     if (modObj) {
       poly(g, [[9, 44], [55, 44], [49, 63], [9, 63]], '#0f1826e6', modObj.color, 1.6);
       strokeText(g, modObj.short, 30, 53.5, 11.5, modObj.color, '#0a0f18', 2);
@@ -629,19 +856,33 @@
   host.V4Cards = {
     GRADES,
     GRADE_MAP,
+    MAX_STARS,
+    STAR_NEED,
+    STAR_MULT,
+    PEEL_MULTS,
+    PEEL_UNLOCK_STAGES,
+    CORE_MATERIALS,
     MATERIALS,
+    MATERIAL_ALIASES,
+    normalizeMaterial,
+    CORE_SCHOOLS,
     SCHOOLS,
+    SCHOOL_ALIASES,
+    normalizeSchool,
     TAGS,
     SYNERGIES,
     SYNERGY_MAP,
     MODS,
     MOD_MAP,
+    MOD_ALIASES,
+    resolveMod,
     RELICS,
     RELIC_MAP,
     CARDS,
     CARD_MAP,
     images,
     loadImages,
+    getCardStats,
     displayInfo,
     renderCardTexture,
     paintPreview

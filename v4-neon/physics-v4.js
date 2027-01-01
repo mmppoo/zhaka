@@ -1,9 +1,9 @@
-/* 《这卡我炸定了》v4.2 · 2.5D 真物理 × 肉鸽系统碰撞引擎（死守原版 3.0 顶配视觉表现）
+/* 《这卡我炸定了》v4.3 · 2.5D 真物理 × 4 流派清脆反应 × 升星透明战力引擎
  * 视觉全面恪守原版水准：
  * - 100% 满屏 board.webp 实景，绝不叠加丑陋 CAD 辅助圆线
  * - 原版 hands.webp 真实拍卡手掌 + effects.webp 特效精灵图 + 漫画风命中大字 + 精致金属肉鸽血条
- * - 完整落实 @gognaa 20 法则：#3 连招倍率、#4 完美巧劲窗口、#6/#20 六大物理×元素涌现碰撞、
- *   #8 爆气金浪与神明虚影、#9 对手红框倒计时预告与破招打断、#11 背水一搏、#13 功亏一篑精确完成度
+ * - 4 流派（风/火/雷/铁）× 3 卡质（纸/厚/膜）× 4 物理反应（风吹翘边 ×2.4 / 火炸油膜 ×2.1 / 雷导水洼 ×1.8 / 铁撞连弹 ×1.7）
+ * - 无缝接入 V4Cards.getCardStats（升星 / 破壳 / 改卡）真实战力，单张上限 450 收敛
  */
 (function (host) {
   'use strict';
@@ -22,27 +22,27 @@
   const SWEET_BAND_WIDE = [0.62, 0.94];
 
   const STYLES = {
-    cup:     { id: 'cup',     name: '拱掌', short: '灌风', color: '#ffd36a', handIdx: 0, tip: '拍在翘边外侧，高压灌风触发风口暴击' },
-    slice:   { id: 'slice',   name: '斜切', short: '破膜', color: '#5be1dd', handIdx: 2, tip: '贴地风刃破覆膜，水洼滑撞触发冰壶连弹' },
-    knuckle: { id: 'knuckle', name: '扣角', short: '撬边', color: '#ff7b45', handIdx: 1, tip: '单点砸边，把贴平厚卡撬起大翘角并引发重震' },
-    throw:   { id: 'throw',   name: '飞卡', short: '留场', color: '#83f5a5', handIdx: 2, tip: '甩出实卡砸散叠堆，并留场触发二段接力' }
+    cup:     { id: 'cup',     name: '拱掌', short: '灌风', color: '#ffd36a', handIdx: 0, tip: '拍在翘边外侧，灌风触发风吹翘边 ×2.4' },
+    slice:   { id: 'slice',   name: '斜切', short: '破膜', color: '#5be1dd', handIdx: 2, tip: '侧手贴地切入，破覆膜吸地并高速滑撞' },
+    knuckle: { id: 'knuckle', name: '扣角', short: '撬边', color: '#ff7b45', handIdx: 1, tip: '单点砸边撬起厚卡，配铁卡打出重震连弹' },
+    throw:   { id: 'throw',   name: '飞卡', short: '留场', color: '#83f5a5', handIdx: 2, tip: '甩出实卡砸散叠堆，留场扫过触发二段连弹' }
   };
 
   const INTENT_DEFAULTS = {
     press: { name: '重掌压阵', desc: '压平全场卡片翘角' },
-    armor: { name: '铁皮加固', desc: '加固最硬两张卡血量' },
+    armor: { name: '厚甲加固', desc: '加固最硬两张卡血量' },
     wet:   { name: '泼水覆膜', desc: '泼水增膜提高真空吸力' },
     oil:   { name: '泼洒煤油', desc: '在井盖泼洒暗虹油膜' },
     wind:  { name: '阵风移阵', desc: '旋风偏转并移位残阵' }
   };
 
   const MOD_ALIASES = {
-    fold: 'swallow_fold', swallow: 'swallow_fold', '折燕尾角': 'swallow_fold',
-    iron: 'iron_plate', plate: 'iron_plate', '背面贴铁片': 'iron_plate',
-    talc: 'talc_powder', powder: 'talc_powder', '撒滑石粉': 'talc_powder', '抹滑石粉': 'talc_powder',
-    oil: 'kerosene_coat', kerosene: 'kerosene_coat', '刷煤油膜': 'kerosene_coat',
-    copper: 'copper_wire', wire: 'copper_wire', '绕铜丝导电': 'copper_wire',
-    glue: 'bounce_glue', bounce: 'bounce_glue', '贴回弹胶': 'bounce_glue', '双面回弹胶': 'bounce_glue'
+    fold: 'swallow_fold', swallow: 'swallow_fold', talc: 'swallow_fold', powder: 'swallow_fold',
+    talc_powder: 'swallow_fold', '折燕尾': 'swallow_fold', '折燕尾角': 'swallow_fold', '撒滑石粉': 'swallow_fold', '抹滑石粉': 'swallow_fold',
+    oil: 'kerosene_coat', kerosene: 'kerosene_coat', '刷煤油': 'kerosene_coat', '刷煤油膜': 'kerosene_coat',
+    copper: 'copper_wire', wire: 'copper_wire', '绕铜丝': 'copper_wire', '绕铜丝导电': 'copper_wire',
+    iron: 'iron_plate', plate: 'iron_plate', glue: 'iron_plate', bounce: 'iron_plate',
+    bounce_glue: 'iron_plate', '贴铁片': 'iron_plate', '背面贴铁片': 'iron_plate', '贴回弹胶': 'iron_plate', '双面回弹胶': 'iron_plate'
   };
 
   const RELIC_ALIASES = {
@@ -54,8 +54,16 @@
     chalk: 'chalk_dust', '粉笔灰': 'chalk_dust'
   };
 
+  function normSchool(schoolId) {
+    if (host.V4Cards?.normalizeSchool) return host.V4Cards.normalizeSchool(schoolId);
+    if (schoolId === 'ember') return 'fire';
+    if (schoolId === 'impact' || schoolId === 'heavy' || schoolId === 'echo') return 'iron';
+    return schoolId || 'wind';
+  }
+
   function resolveMod(modInput) {
     if (!modInput) return null;
+    if (host.V4Cards?.resolveMod) return host.V4Cards.resolveMod(modInput);
     const modMap = host.V4Cards?.MOD_MAP || {};
     if (typeof modInput === 'object') {
       if (modInput.id && modMap[modInput.id]) return modMap[modInput.id];
@@ -194,7 +202,8 @@
   }
 
   function defaultHpForMat(matId) {
-    return matId === 'thin' ? 42 : matId === 'film' ? 58 : matId === 'thick' ? 98 : 145;
+    if (matId === 'iron') return 140;
+    return matId === 'thin' ? 42 : matId === 'film' ? 58 : 104;
   }
 
   function normalizeIntent(specIntent) {
@@ -217,15 +226,17 @@
 
   function createBoardCard(spec, idx) {
     const def = host.V4Cards.CARD_MAP[spec.cardId] || host.V4Cards.CARDS[0];
-    const mat = host.V4Cards.MATERIALS[spec.mat || def.mat];
+    const rawMatKey = spec.mat || def.mat;
+    const mat = host.V4Cards.MATERIALS[rawMatKey] || host.V4Cards.MATERIALS.thin;
     const w = spec.w || 58;
     const h = w * 1.4;
-    const maxHp = spec.hp ?? defaultHpForMat(mat.id);
+    const maxHp = spec.hp ?? defaultHpForMat(rawMatKey);
     return {
       uid: idx + 1,
       cardId: def.id,
       def,
       peelStage: spec.peelStage ?? 0,
+      stars: clamp(Math.round(Number(spec.stars) || 1), 1, 3),
       modId: spec.modId || null,
       mat,
       maxHp,
@@ -249,8 +260,7 @@
       isPlayerRelay: !!spec.isPlayerRelay,
       _curlingBoost: false,
       _curlingTrail: 0,
-      _oilDetonated: false,
-      _talcSlide: false
+      _oilDetonated: false
     };
   }
 
@@ -278,18 +288,21 @@
     return clamp(pct, 0, 99);
   }
 
-  function getStrikerTags(sDef, modObj) {
-    const tags = new Set(Array.isArray(sDef?.tags) ? sDef.tags : []);
-    if (sDef?.school === 'ember') tags.add('fire');
-    if (sDef?.school === 'volt') tags.add('volt');
-    if (sDef?.school === 'wind') tags.add('wind');
-    if (sDef?.school === 'heavy') tags.add('heavy');
-    if (sDef?.school === 'echo') tags.add('echo');
-    if (sDef?.mat === 'iron') tags.add('iron');
-    if (modObj?.addTags) {
-      for (const t of modObj.addTags) tags.add(t);
-    }
-    return tags;
+  function getStrikerSchools(sDef, modObj) {
+    const set = new Set();
+    set.add(normSchool(sDef?.school));
+    if (modObj?.school) set.add(normSchool(modObj.school));
+    return set;
+  }
+
+  function computeCombatAtkMult(cardStats) {
+    // 透明战力映射：
+    // 1) 基础档位与破壳阶段按柔和幂曲线拉开阶差（白龙马 base 34 = 1.00×，N 约 0.78×，SR 约 1.26×，UR 约 1.61×，MR 约 1.83×）；
+    // 2) 升星（1★=1.00 / 2★=1.32 / 3★=1.72）、改卡加成与淬炼底劲 100% 线性无损放大，让每次变强肉眼可见！
+    const baseEffective = Math.max(10, (cardStats.baseAtk || 34) * (cardStats.peelMult || 1));
+    const tierScale = Math.pow(baseEffective / 34, 0.28);
+    const upgradeRatio = Math.max(0.5, (cardStats.atk || baseEffective) / baseEffective);
+    return tierScale * upgradeRatio;
   }
 
   function pushSynergy(list, seen, id, multOverride) {
@@ -317,22 +330,39 @@
     const power = clamp(pullLen / 116, 0, 1);
     const angle = Math.atan2(dir.x, -dir.y);
 
-    const sDef = striker?.def || host.V4Cards.CARDS[0];
-    const sStage = striker?.peelStage ?? 0;
-    const sMat = host.V4Cards.MATERIALS[sDef.mat];
-    const school = sDef.school;
+    const sDef = striker?.def || (striker?.cardId && host.V4Cards.CARD_MAP[striker.cardId]) || host.V4Cards.CARDS[0];
+    const sStage = clamp(Math.round(Number(striker?.peelStage ?? striker?.entry?.peelStage ?? 0) || 0), 0, 3);
+    const sStars = clamp(Math.round(Number(striker?.stars ?? striker?.entry?.stars ?? opts.stars ?? 1) || 1), 1, 3);
+    const sBonusPower = Math.max(0, Math.round(Number(striker?.bonusPower ?? striker?.entry?.bonusPower ?? opts.bonusPower ?? 0) || 0));
+    const sMat = host.V4Cards.MATERIALS[sDef.mat] || host.V4Cards.MATERIALS.thin;
+    const school = normSchool(sDef.school);
 
-    const modObj = resolveMod(opts.cardMod || striker?.modId);
+    const modObj = resolveMod(opts.cardMod !== undefined ? opts.cardMod : (striker?.modId ?? striker?.entry?.modId));
     const modPhys = modObj?.phys || {};
     const relics = resolveRelics(opts.relics);
     const hasRelic = (id) => relics.some((r) => r.id === id);
+
+    // 统一读取 V4Cards.getCardStats 透明战力（涵盖基础力道 × 破壳 × 升星 + 改卡加成）
+    const cardStats = host.V4Cards.getCardStats
+      ? host.V4Cards.getCardStats(sDef, { peelStage: sStage, stars: sStars, modId: modObj?.id || null, bonusPower: sBonusPower })
+      : {
+          atk: sDef.power || 34,
+          baseAtk: sDef.power || 34,
+          starMult: [1.0, 1.0, 1.32, 1.72][sStars] || 1.0,
+          peelMult: sDef.isFake ? [1.0, 2.45, 5.85, 10.0][sStage] : 1.0,
+          modBonus: 0,
+          nextStarAtk: null,
+          nextPeelAtk: null,
+          summary: ''
+        };
+    const cardAtkMult = computeCombatAtkMult(cardStats);
 
     const boosted = !!opts.boosted;
     const comeback = !!opts.comeback;
     const combo = Math.max(0, Math.floor(Number(opts.combo) || 0));
     const comboMult = comboMultiplier(combo);
 
-    // #4 完美时机窗口（巧劲）
+    // 完美时机窗口（巧劲）
     const wideSweet = comeback || hasRelic('folding_fan') || sDef.id === 'sp_fan';
     const sweetBand = wideSweet ? SWEET_BAND_WIDE.slice() : SWEET_BAND_DEFAULT.slice();
     const sweet = valid && power >= sweetBand[0] && power <= sweetBand[1];
@@ -341,11 +371,8 @@
     const comebackMult = comeback ? 1.25 : 1.0;
     const boostMult = boosted ? 1.65 : 1.0;
 
-    const strikerTags = getStrikerTags(sDef, modObj);
+    const strikerSchools = getStrikerSchools(sDef, modObj);
     const effectiveStrikerMass = sMat.mass * (modPhys.massMult || 1.0);
-    const cardAtkMult = (sDef.isFake
-      ? [1.0, 1.24, 1.48, 1.85][sStage]
-      : 1 + host.V4Cards.GRADE_MAP[sDef.grade].idx * 0.055) * (modPhys.dmgMult || 1.0);
 
     const impacts = [];
     const relayHits = [];
@@ -358,13 +385,14 @@
       relics: relics.map((r) => r.id),
       cardMod: modObj?.id || null,
       comeback,
-      prevSchool: opts.prevSchool || null
+      prevSchool: opts.prevSchool ? normSchool(opts.prevSchool) : null,
+      stars: sStars
     };
 
     if (!valid) {
       return {
         valid, anchor, pull, dir, power, angle, style,
-        impacts, relayHits, striker, sDef, sStage,
+        impacts, relayHits, striker, sDef, sStage, sStars, cardStats,
         sweet: false, sweetBand, sweetMult: 1, comboMult, boosted, comeback,
         synergies, willInterrupt: false, modObj, relics, opts: normOpts
       };
@@ -378,7 +406,7 @@
 
     const reachScale =
       (0.65 + 0.35 * power) *
-      (school === 'wind' || strikerTags.has('wind') ? 1.16 : 1) *
+      (strikerSchools.has('wind') ? 1.16 : 1) *
       (sDef.id === 'fake_erlang' && sStage >= 1 ? 1.2 : 1) *
       (sDef.id === 'sr_roc' || sDef.id === 'hr_bow' ? 1.12 : 1) *
       (modPhys.reachMult || 1.0) *
@@ -391,19 +419,20 @@
     const relicPryBonus = (hasRelic('chalk_dust') ? 5 : 0) + (modPhys.pryBonus || 0) + (boosted ? 6 : 0);
     const relicPushMult = hasRelic('marble_jar') ? 1.22 : 1.0;
 
-    // 跨拍流派衔接（prevSchool）小额增幅
+    // 跨拍 4 流派轮转衔接小额增幅（火→风→雷→铁→火）
     let flowMult = 1.0;
     if (normOpts.prevSchool) {
-      if ((normOpts.prevSchool === 'ember' && school === 'wind') ||
+      if ((normOpts.prevSchool === 'fire' && school === 'wind') ||
           (normOpts.prevSchool === 'wind' && school === 'volt') ||
-          (normOpts.prevSchool === 'volt' && school === 'ember')) {
-        flowMult = 1.18;
+          (normOpts.prevSchool === 'volt' && school === 'iron') ||
+          (normOpts.prevSchool === 'iron' && school === 'fire')) {
+        flowMult = 1.15;
       }
     }
 
-    const canIgniteOil = strikerTags.has('fire') || school === 'ember' || !!modPhys.igniteOil || sDef.id === 'nr_oil' || sDef.id === 'hr_zhurong';
-    const canConductVolt = strikerTags.has('volt') || school === 'volt' || !!modPhys.conductVolt || sDef.id === 'fake_nuwa';
-    const isHeavyStriker = strikerTags.has('iron') || strikerTags.has('heavy') || sDef.mat === 'iron' || modObj?.id === 'iron_plate';
+    const canIgniteOil = school === 'fire' || !!modPhys.igniteOil || sDef.id === 'nr_oil' || sDef.id === 'hr_zhurong';
+    const canConductVolt = school === 'volt' || !!modPhys.conductVolt || sDef.id === 'fake_nuwa';
+    const isIronStriker = school === 'iron' || modObj?.id === 'iron_plate' || !!modPhys.impactMult;
 
     for (const c of targetCards) {
       const rxp = c.x - anchor.x;
@@ -464,28 +493,28 @@
       if (onWet) suction *= 1.15;
       if (style === 'slice') suction *= 0.15;
       if (canConductVolt && onWet) suction *= 0.1;
-      if (modPhys.suctionMult) suction *= modPhys.suctionMult;
       if (sDef.id === 'r_flash') suction *= 0.5;
       if ((sDef.id === 'fake_erlang' && sStage >= 2) || (sDef.id === 'fake_nuwa' && sStage >= 3)) suction = 0;
 
       const buriedCount = targetCards.filter((o) => o !== c && o.stackZ > c.stackZ && dist(o.x, o.y, c.x, c.y) < c.w * 0.72).length;
       let buryDef = 1 + buriedCount * 0.5;
       if (sDef.id === 'ur_axe' || (sDef.id === 'fake_erlang' && sStage >= 2)) buryDef = 1;
-      else if (isHeavyStriker && (style === 'knuckle' || style === 'throw')) buryDef = 1 + buriedCount * 0.22;
+      else if (isIronStriker && (style === 'knuckle' || style === 'throw')) buryDef = 1 + buriedCount * 0.2;
 
       let baseDamage = 0, critTag = '', vx = 0, vy = 0, spin = 0;
       let curlDelta = [0, 0, 0, 0], outcome = 'none', reason = '';
       const triggeredForCard = [];
       let rawMult = 1.0;
 
-      // #6/#20 反应 4：翘边 + 拱掌 = 风口暴击（最高 ×2.8）
-      let gapCritMult = 1 + (usedGap / 14) * 0.65;
+      // 反应 1：风吹翘边 ×2.4（拱掌拍在翘边外侧，风卡 / 折燕尾进一步放大）
+      let gapCritMult = 1 + (usedGap / 14) * 0.62;
       let trigGapCup = false;
       if (style === 'cup' && !pressedOnBody && usedGap >= 14) {
         trigGapCup = true;
-        const windBonus = strikerTags.has('wind') || sDef.id === 'sp_fan' ? 0.3 : 0;
-        gapCritMult = clamp(2.15 + (usedGap - 14) * 0.055 + windBonus, 2.15, 2.8);
-        pushSynergy(synergies, synergySeen, 'gap_cup', Number(gapCritMult.toFixed(2)));
+        const windBonus = (school === 'wind' || sDef.id === 'sp_fan') ? 0.22 : 0;
+        const swallowBonus = modPhys.gapDmgMult ? (modPhys.gapDmgMult - 1) : 0;
+        gapCritMult = clamp(2.15 + (usedGap - 14) * 0.035 + windBonus, 2.15, 2.45) * (1 + swallowBonus);
+        pushSynergy(synergies, synergySeen, 'gap_cup', 2.4);
         triggeredForCard.push('gap_cup');
       }
 
@@ -497,45 +526,40 @@
           curlDelta = [-7, -7, -7, -7];
         } else {
           const sweetRing = dCenter >= c.w * 0.42 && dCenter <= c.w * 1.48 ? 1.18 : 0.92;
-          const schoolMult = (school === 'wind' ? 1.18 : 1.0) * (hasRelic('folding_fan') ? 1.18 : 1.0);
+          const schoolMult = (school === 'wind' ? 1.16 : 1.0) * (hasRelic('folding_fan') ? 1.18 : 1.0);
           baseDamage = ((20 + 26 * power) * field * sweetRing * cardAtkMult) / ((1 + suction * 1.35) * buryDef);
           rawMult *= gapCritMult * schoolMult;
           const pushSpd = (85 + 150 * power) * field * relicPushMult / c.mat.mass;
           vx = windVecX * pushSpd; vy = windVecY * pushSpd; spin = (side * 0.03) / c.mat.mass;
           curlDelta[bestEntryEdge] = clamp(11 * power * field * c.mat.curlEase + relicPryBonus, 3, 24);
-          if (trigGapCup) critTag = `风口 ${gapCritMult.toFixed(1)}×`;
+          if (trigGapCup) critTag = '风吹翘边 ×2.4';
           else if (usedGap >= 12) critTag = `进风 ${gapCritMult.toFixed(1)}×`;
           outcome = 'pry';
-          reason = c.mat.id === 'film' && suction > 0.5 ? '覆膜吸地，换斜切' : '吹翘边角';
+          reason = c.mat.id === 'film' && suction > 0.5 ? '膜卡吸地，换斜切' : '吹翘边角';
         }
       } else if (style === 'slice') {
         const filmMult = c.mat.id === 'film' ? 1.55 : 1.0;
-        const schoolMult = school === 'impact' ? 1.18 : (canConductVolt && onWet ? 1.2 : 1.0);
-        // #6/#20 反应 3：水洼 + 斜切 = 冰壶弹珠（×1.55 + 超低阻滑撞）
-        const trigWaterSlice = onWet || (c.mat.id === 'film' && (strikerTags.has('blade') || strikerTags.has('water') || modObj?.id === 'talc_powder'));
-        const curlingMult = trigWaterSlice ? 1.55 : 1.0;
-        if (trigWaterSlice) {
-          pushSynergy(synergies, synergySeen, 'water_slice', 1.55);
-          triggeredForCard.push('water_slice');
-        }
+        const schoolMult = (school === 'iron' && sDef.id === 'r_horse') ? 1.18 : (canConductVolt && onWet ? 1.18 : 1.0);
+        const wetSlide = onWet || c.mat.id === 'film';
+        const slideBonus = onWet ? 1.32 : 1.0;
         baseDamage = ((19 + 23 * power) * field * (0.88 + (usedGap / 18) * 0.6) * cardAtkMult) / ((1 + suction * 0.3) * buryDef);
-        rawMult *= filmMult * schoolMult * curlingMult;
-        const slipBoost = (c.mat.id === 'film' ? 1.78 : 1.0) * (onWet ? 1.58 : 1.0) * (modPhys.slideMult || 1.0) * (trigWaterSlice ? 1.28 : 1.0);
-        const pushSpd = (230 + 275 * power) * field * slipBoost * relicPushMult * (school === 'impact' || sDef.id === 'r_horse' ? 1.28 : 1) / Math.sqrt(c.mat.mass);
+        rawMult *= filmMult * schoolMult * slideBonus;
+        const slipBoost = (c.mat.id === 'film' ? 1.78 : 1.0) * (onWet ? 1.62 : 1.0) * (sDef.id === 'r_horse' || sDef.id === 'sr_roc' ? 1.24 : 1.0);
+        const pushSpd = (230 + 275 * power) * field * slipBoost * relicPushMult / Math.sqrt(c.mat.mass);
         vx = dir.x * pushSpd + side * 0.25 * dir.y; vy = dir.y * pushSpd - side * 0.25 * dir.x;
         spin = (2.8 + side * 0.04) / c.mat.mass;
         curlDelta[bestEntryEdge] = clamp(12 * power * field * c.mat.curlEase + relicPryBonus, 4, 24);
-        if (trigWaterSlice) critTag = '冰壶滑撞';
-        else if (c.mat.id === 'film') critTag = '破膜';
+        if (c.mat.id === 'film') critTag = '破膜推滑';
+        else if (onWet) critTag = '水洼滑撞';
         outcome = 'slide';
-        reason = trigWaterSlice ? '水洼冰壶高速连撞' : '高速推滑撞卡';
+        reason = wetSlide ? '高速推滑撞卡' : '贴地斜切推滑';
       } else if (style === 'knuckle') {
         const edgeHit = !pressedOnBody && dCenter <= c.w * 1.08;
         const leverMult = edgeHit ? 1.32 : 0.92;
-        const schoolMult = (school === 'heavy' ? 1.25 : 1.0) * (modPhys.impactMult || 1.0);
+        const schoolMult = (school === 'iron' ? 1.16 : 1.0) * (modPhys.impactMult || 1.0);
         const oppEdge = (bestEntryEdge + 2) % 4;
         const bearBonus = sDef.id === 'n_bear' ? 6 : 0;
-        const pryAngle = clamp((18 + 16 * power) * field * leverMult * schoolMult * cardAtkMult * c.mat.curlEase / Math.sqrt(c.mat.mass) + relicPryBonus + bearBonus, 9, 36);
+        const pryAngle = clamp((18 + 16 * power) * field * leverMult * Math.sqrt(cardAtkMult) * c.mat.curlEase / Math.sqrt(c.mat.mass) + relicPryBonus + bearBonus, 9, 36);
         curlDelta[oppEdge] = pryAngle; curlDelta[bestEntryEdge] = pryAngle * 0.4;
         baseDamage = ((20 + 23 * power) * field * leverMult * cardAtkMult * (0.9 + usedGap / 30)) / ((1 + suction * 0.45) * Math.sqrt(buryDef));
         rawMult *= schoolMult;
@@ -545,42 +569,41 @@
         outcome = 'pry';
         reason = `撬翘 +${Math.round(pryAngle)}°`;
       } else {
-        const throwMass = effectiveStrikerMass * (school === 'heavy' || school === 'impact' ? 1.28 : 1.0) * (modPhys.impactMult || 1.0) * cardAtkMult;
+        const throwMass = effectiveStrikerMass * (school === 'iron' ? 1.24 : 1.0) * (modPhys.impactMult || 1.0);
         const directHit = Math.abs(side) < c.w * 0.72;
-        baseDamage = ((22 + 28 * power) * field * (directHit ? 1.3 : 0.78) * Math.sqrt(throwMass) * (0.9 + usedGap / 28)) / buryDef;
+        baseDamage = ((22 + 28 * power) * field * (directHit ? 1.3 : 0.78) * Math.sqrt(throwMass) * cardAtkMult * (0.9 + usedGap / 28)) / buryDef;
         const pushSpd = (210 + 285 * power) * field * relicPushMult * Math.sqrt(throwMass) / c.mat.mass;
         vx = dir.x * pushSpd + (c.x - anchor.x) * 0.35; vy = dir.y * pushSpd + (c.y - anchor.y) * 0.35;
         spin = (side > 0 ? 1 : -1) * (3.2 + power * 2.5);
         const oppEdge = (bestEntryEdge + 2) % 4;
         curlDelta[bestEntryEdge] = clamp(16 * power * field + relicPryBonus, 6, 30);
         curlDelta[oppEdge] = clamp(12 * power * field + relicPryBonus * 0.6, 4, 24);
-        critTag = '砸击';
+        critTag = '重砸';
         outcome = 'slide';
-        reason = '砸散并留场垫脚';
+        reason = '砸散叠卡并留场';
       }
 
-      // 街区法宝：旧磁铁（对厚卡/铁卡 ×1.32）
-      if (hasRelic('old_magnet') && (c.mat.id === 'thick' || c.mat.id === 'iron')) {
+      // 街区法宝：旧磁铁（对厚卡 ×1.32）
+      if (hasRelic('old_magnet') && c.mat.id === 'thick') {
         rawMult *= 1.32;
       }
-      // 街区法宝：折扇（风系增伤）
-      if (hasRelic('folding_fan') && style !== 'cup' && (school === 'wind' || strikerTags.has('wind'))) {
+      // 街区法宝：折扇（风卡增伤）
+      if (hasRelic('folding_fan') && style !== 'cup' && strikerSchools.has('wind')) {
         rawMult *= 1.22;
       }
 
-      // #6/#20 反应 5：铁皮 + 撞击 = 重震连环 ×1.75（仅在扣角/飞卡等重砸手法触发，保留三角克制清晰感）
+      // 反应 4：铁撞连弹 ×1.7（铁流派或贴铁片使用扣角/飞卡重砸触发）
       let trigIronImpact = false;
-      if (isHeavyStriker && (style === 'knuckle' || style === 'throw')) {
+      if (isIronStriker && (style === 'knuckle' || style === 'throw')) {
         trigIronImpact = true;
-        const ironMult = (c.mat.id === 'iron' || c.mat.id === 'thick' || sDef.id === 'ur_xiangyu') ? 1.75 : 1.45;
-        rawMult *= ironMult;
+        rawMult *= 1.7;
         curlDelta = curlDelta.map((d) => Math.max(d, 14));
-        pushSynergy(synergies, synergySeen, 'iron_impact', ironMult);
+        pushSynergy(synergies, synergySeen, 'iron_impact', 1.7);
         triggeredForCard.push('iron_impact');
-        critTag = `重震 ${ironMult.toFixed(2)}×`;
+        critTag = '铁撞连弹 ×1.7';
       }
 
-      // #6/#20 反应 2：水洼 + 静电 = 湿面感电 ×1.8
+      // 反应 3：雷导水洼 ×1.8（雷流派或绕铜丝打进水洼/湿卡触发）
       let trigWaterVolt = false;
       if (canConductVolt && onWet) {
         trigWaterVolt = true;
@@ -589,32 +612,32 @@
         curlDelta = curlDelta.map((d) => Math.max(d, 18 + (modPhys.curlBonus || 0)));
         pushSynergy(synergies, synergySeen, 'water_volt', 1.8);
         triggeredForCard.push('water_volt');
-        critTag = '感电 ×1.8';
+        critTag = '雷导水洼 ×1.8';
         if (outcome === 'none' || outcome === 'press') outcome = 'pry';
       }
 
-      // #6/#20 反应 1：油膜 + 火星 = 闪燃气爆 ×2.2
+      // 反应 2：火炸油膜 ×2.1（火流派或刷煤油命中油膜触发）
       let trigOilFire = false;
       if (hasOilPresent && canIgniteOil) {
         trigOilFire = true;
-        rawMult *= 2.2;
+        rawMult *= 2.1;
         curlDelta = curlDelta.map((d) => Math.max(d, 22));
-        pushSynergy(synergies, synergySeen, 'oil_fire', 2.2);
+        pushSynergy(synergies, synergySeen, 'oil_fire', 2.1);
         triggeredForCard.push('oil_fire');
-        critTag = '闪燃气爆 ×2.2';
+        critTag = '火炸油膜 ×2.1';
         if (outcome === 'none' || outcome === 'press') outcome = 'pry';
       }
 
       // 伪标残卡觉醒专属加成
       if (sDef.id === 'fake_wukong' && sStage >= 3) {
-        rawMult *= 1.45;
+        rawMult *= 1.35;
         critTag = '大圣真威';
       }
       if (sDef.id === 'fake_nuwa' && sStage >= 1) {
         curlDelta = curlDelta.map((d) => Math.max(d, 10 + sStage * 5));
       }
 
-      // 乘法级联总倍率（带平滑软上限收束：单卡普通 25~65、风口巧劲 95~220、满协同极限 260~450）
+      // 乘法级联总倍率（带平滑软上限收束，单张硬顶 450）
       rawMult *= sweetMult * comboMult * boostMult * comebackMult * flowMult;
       const effMult = compressMultiplier(rawMult);
       const damage = Math.min(450, Math.max(1, Math.round(baseDamage * effMult)));
@@ -624,9 +647,10 @@
         outcome = 'flip';
         reason = c.intent
           ? '破招打断！'
-          : trigOilFire ? '闪燃气爆斩翻'
-          : trigWaterVolt ? '湿面感电斩翻'
-          : trigGapCup ? `${critTag} 斩翻`
+          : trigOilFire ? '火炸油膜斩翻'
+          : trigWaterVolt ? '雷导水洼斩翻'
+          : trigIronImpact ? '铁撞连弹斩翻'
+          : trigGapCup ? '风吹翘边斩翻'
           : sweet ? '巧劲斩翻'
           : '掀翻！';
       }
@@ -646,16 +670,15 @@
         reason,
         trigOilFire,
         trigWaterVolt,
-        trigWaterSlice: triggeredForCard.includes('water_slice'),
+        trigWaterSlice: style === 'slice' && (onWet || c.mat.id === 'film'),
         trigGapCup,
         trigIronImpact,
         willOilSplash,
-        talcSlide: modObj?.id === 'talc_powder',
         synergies: triggeredForCard
       });
     }
 
-    // #6/#20 反应 6：留场 + 扫过 = 二段接力 ×2.0
+    // 留场接力（归属铁系连弹：扫过己方留场卡二段弹射斩向最近目标）
     for (const rc of relayCards) {
       const rxp = rc.x - anchor.x, ryp = rc.y - anchor.y;
       const forward = rxp * dir.x + ryp * dir.y, side = ryp * dir.x - rxp * dir.y;
@@ -664,11 +687,11 @@
         : (forward > -20 && forward < ry * 1.48 && Math.abs(side) < rx * 1.15);
       if (hitRelay && targetCards.length) {
         const nearest = targetCards.slice().sort((a, b) => dist(a.x, a.y, rc.x, rc.y) - dist(b.x, b.y, rc.x, rc.y))[0];
-        const echoMult = (strikerTags.has('echo') || sDef.id === 'sr_bird' || sDef.id === 'mr_sword') ? 1.25 : 1.0;
-        const glueMult = modPhys.relayMult || 1.0;
-        const relayMult = compressMultiplier(2.0 * echoMult * glueMult * sweetMult * comboMult * boostMult * comebackMult);
+        const ironRelayBonus = (school === 'iron' || sDef.id === 'sr_bird' || sDef.id === 'mr_sword') ? 1.25 : 1.0;
+        const modRelayMult = modPhys.relayMult || 1.0;
+        const relayMult = compressMultiplier(1.7 * ironRelayBonus * modRelayMult * sweetMult * comboMult * boostMult * comebackMult);
         const relayDmg = Math.min(380, Math.round(52 * cardAtkMult * relayMult));
-        pushSynergy(synergies, synergySeen, 'relay_sweep', Number((2.0 * glueMult).toFixed(2)));
+        pushSynergy(synergies, synergySeen, 'iron_impact', 1.7);
         relayHits.push({ from: rc, to: nearest, dmg: relayDmg, willFlip: relayDmg >= nearest.hp });
       }
     }
@@ -677,7 +700,7 @@
 
     return {
       valid, anchor, pull, dir, power, angle, style, rx, ry, offset,
-      impacts, relayHits, striker, sDef, sStage,
+      impacts, relayHits, striker, sDef, sStage, sStars, cardStats,
       sweet, sweetBand, sweetMult, comboMult, boosted, comeback,
       synergies, willInterrupt, modObj, relics, opts: normOpts
     };
@@ -901,7 +924,7 @@
       this.spawnSprite(0, cx, cy, 205 * scale, 0.4);
       this.spawnDust(cx, cy, '#ff8e3c', 28, 255);
       this.spawnDust(cx, cy, '#fff3b0', 14, 195);
-      this.spawnText(cx, cy - 34, '闪燃气爆！', '#ffae52', 19);
+      this.spawnText(cx, cy - 34, '火炸油膜！', '#ffae52', 19);
       host.V4SFX.slap('cup', 1.25);
       host.V4SFX.vibrate([26, 28, 35]);
 
@@ -1015,21 +1038,23 @@
       for (const c of this.cards) {
         c._oilDetonated = false;
         c._curlingBoost = false;
-        c._talcSlide = false;
       }
 
       const relics = ev.relics || [];
       const hasRelic = (id) => relics.some((r) => r.id === id);
       const modObj = ev.modObj || null;
+      const strikerSchool = normSchool(ev.sDef.school);
       this._shotCtx = {
         ev,
         sDef: ev.sDef,
         sStage: ev.sStage,
+        sStars: ev.sStars,
+        school: strikerSchool,
         modObj,
         modPhys: modObj?.phys || {},
         relics,
         hasRelic,
-        strikerTags: getStrikerTags(ev.sDef, modObj)
+        strikerSchools: getStrikerSchools(ev.sDef, modObj)
       };
 
       this.shotStats = {
@@ -1041,6 +1066,7 @@
         relayTriggered: false,
         triggeredMyth: false,
         usedCard: striker,
+        cardStats: ev.cardStats,
         sweet: ev.sweet,
         sweetMult: ev.sweetMult,
         comboMult: ev.comboMult,
@@ -1053,9 +1079,9 @@
         progressPct: this.getProgressPct()
       };
 
-      const { anchor, dir, power, angle, style, sDef, sStage } = ev;
-      const sch = host.V4Cards.SCHOOLS[sDef.school];
-      const spriteIdx = sDef.school === 'volt' ? 8 : sDef.school === 'wind' || style === 'slice' ? 4 : 1;
+      const { anchor, dir, power, angle, style, sDef, sStage, sStars } = ev;
+      const sch = host.V4Cards.SCHOOLS[strikerSchool] || host.V4Cards.SCHOOLS.wind;
+      const spriteIdx = strikerSchool === 'volt' ? 8 : strikerSchool === 'wind' || style === 'slice' ? 4 : strikerSchool === 'fire' ? 0 : 1;
 
       host.V4SFX.slap(style, 0.78 + power * 0.55);
       host.V4SFX.vibrate(style === 'knuckle' ? 28 : 18);
@@ -1111,7 +1137,7 @@
         if (existingRelays.length >= 2) existingRelays[0].removed = true;
 
         const relayCard = createBoardCard({
-          cardId: sDef.id, peelStage: sStage, modId: modObj?.id || null,
+          cardId: sDef.id, peelStage: sStage, stars: sStars, modId: modObj?.id || null,
           x: anchor.x - dir.x * 20, y: anchor.y - dir.y * 20,
           angle, w: 48, curls: [9, 6, 9, 6], isPlayerRelay: true
         }, 900 + Math.floor(Math.random() * 900));
@@ -1138,11 +1164,9 @@
         for (let i = 0; i < 4; i++) c.curls[i] = clamp(c.curls[i] + imp.curlDelta[i], 0, 38);
         c.vx += imp.vx; c.vy += imp.vy; c.spin += imp.spin;
         if (imp.willOilSplash) c.oil = true;
-        if (imp.talcSlide) c._talcSlide = true;
 
-        // 记录水洼冰壶滑撞轨迹状态
+        // 记录水洼/覆膜高速滑撞轨迹状态
         if (imp.trigWaterSlice) {
-          this._recordSynergy('water_slice');
           c._curlingBoost = true;
           c._curlingTrail = 0.72;
           this.spawnDust(c.x, c.y, '#7eeada', 12, 185);
@@ -1191,10 +1215,10 @@
         }
       }
 
-      // 反应 6：留场 + 扫过 = 二段接力弹射
+      // 留场二段接力弹射（铁撞连弹）
       for (const rel of ev.relayHits) {
         this.shotStats.relayTriggered = true;
-        this._recordSynergy('relay_sweep');
+        this._recordSynergy('iron_impact');
         const from = rel.from, to = rel.to;
         const ang = Math.atan2(to.x - from.x, -(to.y - from.y));
         const d = dist(from.x, from.y, to.x, to.y) || 1;
@@ -1209,14 +1233,15 @@
         from.removed = true;
       }
 
-      // 原版漫画风大标题反馈（按高光优先级展示创意成果！）
+      // 原版漫画风大标题反馈（紧扣 4 大清晰反应与高光时刻！）
       const fc = this.shotStats.flippedCount;
       const synList = this.shotStats.synergiesTriggered;
       const headLabel = this.shotStats.interruptedIntent ? '破招打断！'
-        : this.shotStats.synergyIds.includes('oil_fire') ? '闪燃气爆！'
+        : this.shotStats.synergyIds.includes('oil_fire') ? '火炸油膜！'
         : ev.boosted ? '爆气炸拍！'
-        : this.shotStats.relayTriggered ? '二段接力！'
-        : this.shotStats.synergyIds.includes('water_volt') ? '湿面感电！'
+        : this.shotStats.relayTriggered ? '二段连弹！'
+        : this.shotStats.synergyIds.includes('water_volt') ? '雷导水洼！'
+        : this.shotStats.synergyIds.includes('iron_impact') ? '铁撞连弹！'
         : fc >= 3 ? `一拍 ${fc} 翻！`
         : ev.sweet && fc > 0 ? '巧劲斩翻！'
         : fc === 2 ? '双翻！'
@@ -1273,21 +1298,21 @@
 
         const ctx = this._shotCtx;
         const sDef = ctx?.sDef || this.shotStats.usedCard?.def;
-        const isEmber = sDef?.school === 'ember' || ctx?.strikerTags?.has('fire');
+        const isFire = normSchool(sDef?.school) === 'fire' || !!ctx?.modPhys?.igniteOil;
         const hasGourd = ctx?.hasRelic?.('jade_gourd');
         const hasIronBeads = ctx?.hasRelic?.('iron_beads');
         const modWakeMult = ctx?.modPhys?.wakeMult || 1.0;
 
-        // 街区法宝：铁念珠（翻掉厚卡/铁卡/阵眼卡触发全场重震波）
-        if (hasIronBeads && (c.mat.id === 'thick' || c.mat.id === 'iron' || hadIntent)) {
+        // 街区法宝：铁念珠（翻掉厚卡或阵眼卡触发全场重震波）
+        if (hasIronBeads && (c.mat.id === 'thick' || hadIntent)) {
           this._triggerIronShockwave(c.x, c.y, 152, 32, 10, c, '铁念珠');
         }
 
-        const wakeRadius = (isEmber ? 118 : 92) * (hasGourd ? 1.28 : 1.0);
+        const wakeRadius = (isFire ? 118 : 92) * (hasGourd ? 1.28 : 1.0);
         const multiBoost = hasGourd && this.shotStats.flippedCount >= 2 ? 1 + 0.18 * (this.shotStats.flippedCount - 1) : 1.0;
         const gourdDmgMult = (hasGourd ? 1.35 : 1.0) * multiBoost * modWakeMult;
 
-        if (isEmber) {
+        if (isFire) {
           this.spawnSprite(0, c.x, c.y, wakeRadius * 1.6, 0.34);
           this.spawnDust(c.x, c.y, '#ff7d47', 16, 210);
         }
@@ -1296,19 +1321,19 @@
           const d = dist(c.x, c.y, other.x, other.y);
           if (d < wakeRadius) {
             const gap = bestGapEdge(other, this.cards, this.hasRidges).lift;
-            const wakePower = (1 - d / wakeRadius) * (isEmber ? 1.45 : 0.95);
+            const wakePower = (1 - d / wakeRadius) * (isFire ? 1.45 : 0.95);
             other.curls = other.curls.map((v) => clamp(v + 12 * wakePower, 0, 36));
             const nx = (other.x - c.x) / (d || 1), ny = (other.y - c.y) / (d || 1);
             other.vx += (nx * 130 * wakePower) / other.mat.mass;
             other.vy += (ny * 130 * wakePower) / other.mat.mass;
             other.vz = Math.max(other.vz, 110 * wakePower);
 
-            const wakeDmg = Math.round((isEmber ? 54 : 24) * wakePower * (1 + gap / 22) * gourdDmgMult);
+            const wakeDmg = Math.round((isFire ? 54 : 24) * wakePower * (1 + gap / 22) * gourdDmgMult);
             if (wakeDmg >= 8) {
-              this.applyDamage(other, wakeDmg, Math.atan2(nx, -ny), isEmber ? '爆燃' : '尾流', true);
+              this.applyDamage(other, wakeDmg, Math.atan2(nx, -ny), isFire ? '爆燃' : '尾流', true);
             }
-            // 火系尾流碰到带油卡/油膜直接引爆闪燃气爆！
-            if (isEmber && (other.oil || inOilSpot(other.x, other.y, this.oilSpots)) && !other._oilDetonated && !other.flipped) {
+            // 火系尾流碰到带油卡/油膜直接引爆火炸油膜！
+            if (isFire && (other.oil || inOilSpot(other.x, other.y, this.oilSpots)) && !other._oilDetonated && !other.flipped) {
               other._oilDetonated = true;
               this._detonateOil(other.x, other.y, Math.atan2(nx, -ny), other, 0.92);
             }
@@ -1486,7 +1511,6 @@
       const hasMagnet = ctx?.hasRelic?.('old_magnet');
       const modBounceMult = ctx?.modPhys?.bounceMult || 1.0;
       const modCollMult = ctx?.modPhys?.collisionMult || 1.0;
-      const modFrictionMult = ctx?.modPhys?.frictionMult || 1.0;
 
       const subSteps = 3, h = cdt / subSteps;
       let anyMoving = false;
@@ -1502,7 +1526,6 @@
             if (c._curlingBoost && (onWet || c.mat.id === 'film')) drag *= 0.22;
             else if (onWet) drag *= 0.36;
             if (onOil) drag *= 0.45;
-            if (c._talcSlide) drag *= modFrictionMult;
           }
           const damp = Math.exp(-drag * h);
 
@@ -1520,7 +1543,7 @@
               c.z = 0;
               if (!c.flipped && Math.abs(c.vz) > 120) {
                 c.vz = -c.vz * 0.24; c.vx *= 0.58; c.vy *= 0.58;
-                host.V4SFX.clack(c.mat.id === 'iron', 0.35);
+                host.V4SFX.clack(c.mat.id === 'thick', 0.35);
               } else {
                 c.vz = 0; c.omega = 0; c.roll = c.flipped ? PI : 0;
                 if (c.flipped) { c.vx *= 0.35; c.vy *= 0.35; }
@@ -1538,7 +1561,7 @@
             c.x = nx * maxR; c.y = ny * maxR;
             const vn = c.vx * nx + c.vy * ny;
             if (vn > 0) {
-              const baseBounce = c.def.school === 'impact' ? 1.15 : 0.72;
+              const baseBounce = normSchool(c.def.school) === 'iron' ? 1.12 : 0.72;
               const bounce = Math.min(1.38, baseBounce * modBounceMult);
               c.vx -= (1 + bounce) * vn * nx; c.vy -= (1 + bounce) * vn * ny;
               c.spin += (ny * c.vx - nx * c.vy) * 0.015;
@@ -1548,11 +1571,11 @@
                 c.curls = c.curls.map((v) => clamp(v + vn * 0.075, 0, 36));
                 if (!c.flipped && !c.isPlayerRelay) {
                   const bankMult =
-                    (this.shotStats?.usedCard?.def?.school === 'impact' ? 1.4 : 1) *
+                    (normSchool(this.shotStats?.usedCard?.def?.school) === 'iron' ? 1.38 : 1) *
                     (hasMarbleJar ? 1.55 : 1) *
-                    (c._curlingBoost ? 1.45 : 1);
+                    (c._curlingBoost ? 1.4 : 1);
                   const bankDmg = Math.round(vn * 0.22 * bankMult);
-                  this.applyDamage(c, bankDmg, Math.atan2(-nx, ny), c._curlingBoost ? '冰滑撞沿' : '撞沿', true);
+                  this.applyDamage(c, bankDmg, Math.atan2(-nx, ny), c._curlingBoost ? '滑撞井沿' : '撞沿', true);
                 }
               }
             }
@@ -1571,11 +1594,11 @@
               if (rel < -18) {
                 const impactSpd = -rel, invA = 1 / a.mat.mass, invB = 1 / b.mat.mass;
                 const boost =
-                  (this.shotStats?.usedCard?.def?.school === 'impact' ? 1.35 : 1.0) *
+                  (normSchool(this.shotStats?.usedCard?.def?.school) === 'iron' ? 1.35 : 1.0) *
                   modCollMult *
                   (hasMarbleJar ? 1.55 : 1.0) *
                   (hasMagnet ? 1.25 : 1.0) *
-                  ((a._curlingBoost || b._curlingBoost) ? 1.45 : 1.0);
+                  ((a._curlingBoost || b._curlingBoost) ? 1.4 : 1.0);
                 const jImp = (-(1 + Math.min(1.1, 0.72 * modBounceMult)) * rel * Math.min(1.85, boost)) / (invA + invB);
                 a.vx -= jImp * invA * nx; a.vy -= jImp * invA * ny;
                 b.vx += jImp * invB * nx; b.vy += jImp * invB * ny;
@@ -1587,20 +1610,20 @@
                 if (impactSpd > 65) {
                   this.shotStats.collisions++;
                   const midX = (a.x + b.x) * 0.5, midY = (a.y + b.y) * 0.5;
-                  const ironCollision = a.mat.id === 'iron' || b.mat.id === 'iron';
-                  host.V4SFX.clack(ironCollision, clamp(impactSpd / 250, 0.3, 0.85));
+                  const heavyCollision = a.mat.id === 'thick' || b.mat.id === 'thick' || ctx?.school === 'iron';
+                  host.V4SFX.clack(heavyCollision, clamp(impactSpd / 250, 0.3, 0.85));
                   this.spawnDust(midX, midY, (a._curlingBoost || b._curlingBoost) ? '#7eeada' : '#fff0b3', 10, 145);
 
                   for (const [target, other] of [[a, b], [b, a]]) {
                     if (target.isPlayerRelay || target.flipped) continue;
                     target.curls = target.curls.map((v) => clamp(v + impactSpd * 0.085, 0, 36));
                     const hitDmg = Math.round(impactSpd * 0.24 * Math.sqrt(other.mat.mass) * boost);
-                    const tag = (a._curlingBoost || b._curlingBoost) ? '冰壶撞' : ironCollision ? '铁撞' : '撞击';
+                    const tag = (a._curlingBoost || b._curlingBoost) ? '滑撞' : heavyCollision ? '重撞' : '撞击';
                     const killed = this.applyDamage(target, hitDmg, Math.atan2(nx, -ny), tag, true);
                     if (!killed) target.vz = Math.max(target.vz, 95);
                   }
 
-                  // 高速撞击碰到油膜 → 摩擦火星引爆闪燃气爆！
+                  // 高速撞击碰到油膜 → 摩擦火星引爆火炸油膜！
                   const oilTouch = a.oil || b.oil || inOilSpot(midX, midY, this.oilSpots);
                   if (oilTouch && impactSpd > 110 && !a._oilDetonated && !b._oilDetonated) {
                     a._oilDetonated = true;
@@ -1608,9 +1631,9 @@
                     this._detonateOil(midX, midY, Math.atan2(nx, -ny), null, 0.95);
                   }
 
-                  // 铁卡高速碰撞 → 触发重震连环波
-                  if (ironCollision && impactSpd > 95 && this._shockDepth < 1) {
-                    this._triggerIronShockwave(midX, midY, 88, 22, 10, null, '铁震');
+                  // 厚卡 / 铁系高速碰撞 → 触发铁撞连弹震波
+                  if (heavyCollision && impactSpd > 100 && this._shockDepth < 1) {
+                    this._triggerIronShockwave(midX, midY, 88, 22, 10, null, '连弹');
                   }
                 }
               }
@@ -1624,7 +1647,6 @@
         for (const c of this.cards) {
           c.vx = 0; c.vy = 0; c.vz = 0; c.z = 0; c.spin = 0; c.omega = 0;
           c._curlingBoost = false;
-          c._talcSlide = false;
           if (c.flipped) c.removed = true;
         }
         if (this.autoAdvanceIntent && this.cards.some((c) => !c.flipped && !c.removed && !c.isPlayerRelay)) {
@@ -2004,9 +2026,9 @@
       g.scale(perspective, perspective);
       if (showBack) g.scale(-1, 1);
 
-      const thickness = c.mat.id === 'iron' ? 4 : c.mat.id === 'thick' ? 3 : 1;
+      const thickness = c.mat.id === 'thick' ? 3.5 : 1;
       if (!showBack && c.z < 2 && thickness > 1) {
-        g.fillStyle = c.mat.id === 'iron' ? '#7a5824' : '#9dc7db';
+        g.fillStyle = '#c49844';
         g.beginPath();
         g.roundRect(-c.w * 0.5, -c.h * 0.5 + thickness, c.w, c.h, 4);
         g.fill();
@@ -2039,7 +2061,7 @@
         g.restore();
       }
 
-      const tex = host.V4Cards.renderCardTexture(c.def, { peelStage: c.peelStage, back: showBack, showAnomaly: true, modId: c.modId });
+      const tex = host.V4Cards.renderCardTexture(c.def, { peelStage: c.peelStage, stars: c.stars, back: showBack, showAnomaly: true, modId: c.modId });
       g.drawImage(tex, -c.w * 0.5, -c.h * 0.5, c.w, c.h);
 
       if (!showBack && c.mat.id === 'film') {
@@ -2114,8 +2136,8 @@
         g.restore();
       }
 
-      // 原版同款右上小材质角标（厚/膜/铁，极精致！）
-      if (!showBack && !c.isPlayerRelay && c.mat.id !== 'thin' && c.z < 2) {
+      // 精简 3 材质角标：纸卡清爽无角标，仅厚卡（厚）与膜卡（膜）显示精致角标
+      if (!showBack && !c.isPlayerRelay && c.mat.id !== 'thin' && c.mat.tag && c.z < 2) {
         g.fillStyle = c.mat.color;
         g.strokeStyle = '#140f12';
         g.lineWidth = 1.6;
@@ -2189,7 +2211,7 @@
         g.restore();
       }
 
-      // 5. 原版同款左上圆形预演角标（✓ 斩翻 / 破! / 撬 / 压；遇阵眼卡时错开到左侧中部，绝不遮挡红菱形 `!`）
+      // 5. 原版同款左上圆形预演角标（对勾斩翻 / 破 / 撬 / 压；遇阵眼卡时错开到左侧中部，绝不遮挡红菱形 `!`）
       if (previewImpact && !this.simulating) {
         const col = previewImpact.willInterrupt ? '#7eeada' : previewImpact.willFlip ? '#ffd53c' : previewImpact.outcome === 'press' ? '#95a3b5' : '#73eeff';
         const badgeY = c.intent ? c.y - c.h * 0.5 + 25 : c.y - c.h * 0.5 + 4;
@@ -2241,7 +2263,7 @@
     }
 
     _drawAimStriker(g, pv, now) {
-      const { anchor, pull, dir, angle, style, sDef, sStage, sweet, boosted, modObj } = pv;
+      const { anchor, pull, dir, angle, style, sDef, sStage, sStars, sweet, boosted, modObj } = pv;
       const col = sweet ? '#70ffb7' : boosted ? '#ffcf48' : STYLES[style].color;
       const len = Math.min(dist(anchor.x, anchor.y, pull.x, pull.y), 120);
 
@@ -2272,7 +2294,7 @@
       const hx = anchor.x - len * dir.x, hy = anchor.y - len * dir.y;
       g.save();
       g.globalAlpha = 0.92;
-      const tex = host.V4Cards.renderCardTexture(sDef, { peelStage: sStage, modId: modObj?.id || null });
+      const tex = host.V4Cards.renderCardTexture(sDef, { peelStage: sStage, stars: sStars, modId: modObj?.id || null });
       g.save();
       g.translate(hx, hy - 8);
       g.rotate(angle - 0.12);

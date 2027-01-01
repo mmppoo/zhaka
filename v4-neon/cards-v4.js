@@ -1,4 +1,4 @@
-/* 《这卡我炸定了》v4.0 · 10 级全出血精印卡面渲染器
+/* 《这卡我炸定了》v4.2 · 10 级全出血精印卡面渲染器 + 28 张实体卡库 + 物理元素协同 / 手工改卡 / 街区法宝
  * 彻底继承 3.0 原版精品全出血卡面结构（金属渐变框 + 凌厉斜切标级 + 流派燕尾旗 + 厚描边斜体卡名 + 金属星芒底饰），
  * 并精细区分 10 级稀有度（N→SSR）工艺与伪标残卡电影感灰阶裂纹。
  */
@@ -40,28 +40,247 @@
     echo:   { id: 'echo',   key: '影', name: '接力', color: '#78f5a3', ink: '#125c30' }
   };
 
-  const CARDS = [
-    { id: 'n_bear',    name: '黑熊精',   grade: 'N',  mat: 'thick', school: 'heavy',  sheet: 'fire',     tile: 5, power: 18, flavor: '小卖部五毛包常客，纸板厚实，石头爱拿来垫底。', perk: '扣角撬边额外增加 6° 翘角' },
-    { id: 'n_fish',    name: '沙悟净',   grade: 'N',  mat: 'thin',  school: 'wind',   sheet: 'wind',     tile: 6, power: 14, flavor: '薄纸轻卡，边角吃风，最适合练拱掌。', perk: '拱掌气浪范围扩大 14%' },
-    { id: 'n_wind',    name: '黄风怪',   grade: 'N',  mat: 'thin',  school: 'wind',   sheet: 'wind',     tile: 4, power: 16, flavor: '进风口大，顺缝一吹能带起一片尘土。', perk: '进风钻缝系数提升 18%' },
-    { id: 'n_bug',     name: '九头虫',   grade: 'N',  mat: 'film',  school: 'volt',   sheet: 'fire',     tile: 6, power: 19, flavor: '亮面滑卡，沾上水洼滑得像泥鳅。', perk: '水洼内滑动阻力大幅下降' },
-    { id: 'r_horse',   name: '白龙马',   grade: 'R',  mat: 'film',  school: 'impact', sheet: 'wind',     tile: 1, power: 34, flavor: '阿满最爱的铜边滑卡，侧切撞卡极其凶狠。', perk: '斜切推力提升 35%，撞卡传力大增' },
-    { id: 'r_pig',     name: '猪八戒',   grade: 'R',  mat: 'thick', school: 'heavy',  sheet: 'wind',     tile: 5, power: 36, flavor: '粘过两层硬纸板，拍下去井盖嗡嗡震。', perk: '震地波令周围卡集体微翘' },
-    { id: 'r_thunder', name: '雷公',     grade: 'R',  mat: 'thin',  school: 'volt',   sheet: 'thunder',  tile: 6, power: 38, flavor: '遇上雨后水洼居然真的会劈啪引电。', perk: '水洼感电，震起全水洼贴地卡' },
-    { id: 'r_flash',   name: '电母',     grade: 'R',  mat: 'film',  school: 'volt',   sheet: 'thunder',  tile: 7, power: 35, flavor: '反光刺眼，专破贴地吸真空的覆膜卡。', perk: '无视覆膜卡半数真空减伤' },
-    { id: 'nr_fire',   name: '红孩儿',   grade: 'NR', mat: 'thin',  school: 'ember',  sheet: 'fire',     tile: 2, power: 54, flavor: '斜着太阳看带彩虹镭射光，翻面带火浪。', perk: '翻卡瞬间爆燃，震翻邻近翘边卡' },
-    { id: 'nr_axe',    name: '巨灵神',   grade: 'NR', mat: 'iron',  school: 'heavy',  sheet: 'fire',     tile: 4, power: 58, flavor: '铁皮压边款，甩出去能把整摞叠卡砸散。', perk: '飞卡砸击动量提升 45%' },
-    { id: 'nr_rain',   name: '雨师',     grade: 'NR', mat: 'film',  school: 'volt',   sheet: 'moon',     tile: 4, power: 52, flavor: '雨桐套了两层透明膜，平拍几乎纹丝不动。', perk: '斜切破膜并溅射感电水花' },
-    { id: 'sr_bull',   name: '牛魔王',   grade: 'SR', mat: 'iron',  school: 'impact', sheet: 'fire',     tile: 1, power: 78, flavor: '银紫烫边稀卡，撞到井沿反弹越撞越猛。', perk: '撞击井沿反弹不减速' },
-    { id: 'sr_fan',    name: '铁扇公主', grade: 'SR', mat: 'thin',  school: 'wind',   sheet: 'wind',     tile: 3, power: 80, flavor: '一掌掀起旋风，翘边卡遇上直接起飞。', perk: '掀翻后向四周再刮二段上升气流' },
-    { id: 'sr_bird',   name: '精卫',     grade: 'SR', mat: 'thick', school: 'echo',   sheet: 'moon',     tile: 1, power: 76, flavor: '韧性十足，留在场上可借力二次弹射。', perk: '飞卡留场接力伤害翻倍' },
-    { id: 'hr_bow',    name: '后羿',     grade: 'HR', mat: 'thick', school: 'impact', sheet: 'creation', tile: 1, power: 112, flavor: '立体浮雕压纹，文具街镇店珍藏。', perk: '斜切风道加长，贯穿远端目标' },
-    { id: 'pr_snake',  name: '白素贞',   grade: 'PR', mat: 'film',  school: 'volt',   sheet: 'lake',     tile: 0, power: 138, flavor: '满幅特种异画纸，触手冰凉极滑。', perk: '切风附带霜电破防' },
-    { id: 'ur_axe',    name: '盘古',     grade: 'UR', mat: 'iron',  school: 'heavy',  sheet: 'creation', tile: 0, power: 185, flavor: '碎钻烫金重卡，扣角一砸半桌起翘。', perk: '扣角震波扩大，无视叠压减伤' },
-    { id: 'sp_fan',    name: '诸葛亮',   grade: 'SP', mat: 'thin',  school: 'wind',   sheet: 'history',  tile: 3, power: 220, flavor: '赛事折光特典，借风放大一切进风口。', perk: '翘边暴击倍率大幅提高' },
-    { id: 'mr_sword',  name: '韩信',     grade: 'MR', mat: 'iron',  school: 'echo',   sheet: 'history',  tile: 0, power: 290, flavor: '黑金秘藏，手感沉重如冷铁。', perk: '飞卡留场与借力爆发成倍提升' },
+  // 9 种物理×元素构筑标签（#6 Synergy & #20 Systems That Collide）
+  const TAGS = {
+    wind:  { id: 'wind',  name: '借风', short: '风', color: '#59e7d4' },
+    oil:   { id: 'oil',   name: '油膜', short: '油', color: '#d48cff' },
+    fire:  { id: 'fire',  name: '火星', short: '火', color: '#ff6e42' },
+    water: { id: 'water', name: '水润', short: '水', color: '#64d8ff' },
+    volt:  { id: 'volt',  name: '静电', short: '电', color: '#cba3ff' },
+    heavy: { id: 'heavy', name: '沉压', short: '重', color: '#ff9452' },
+    iron:  { id: 'iron',  name: '铁皮', short: '铁', color: '#ffca44' },
+    echo:  { id: 'echo',  name: '留场', short: '影', color: '#78f5a3' },
+    blade: { id: 'blade', name: '锋刃', short: '刃', color: '#7eeada' }
+  };
 
-    // 主角特质：伪标残卡（灰阶石雕质感 + N? 廉价标签 + 暗金裂纹，剥壳逐阶升至国运 SSR）
+  // 6 组乘法级联物理×元素反应定义（#6 / #20）
+  const SYNERGIES = [
+    {
+      id: 'oil_fire',
+      name: '闪燃气爆',
+      pair: '油膜 + 火星',
+      tags: ['oil', 'fire'],
+      mult: 2.2,
+      color: '#ff7d3b',
+      desc: '火系/爆燃或高速撞击触碰油膜，引爆垂直气爆 ×2.2 并掀翻邻卡'
+    },
+    {
+      id: 'water_volt',
+      name: '湿面感电',
+      pair: '水洼 + 静电',
+      tags: ['water', 'volt'],
+      mult: 1.8,
+      color: '#cba3ff',
+      desc: '雷电命中水洼或湿卡，连环电弧 ×1.8 震翘全场湿卡并破除吸地'
+    },
+    {
+      id: 'water_slice',
+      name: '冰壶弹珠',
+      pair: '水洼 + 斜切',
+      tags: ['water', 'blade'],
+      mult: 1.55,
+      color: '#5be8db',
+      desc: '斜切水洼或覆膜卡阻力锐减，超高速滑撞引发连环弹珠碰撞'
+    },
+    {
+      id: 'gap_cup',
+      name: '风口暴击',
+      pair: '翘边 + 拱掌',
+      tags: ['wind'],
+      mult: 2.8,
+      color: '#ffdf6b',
+      desc: '拱掌拍在高翘边外侧，高压灌风直冲最高 ×2.8 风口暴击'
+    },
+    {
+      id: 'iron_impact',
+      name: '重震连环',
+      pair: '铁皮 + 撞击',
+      tags: ['iron', 'heavy'],
+      mult: 1.75,
+      color: '#ffca44',
+      desc: '铁卡/贴铁重卡砸击或碰撞，以质量震波震翘并重伤周围卡阵'
+    },
+    {
+      id: 'relay_sweep',
+      name: '二段接力',
+      pair: '留场 + 扫过',
+      tags: ['echo'],
+      mult: 2.0,
+      color: '#78f5a3',
+      desc: '气浪扫过己方留场垫脚卡，二段借力弹射 ×2.0 直斩最近目标'
+    }
+  ];
+  const SYNERGY_MAP = Object.fromEntries(SYNERGIES.map((s) => [s.id, s]));
+
+  // 6 种手工改卡词条（真实改变物理参数或追加系统碰撞标签！）
+  const MODS = [
+    {
+      id: 'swallow_fold',
+      name: '折燕尾角',
+      short: '燕尾',
+      color: '#59e7d4',
+      addTags: ['wind'],
+      phys: { gapBonus: 6, reachMult: 1.12, dmgMult: 1.1 },
+      desc: '卡角折出燕尾导风槽：进风判定 +6°，气浪覆盖 +12%，追加「风」标签'
+    },
+    {
+      id: 'iron_plate',
+      name: '背面贴铁片',
+      short: '贴铁',
+      color: '#ffca44',
+      addTags: ['iron', 'heavy'],
+      phys: { massMult: 1.55, impactMult: 1.35, pryBonus: 5 },
+      desc: '背面贴一层薄铁片：质量 ×1.55，撞击与砸卡传力 ×1.35，撬角 +5°，追加「铁/重」标签'
+    },
+    {
+      id: 'talc_powder',
+      name: '撒滑石粉',
+      short: '滑粉',
+      color: '#7eeada',
+      addTags: ['blade'],
+      phys: { suctionMult: 0.35, slideMult: 1.45, frictionMult: 0.65 },
+      desc: '卡面抹满滑石粉：无视 65% 覆膜真空吸力，斜切推滑速度 ×1.45，追加「刃」标签'
+    },
+    {
+      id: 'kerosene_coat',
+      name: '刷煤油膜',
+      short: '煤油',
+      color: '#ff7d3b',
+      addTags: ['oil', 'fire'],
+      phys: { igniteOil: true, oilSplash: true, wakeMult: 1.25 },
+      desc: '卡边刷薄层煤油：命中溅油并引爆闪燃气爆，尾流增幅 25%，追加「油/火」标签'
+    },
+    {
+      id: 'copper_wire',
+      name: '绕铜丝导电',
+      short: '铜丝',
+      color: '#cba3ff',
+      addTags: ['volt'],
+      phys: { conductVolt: true, wetMult: 1.3, curlBonus: 6 },
+      desc: '卡缘绕一圈细铜丝：打进水洼/湿卡必触发连环感电，湿面增伤 30%，追加「电」标签'
+    },
+    {
+      id: 'bounce_glue',
+      name: '贴回弹胶',
+      short: '弹胶',
+      color: '#78f5a3',
+      addTags: ['echo'],
+      phys: { bounceMult: 1.45, relayMult: 1.45, collisionMult: 1.3 },
+      desc: '背面贴橡皮回弹胶：撞沿反弹与碰撞传力大增，留场二段接力 ×1.45，追加「影」标签'
+    }
+  ];
+  const MOD_MAP = Object.fromEntries(MODS.map((m) => [m.id, m]));
+
+  // 6 件街区法宝（局内/长期被动改写物理规则）
+  const RELICS = [
+    {
+      id: 'old_magnet',
+      name: '旧磁铁',
+      tag: '破铁重击',
+      iconIdx: 1,
+      tile: 4,
+      color: '#ff9452',
+      effect: { armorMult: 1.32, collisionMult: 1.25 },
+      desc: '从旧喇叭拆下的磁铁：对厚卡与铁卡伤害 ×1.32，撞击传力 +25%'
+    },
+    {
+      id: 'marble_jar',
+      name: '弹珠罐',
+      tag: '弹珠连撞',
+      iconIdx: 2,
+      tile: 5,
+      color: '#5be8db',
+      effect: { collisionMult: 1.55, bankMult: 1.55, pushMult: 1.22 },
+      desc: '装满玻璃弹珠的铁罐：撞卡与撞沿伤害 ×1.55，卡片推滑初速 +22%'
+    },
+    {
+      id: 'jade_gourd',
+      name: '青玉葫芦',
+      tag: '回旋尾流',
+      iconIdx: 3,
+      tile: 6,
+      color: '#78f5a3',
+      effect: { wakeRadiusMult: 1.28, wakeDmgMult: 1.35, multiFlipBonus: 0.18 },
+      desc: '小卖部玻璃柜镇摊物件：翻卡尾流范围 +28%、尾流伤害 ×1.35，多翻越震越猛'
+    },
+    {
+      id: 'iron_beads',
+      name: '铁念珠',
+      tag: '重震连环',
+      iconIdx: 0,
+      tile: 3,
+      color: '#ffca44',
+      effect: { heavyFlipShock: true, shockDmg: 32, shockCurl: 10 },
+      desc: '沉甸甸的乌铁珠串：每翻掉厚卡、铁卡或阵眼卡，向全场再震一圈重波并撬翘 +10°'
+    },
+    {
+      id: 'folding_fan',
+      name: '折扇',
+      tag: '巧劲扩窗',
+      iconIdx: 4,
+      tile: 7,
+      color: '#ffdf6b',
+      effect: { wideSweet: true, windMult: 1.22 },
+      desc: '凉亭借风竹骨折扇：巧劲完美窗口扩宽至 62%~94%，拱掌与风系伤害 ×1.22'
+    },
+    {
+      id: 'chalk_dust',
+      name: '粉笔灰',
+      tag: '防滑巧劲',
+      iconIdx: 5,
+      tile: 8,
+      color: '#d8e9ff',
+      effect: { pryBonus: 5, sweetBonus: 0.2 },
+      desc: '讲台蹭来的半盒白粉笔灰：出拍不打滑，所有手法撬角 +5°，巧劲暴击倍率再 +0.20×'
+    }
+  ];
+  const RELIC_MAP = Object.fromEntries(RELICS.map((r) => [r.id, r]));
+
+  // 28 张实体卡库（覆盖 N / R / NR / SR / HR / PR / UR / SP / MR + 4 张伪标残卡 → 国运 SSR）
+  const CARDS = [
+    // N 普卡 (4)
+    { id: 'n_bear',       name: '黑熊精',   grade: 'N',  mat: 'thick', school: 'heavy',  tags: ['heavy'],          sheet: 'fire',     tile: 5, power: 18,  flavor: '小卖部五毛包常客，纸板厚实，石头爱拿来垫底。', perk: '扣角撬边额外增加 6° 翘角' },
+    { id: 'n_fish',       name: '沙悟净',   grade: 'N',  mat: 'thin',  school: 'wind',   tags: ['wind', 'water'],  sheet: 'wind',     tile: 6, power: 14,  flavor: '薄纸轻卡，边角吃风，最适合练拱掌。', perk: '拱掌气浪范围扩大 14%' },
+    { id: 'n_wind',       name: '黄风怪',   grade: 'N',  mat: 'thin',  school: 'wind',   tags: ['wind'],           sheet: 'wind',     tile: 4, power: 16,  flavor: '进风口大，顺缝一吹能带起一片尘土。', perk: '进风钻缝系数提升 18%' },
+    { id: 'n_bug',        name: '九头虫',   grade: 'N',  mat: 'film',  school: 'volt',   tags: ['water', 'oil'],   sheet: 'fire',     tile: 6, power: 19,  flavor: '亮面滑卡，沾上水洼滑得像泥鳅。', perk: '水洼内滑动阻力大幅下降' },
+
+    // R 铜精印 (4)
+    { id: 'r_horse',      name: '白龙马',   grade: 'R',  mat: 'film',  school: 'impact', tags: ['blade', 'water'], sheet: 'wind',     tile: 1, power: 34,  flavor: '阿满最爱的铜边滑卡，侧切撞卡极其凶狠。', perk: '斜切推力提升 35%，撞卡传力大增' },
+    { id: 'r_pig',        name: '猪八戒',   grade: 'R',  mat: 'thick', school: 'heavy',  tags: ['heavy', 'oil'],   sheet: 'wind',     tile: 5, power: 36,  flavor: '粘过两层硬纸板，拍下去井盖嗡嗡震。', perk: '震地波令周围卡集体微翘' },
+    { id: 'r_thunder',    name: '雷公',     grade: 'R',  mat: 'thin',  school: 'volt',   tags: ['volt', 'wind'],   sheet: 'thunder',  tile: 6, power: 38,  flavor: '遇上雨后水洼居然真的会劈啪引电。', perk: '水洼感电，震起全水洼贴地卡' },
+    { id: 'r_flash',      name: '电母',     grade: 'R',  mat: 'film',  school: 'volt',   tags: ['volt', 'blade'],  sheet: 'thunder',  tile: 7, power: 35,  flavor: '反光刺眼，专破贴地吸真空的覆膜卡。', perk: '无视覆膜卡半数真空减伤' },
+
+    // NR 镭射闪 (4)
+    { id: 'nr_fire',      name: '红孩儿',   grade: 'NR', mat: 'thin',  school: 'ember',  tags: ['fire'],           sheet: 'fire',     tile: 2, power: 54,  flavor: '斜着太阳看带彩虹镭射光，翻面带火浪。', perk: '翻卡瞬间爆燃，震翻邻近翘边卡' },
+    { id: 'nr_axe',       name: '巨灵神',   grade: 'NR', mat: 'iron',  school: 'heavy',  tags: ['iron', 'heavy'],  sheet: 'fire',     tile: 4, power: 58,  flavor: '铁皮压边款，甩出去能把整摞叠卡砸散。', perk: '飞卡砸击动量提升 45%' },
+    { id: 'nr_rain',      name: '雨师',     grade: 'NR', mat: 'film',  school: 'volt',   tags: ['water', 'volt'],  sheet: 'moon',     tile: 4, power: 52,  flavor: '雨桐套了两层透明膜，平拍几乎纹丝不动。', perk: '斜切破膜并溅射感电水花' },
+    { id: 'nr_oil',       name: '火德星君', grade: 'NR', mat: 'film',  school: 'ember',  tags: ['oil', 'fire'],    sheet: 'fire',     tile: 3, power: 56,  flavor: '红漆油亮镭射卡，擦过井盖油膜瞬间轰出火柱。', perk: '命中溅油并直接引爆油膜闪燃气爆' },
+
+    // SR 银紫烫 (4)
+    { id: 'sr_bull',      name: '牛魔王',   grade: 'SR', mat: 'iron',  school: 'impact', tags: ['iron', 'fire'],   sheet: 'fire',     tile: 1, power: 78,  flavor: '银紫烫边稀卡，撞到井沿反弹越撞越猛。', perk: '撞击井沿反弹不减速' },
+    { id: 'sr_fan',       name: '铁扇公主', grade: 'SR', mat: 'thin',  school: 'wind',   tags: ['wind', 'fire'],   sheet: 'wind',     tile: 3, power: 80,  flavor: '一掌掀起旋风，翘边卡遇上直接起飞。', perk: '掀翻后向四周再刮二段上升气流' },
+    { id: 'sr_bird',      name: '精卫',     grade: 'SR', mat: 'thick', school: 'echo',   tags: ['echo', 'wind'],   sheet: 'moon',     tile: 1, power: 76,  flavor: '韧性十足，留在场上可借力二次弹射。', perk: '飞卡留场接力伤害翻倍' },
+    { id: 'sr_roc',       name: '金翅大鹏', grade: 'SR', mat: 'thin',  school: 'wind',   tags: ['wind', 'blade'],  sheet: 'wind',     tile: 2, power: 84,  flavor: '双翼裁风如刃，贴地斜切能横穿整个井盖。', perk: '斜切风刃加长并触发水洼冰壶滑撞' },
+
+    // HR 浮雕稀 (2)
+    { id: 'hr_bow',       name: '后羿',     grade: 'HR', mat: 'thick', school: 'impact', tags: ['blade', 'fire'],  sheet: 'creation', tile: 1, power: 112, flavor: '立体浮雕压纹，文具街镇店珍藏。', perk: '斜切风道加长，贯穿远端目标' },
+    { id: 'hr_zhurong',   name: '祝融',     grade: 'HR', mat: 'thick', school: 'ember',  tags: ['fire', 'oil'],    sheet: 'creation', tile: 3, power: 118, flavor: '赤金火纹浮雕，沾到一滴煤油便能连环闪燃。', perk: '翻卡爆发广域烈焰，连环引燃全场油膜' },
+
+    // PR 满幅异画 (2)
+    { id: 'pr_snake',     name: '白素贞',   grade: 'PR', mat: 'film',  school: 'volt',   tags: ['water', 'volt'],  sheet: 'lake',     tile: 0, power: 138, flavor: '满幅特种异画纸，触手冰凉极滑。', perk: '切风附带霜电破防' },
+    { id: 'pr_leizhenzi', name: '雷震子',   grade: 'PR', mat: 'thin',  school: 'volt',   tags: ['volt', 'wind'],   sheet: 'thunder',  tile: 0, power: 144, flavor: '风雷双翼异画卡，打进水洼电弧串成整张雷网。', perk: '感电电弧范围大幅扩大并追加风力掀角' },
+
+    // UR 碎钻烫金 (2)
+    { id: 'ur_axe',       name: '盘古',     grade: 'UR', mat: 'iron',  school: 'heavy',  tags: ['iron', 'heavy'],  sheet: 'creation', tile: 0, power: 185, flavor: '碎钻烫金重卡，扣角一砸半桌起翘。', perk: '扣角震波扩大，无视叠压减伤' },
+    { id: 'ur_xiangyu',   name: '项羽',     grade: 'UR', mat: 'iron',  school: 'heavy',  tags: ['iron', 'heavy'],  sheet: 'history',  tile: 1, power: 192, flavor: '烫金玄铁霸王重卡，撞上邻卡震得半桌同时弹起。', perk: '重震连环伤害翻倍，撞卡震翻周围残血卡' },
+
+    // SP 赛事特典 (1)
+    { id: 'sp_fan',       name: '诸葛亮',   grade: 'SP', mat: 'thin',  school: 'wind',   tags: ['wind', 'echo'],   sheet: 'history',  tile: 3, power: 220, flavor: '赛事折光特典，借风放大一切进风口。', perk: '翘边暴击倍率大幅提高，巧劲窗口加宽' },
+
+    // MR 黑金秘藏 (1)
+    { id: 'mr_sword',     name: '韩信',     grade: 'MR', mat: 'iron',  school: 'echo',   tags: ['echo', 'blade'],  sheet: 'history',  tile: 0, power: 290, flavor: '黑金秘藏，手感沉重如冷铁。', perk: '飞卡留场与借力爆发成倍提升' },
+
+    // 主角特质：4 张伪标残卡（灰阶石雕质感 + N?/R? 廉价标签 + 暗金裂纹，剥壳逐阶升至国运 SSR）
     {
       id: 'fake_wukong',
       isFake: true,
@@ -78,6 +297,7 @@
       ],
       mat: 'iron',
       school: 'ember',
+      tags: ['fire', 'iron'],
       sheet: 'fire',
       tile: 0,
       power: 0,
@@ -100,6 +320,7 @@
       ],
       mat: 'thick',
       school: 'volt',
+      tags: ['volt', 'heavy'],
       sheet: 'sky',
       tile: 0,
       power: 0,
@@ -115,13 +336,14 @@
       name: '哪吒',
       grade: 'N',
       stages: [
-        { grade: 'N',   title: '卖轮子的',   tag: 'N? 异样残卡', desc: '图鉴标成修车道具，滑行撞击却快得离谱。' },
-        { grade: 'SR',  title: '风火双轮',   tag: '一阶揭膜',   desc: '假漆烧焦剥落！滑过之处自带爆燃火浪。' },
-        { grade: 'UR',  title: '三坛海会',   tag: '二阶识名',   desc: '火环连撞，专收已经翘边的厚卡与铁卡。' },
-        { grade: 'SSR', title: '哪吒',       tag: '国运真身',   desc: '国运唯一级！风火轮踏碎井盖，火浪连环引爆整桌！' }
+        { grade: 'N',   title: '卖轮子的', tag: 'N? 异样残卡', desc: '图鉴标成修车道具，滑行撞击却快得离谱。' },
+        { grade: 'SR',  title: '风火双轮', tag: '一阶揭膜',   desc: '假漆烧焦剥落！滑过之处自带爆燃火浪。' },
+        { grade: 'UR',  title: '三坛海会', tag: '二阶识名',   desc: '火环连撞，专收已经翘边的厚卡与铁卡。' },
+        { grade: 'SSR', title: '哪吒',     tag: '国运真身',   desc: '国运唯一级！风火轮踏碎井盖，火浪连环引爆整桌！' }
       ],
       mat: 'film',
       school: 'ember',
+      tags: ['fire', 'blade'],
       sheet: 'fire',
       tile: 8,
       power: 0,
@@ -137,13 +359,14 @@
       name: '二郎神',
       grade: 'R',
       stages: [
-        { grade: 'R',   title: '遛狗的',     tag: 'R? 异样残卡', desc: '不起眼的街坊卡，平拍覆盖范围却比常卡宽一圈。' },
-        { grade: 'SR',  title: '清源真君',   tag: '一阶揭膜',   desc: '气浪大幅加宽，轻松扫穿散落卡阵。' },
-        { grade: 'UR',  title: '天眼破阵',   tag: '二阶识名',   desc: '洞穿一切覆膜真空吸附与叠压减伤。' },
-        { grade: 'SSR', title: '二郎神',     tag: '国运真身',   desc: '国运唯一级！天眼洞开，破防收割全场！' }
+        { grade: 'R',   title: '遛狗的',   tag: 'R? 异样残卡', desc: '不起眼的街坊卡，平拍覆盖范围却比常卡宽一圈。' },
+        { grade: 'SR',  title: '清源真君', tag: '一阶揭膜',   desc: '气浪大幅加宽，轻松扫穿散落卡阵。' },
+        { grade: 'UR',  title: '天眼破阵', tag: '二阶识名',   desc: '洞穿一切覆膜真空吸附与叠压减伤。' },
+        { grade: 'SSR', title: '二郎神',   tag: '国运真身',   desc: '国运唯一级！天眼洞开，破防收割全场！' }
       ],
       mat: 'thick',
       school: 'wind',
+      tags: ['wind', 'blade'],
       sheet: 'wind',
       tile: 0,
       power: 1,
@@ -235,10 +458,13 @@
     const peelStage = opts.peelStage ?? 0;
     const forceBack = !!opts.back;
     const showAnomaly = opts.showAnomaly !== false;
+    const modObj = opts.modId ? MOD_MAP[opts.modId] || null : null;
 
-    const key = forceBack ? 'BACK_ORIG' : `${card.id}_p${peelStage}_a${showAnomaly ? 1 : 0}`;
+    const key = forceBack
+      ? 'BACK_ORIG'
+      : `${card.id}_p${peelStage}_a${showAnomaly ? 1 : 0}${modObj ? `_m${modObj.id}` : ''}`;
     if (texCache.has(key)) return texCache.get(key);
-    if (texCache.size > 96) texCache.delete(texCache.keys().next().value);
+    if (texCache.size > 112) texCache.delete(texCache.keys().next().value);
 
     const cv = document.createElement('canvas');
     cv.width = 320;
@@ -381,6 +607,12 @@
     }
     poly(g, [[94, 259], [100, 254], [106, 259], [100, 264]], ramp);
 
+    // 7. 可选：手工改卡金属小印记（仅显式传入 modId 时浮在左上等级牌下方，绝不破坏全出血插画！）
+    if (modObj) {
+      poly(g, [[9, 44], [55, 44], [49, 63], [9, 63]], '#0f1826e6', modObj.color, 1.6);
+      strokeText(g, modObj.short, 30, 53.5, 11.5, modObj.color, '#0a0f18', 2);
+    }
+
     texCache.set(key, cv);
     return cv;
   }
@@ -399,6 +631,13 @@
     GRADE_MAP,
     MATERIALS,
     SCHOOLS,
+    TAGS,
+    SYNERGIES,
+    SYNERGY_MAP,
+    MODS,
+    MOD_MAP,
+    RELICS,
+    RELIC_MAP,
     CARDS,
     CARD_MAP,
     images,

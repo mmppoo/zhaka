@@ -1,8 +1,9 @@
-/* 《这卡我炸定了》v4.0 · 2.5D 真物理 × 肉鸽血条引擎（继承原版 3.0 顶配视觉表现）
- * 视觉全面回归原版水准：
+/* 《这卡我炸定了》v4.2 · 2.5D 真物理 × 肉鸽系统碰撞引擎（死守原版 3.0 顶配视觉表现）
+ * 视觉全面恪守原版水准：
  * - 100% 满屏 board.webp 实景，绝不叠加丑陋 CAD 辅助圆线
- * - 接入原版 hands.webp 真实拍卡手掌与 effects.webp 冲击特效精灵图 + 漫画风命中大字
- * - 保留完整 v4.0 2.5D 真物理（四边翘角阴影、进风微光、叠压、外沿凸棱借力、水洼感电）与精致肉鸽血条
+ * - 原版 hands.webp 真实拍卡手掌 + effects.webp 特效精灵图 + 漫画风命中大字 + 精致金属肉鸽血条
+ * - 完整落实 @gognaa 20 法则：#3 连招倍率、#4 完美巧劲窗口、#6/#20 六大物理×元素涌现碰撞、
+ *   #8 爆气金浪与神明虚影、#9 对手红框倒计时预告与破招打断、#11 背水一搏、#13 功亏一篑精确完成度
  */
 (function (host) {
   'use strict';
@@ -17,13 +18,92 @@
 
   const LID_RADIUS = 172;
   const GRAVITY = 1980;
+  const SWEET_BAND_DEFAULT = [0.74, 0.88];
+  const SWEET_BAND_WIDE = [0.62, 0.94];
 
   const STYLES = {
-    cup:     { id: 'cup',     name: '拱掌', short: '灌风', color: '#ffd36a', handIdx: 0, tip: '拍在翘边外侧，高压灌风触发暴击' },
-    slice:   { id: 'slice',   name: '斜切', short: '破膜', color: '#5be1dd', handIdx: 2, tip: '贴地风刃破覆膜，高速推滑连撞' },
-    knuckle: { id: 'knuckle', name: '扣角', short: '撬边', color: '#ff7b45', handIdx: 1, tip: '单点砸边，把贴平厚卡撬起大翘角' },
-    throw:   { id: 'throw',   name: '飞卡', short: '留场', color: '#83f5a5', handIdx: 2, tip: '甩出实卡砸散叠堆，并留场借力' }
+    cup:     { id: 'cup',     name: '拱掌', short: '灌风', color: '#ffd36a', handIdx: 0, tip: '拍在翘边外侧，高压灌风触发风口暴击' },
+    slice:   { id: 'slice',   name: '斜切', short: '破膜', color: '#5be1dd', handIdx: 2, tip: '贴地风刃破覆膜，水洼滑撞触发冰壶连弹' },
+    knuckle: { id: 'knuckle', name: '扣角', short: '撬边', color: '#ff7b45', handIdx: 1, tip: '单点砸边，把贴平厚卡撬起大翘角并引发重震' },
+    throw:   { id: 'throw',   name: '飞卡', short: '留场', color: '#83f5a5', handIdx: 2, tip: '甩出实卡砸散叠堆，并留场触发二段接力' }
   };
+
+  const INTENT_DEFAULTS = {
+    press: { name: '重掌压阵', desc: '压平全场卡片翘角' },
+    armor: { name: '铁皮加固', desc: '加固最硬两张卡血量' },
+    wet:   { name: '泼水覆膜', desc: '泼水增膜提高真空吸力' },
+    oil:   { name: '泼洒煤油', desc: '在井盖泼洒暗虹油膜' },
+    wind:  { name: '阵风移阵', desc: '旋风偏转并移位残阵' }
+  };
+
+  const MOD_ALIASES = {
+    fold: 'swallow_fold', swallow: 'swallow_fold', '折燕尾角': 'swallow_fold',
+    iron: 'iron_plate', plate: 'iron_plate', '背面贴铁片': 'iron_plate',
+    talc: 'talc_powder', powder: 'talc_powder', '撒滑石粉': 'talc_powder', '抹滑石粉': 'talc_powder',
+    oil: 'kerosene_coat', kerosene: 'kerosene_coat', '刷煤油膜': 'kerosene_coat',
+    copper: 'copper_wire', wire: 'copper_wire', '绕铜丝导电': 'copper_wire',
+    glue: 'bounce_glue', bounce: 'bounce_glue', '贴回弹胶': 'bounce_glue', '双面回弹胶': 'bounce_glue'
+  };
+
+  const RELIC_ALIASES = {
+    magnet: 'old_magnet', '旧磁铁': 'old_magnet',
+    marble: 'marble_jar', marbles: 'marble_jar', '弹珠罐': 'marble_jar',
+    gourd: 'jade_gourd', '青玉葫芦': 'jade_gourd',
+    beads: 'iron_beads', '铁念珠': 'iron_beads',
+    fan: 'folding_fan', '折扇': 'folding_fan',
+    chalk: 'chalk_dust', '粉笔灰': 'chalk_dust'
+  };
+
+  function resolveMod(modInput) {
+    if (!modInput) return null;
+    const modMap = host.V4Cards?.MOD_MAP || {};
+    if (typeof modInput === 'object') {
+      if (modInput.id && modMap[modInput.id]) return modMap[modInput.id];
+      return modInput.phys ? modInput : null;
+    }
+    const key = String(modInput);
+    return modMap[key] || modMap[MOD_ALIASES[key]] || null;
+  }
+
+  function resolveRelics(relicsInput) {
+    if (!Array.isArray(relicsInput) || !relicsInput.length) return [];
+    const relicMap = host.V4Cards?.RELIC_MAP || {};
+    const out = [];
+    const seen = new Set();
+    for (const item of relicsInput) {
+      let r = null;
+      if (typeof item === 'object' && item) {
+        r = (item.id && relicMap[item.id]) || (item.effect ? item : null);
+      } else if (item != null) {
+        const key = String(item);
+        r = relicMap[key] || relicMap[RELIC_ALIASES[key]] || null;
+      }
+      if (r && !seen.has(r.id)) {
+        seen.add(r.id);
+        out.push(r);
+      }
+    }
+    return out;
+  }
+
+  function comboMultiplier(combo) {
+    const c = Math.max(0, Math.floor(Number(combo) || 0));
+    if (c <= 0) return 1.0;
+    if (c === 1) return 1.3;
+    if (c === 2) return 1.75;
+    if (c === 3) return 2.3;
+    if (c === 4) return 3.0;
+    return 4.0;
+  }
+
+  // 乘法倍率平滑收束曲线：
+  // 3.2× 以内保持 100% 原始乘法（单反应、巧劲、单反应×巧劲完整保真）；
+  // 超过 3.2× 后平滑收益递减（渐近 9.0×），确保极限满协同单张落在 260~450，杜绝数千溢出感
+  function compressMultiplier(m) {
+    if (m <= 3.2) return m;
+    const excess = m - 3.2;
+    return 3.2 + (5.8 * excess) / (excess + 7.5);
+  }
 
   function terrainRidgeLift(x, y, hasRidges = true) {
     if (!hasRidges) return 0;
@@ -40,14 +120,29 @@
     return lift;
   }
 
-  function inPuddle(x, y, puddles) {
-    if (!puddles || !puddles.length) return false;
-    for (const p of puddles) {
-      const dx = (x - p.x) / p.rx;
-      const dy = (y - p.y) / p.ry;
-      if (dx * dx + dy * dy <= 1) return true;
+  function inEllipseList(x, y, list, defRx = 56, defRy = 42) {
+    if (!list || !list.length) return false;
+    for (const p of list) {
+      const rx = p.rx || defRx;
+      const ry = p.ry || defRy;
+      const rot = p.rot || 0;
+      const dx0 = x - p.x;
+      const dy0 = y - p.y;
+      const cr = Math.cos(-rot);
+      const sr = Math.sin(-rot);
+      const lx = (dx0 * cr - dy0 * sr) / rx;
+      const ly = (dx0 * sr + dy0 * cr) / ry;
+      if (lx * lx + ly * ly <= 1) return true;
     }
     return false;
+  }
+
+  function inPuddle(x, y, puddles) {
+    return inEllipseList(x, y, puddles, 64, 48);
+  }
+
+  function inOilSpot(x, y, oilSpots) {
+    return inEllipseList(x, y, oilSpots, 50, 38);
   }
 
   function cardEdgeInfo(c, edgeIdx) {
@@ -102,6 +197,24 @@
     return matId === 'thin' ? 42 : matId === 'film' ? 58 : matId === 'thick' ? 98 : 145;
   }
 
+  function normalizeIntent(specIntent) {
+    if (!specIntent) return null;
+    if (typeof specIntent === 'string') {
+      const def = INTENT_DEFAULTS[specIntent] || INTENT_DEFAULTS.press;
+      return { move: specIntent, turns: 2, maxTurns: 2, name: def.name, desc: def.desc };
+    }
+    const move = specIntent.move || 'press';
+    const def = INTENT_DEFAULTS[move] || INTENT_DEFAULTS.press;
+    const turns = Math.max(1, Math.round(specIntent.turns ?? 2));
+    return {
+      move,
+      turns,
+      maxTurns: Math.max(1, Math.round(specIntent.maxTurns ?? turns)),
+      name: specIntent.name || def.name,
+      desc: specIntent.desc || def.desc
+    };
+  }
+
   function createBoardCard(spec, idx) {
     const def = host.V4Cards.CARD_MAP[spec.cardId] || host.V4Cards.CARDS[0];
     const mat = host.V4Cards.MATERIALS[spec.mat || def.mat];
@@ -113,8 +226,10 @@
       cardId: def.id,
       def,
       peelStage: spec.peelStage ?? 0,
+      modId: spec.modId || null,
       mat,
       maxHp,
+      initialMaxHp: maxHp,
       hp: maxHp,
       displayHp: maxHp,
       x: spec.x,
@@ -128,12 +243,71 @@
       spin: 0, roll: 0, omega: 0, flipAxis: 0,
       curls: spec.curls ? spec.curls.slice() : [2, 2, 2, 2],
       wet: !!spec.wet,
+      oil: !!spec.oil,
+      intent: normalizeIntent(spec.intent),
       flipped: false,
-      isPlayerRelay: !!spec.isPlayerRelay
+      isPlayerRelay: !!spec.isPlayerRelay,
+      _curlingBoost: false,
+      _curlingTrail: 0,
+      _oilDetonated: false,
+      _talcSlide: false
     };
   }
 
-  function evaluateShot(world, aim, striker) {
+  function getProgressPct(world) {
+    const targets = (world?.cards || []).filter((c) => !c.isPlayerRelay);
+    if (!targets.length) return 100;
+    let flipped = 0;
+    let totalMax = 0;
+    let totalDealt = 0;
+    for (const c of targets) {
+      const m = Math.max(1, c.maxHp || c.initialMaxHp || 1);
+      totalMax += m;
+      if (c.flipped || c.removed) {
+        flipped++;
+        totalDealt += m;
+      } else {
+        totalDealt += clamp(m - c.hp, 0, m);
+      }
+    }
+    if (flipped >= targets.length) return 100;
+    const hpRatio = totalMax > 0 ? totalDealt / totalMax : 0;
+    const flipRatio = flipped / targets.length;
+    let pct = Math.round((hpRatio * 0.55 + flipRatio * 0.45) * 100);
+    if (totalDealt > 0 && pct === 0) pct = 1;
+    return clamp(pct, 0, 99);
+  }
+
+  function getStrikerTags(sDef, modObj) {
+    const tags = new Set(Array.isArray(sDef?.tags) ? sDef.tags : []);
+    if (sDef?.school === 'ember') tags.add('fire');
+    if (sDef?.school === 'volt') tags.add('volt');
+    if (sDef?.school === 'wind') tags.add('wind');
+    if (sDef?.school === 'heavy') tags.add('heavy');
+    if (sDef?.school === 'echo') tags.add('echo');
+    if (sDef?.mat === 'iron') tags.add('iron');
+    if (modObj?.addTags) {
+      for (const t of modObj.addTags) tags.add(t);
+    }
+    return tags;
+  }
+
+  function pushSynergy(list, seen, id, multOverride) {
+    if (seen.has(id)) return;
+    seen.add(id);
+    const def = host.V4Cards?.SYNERGY_MAP?.[id];
+    if (def) {
+      list.push({
+        id: def.id,
+        name: def.name,
+        mult: multOverride ?? def.mult,
+        color: def.color,
+        desc: def.desc
+      });
+    }
+  }
+
+  function evaluateShot(world, aim, striker, opts = {}) {
     const { anchor, pull, style } = aim;
     const dx = anchor.x - pull.x;
     const dy = anchor.y - pull.y;
@@ -147,22 +321,89 @@
     const sStage = striker?.peelStage ?? 0;
     const sMat = host.V4Cards.MATERIALS[sDef.mat];
     const school = sDef.school;
-    const cardAtkMult = sDef.isFake
-      ? [1.02, 1.38, 1.76, 2.5][sStage]
-      : 1 + host.V4Cards.GRADE_MAP[sDef.grade].idx * 0.08;
+
+    const modObj = resolveMod(opts.cardMod || striker?.modId);
+    const modPhys = modObj?.phys || {};
+    const relics = resolveRelics(opts.relics);
+    const hasRelic = (id) => relics.some((r) => r.id === id);
+
+    const boosted = !!opts.boosted;
+    const comeback = !!opts.comeback;
+    const combo = Math.max(0, Math.floor(Number(opts.combo) || 0));
+    const comboMult = comboMultiplier(combo);
+
+    // #4 完美时机窗口（巧劲）
+    const wideSweet = comeback || hasRelic('folding_fan') || sDef.id === 'sp_fan';
+    const sweetBand = wideSweet ? SWEET_BAND_WIDE.slice() : SWEET_BAND_DEFAULT.slice();
+    const sweet = valid && power >= sweetBand[0] && power <= sweetBand[1];
+    const sweetMult = sweet ? (1.45 + (hasRelic('chalk_dust') ? 0.2 : 0)) : 1.0;
+
+    const comebackMult = comeback ? 1.25 : 1.0;
+    const boostMult = boosted ? 1.65 : 1.0;
+
+    const strikerTags = getStrikerTags(sDef, modObj);
+    const effectiveStrikerMass = sMat.mass * (modPhys.massMult || 1.0);
+    const cardAtkMult = (sDef.isFake
+      ? [1.0, 1.24, 1.48, 1.85][sStage]
+      : 1 + host.V4Cards.GRADE_MAP[sDef.grade].idx * 0.055) * (modPhys.dmgMult || 1.0);
 
     const impacts = [];
     const relayHits = [];
-    if (!valid) return { valid, anchor, pull, dir, power, angle, style, impacts, relayHits, striker, sDef, sStage };
+    const synergies = [];
+    const synergySeen = new Set();
+
+    const normOpts = {
+      boosted,
+      combo,
+      relics: relics.map((r) => r.id),
+      cardMod: modObj?.id || null,
+      comeback,
+      prevSchool: opts.prevSchool || null
+    };
+
+    if (!valid) {
+      return {
+        valid, anchor, pull, dir, power, angle, style,
+        impacts, relayHits, striker, sDef, sStage,
+        sweet: false, sweetBand, sweetMult: 1, comboMult, boosted, comeback,
+        synergies, willInterrupt: false, modObj, relics, opts: normOpts
+      };
+    }
 
     const activeCards = world.cards.filter((c) => !c.flipped && !c.removed);
     const targetCards = activeCards.filter((c) => !c.isPlayerRelay);
     const relayCards = activeCards.filter((c) => c.isPlayerRelay);
+    const puddles = world.puddles || [];
+    const oilSpots = world.oilSpots || [];
 
-    const reachScale = (0.65 + 0.35 * power) * (school === 'wind' ? 1.16 : 1) * (sDef.id === 'fake_erlang' && sStage >= 1 ? 1.2 : 1);
+    const reachScale =
+      (0.65 + 0.35 * power) *
+      (school === 'wind' || strikerTags.has('wind') ? 1.16 : 1) *
+      (sDef.id === 'fake_erlang' && sStage >= 1 ? 1.2 : 1) *
+      (sDef.id === 'sr_roc' || sDef.id === 'hr_bow' ? 1.12 : 1) *
+      (modPhys.reachMult || 1.0) *
+      (boosted ? 1.22 : 1.0);
+
     const rx = (style === 'cup' ? 88 : style === 'slice' ? 43 : style === 'knuckle' ? 41 : 35) * reachScale;
     const ry = (style === 'cup' ? 88 : style === 'slice' ? 148 : style === 'knuckle' ? 46 : 164) * reachScale;
     const offset = style === 'slice' ? ry * 0.65 : style === 'throw' ? ry * 0.72 : style === 'cup' ? 16 : 8;
+
+    const relicPryBonus = (hasRelic('chalk_dust') ? 5 : 0) + (modPhys.pryBonus || 0) + (boosted ? 6 : 0);
+    const relicPushMult = hasRelic('marble_jar') ? 1.22 : 1.0;
+
+    // 跨拍流派衔接（prevSchool）小额增幅
+    let flowMult = 1.0;
+    if (normOpts.prevSchool) {
+      if ((normOpts.prevSchool === 'ember' && school === 'wind') ||
+          (normOpts.prevSchool === 'wind' && school === 'volt') ||
+          (normOpts.prevSchool === 'volt' && school === 'ember')) {
+        flowMult = 1.18;
+      }
+    }
+
+    const canIgniteOil = strikerTags.has('fire') || school === 'ember' || !!modPhys.igniteOil || sDef.id === 'nr_oil' || sDef.id === 'hr_zhurong';
+    const canConductVolt = strikerTags.has('volt') || school === 'volt' || !!modPhys.conductVolt || sDef.id === 'fake_nuwa';
+    const isHeavyStriker = strikerTags.has('iron') || strikerTags.has('heavy') || sDef.mat === 'iron' || modObj?.id === 'iron_plate';
 
     for (const c of targetCards) {
       const rxp = c.x - anchor.x;
@@ -208,111 +449,238 @@
       }
 
       const cardMaxGap = bestGapEdge(c, activeCards, world.hasRidges);
-      const usedGap = style === 'cup' ? Math.max(bestEntryLift, cardMaxGap.lift * 0.86) : bestEntryLift;
+      const usedGap = clamp(
+        (style === 'cup' ? Math.max(bestEntryLift, cardMaxGap.lift * 0.86) : bestEntryLift) + (modPhys.gapBonus || 0),
+        0,
+        46
+      );
 
-      const onWet = c.wet || inPuddle(c.x, c.y, world.puddles);
+      const onWet = c.wet || inPuddle(c.x, c.y, puddles);
+      const onOil = c.oil || inOilSpot(c.x, c.y, oilSpots);
+      const willOilSplash = !!modPhys.oilSplash || sDef.id === 'nr_oil' || sDef.id === 'hr_zhurong';
+      const hasOilPresent = onOil || willOilSplash;
+
       let suction = c.mat.suction;
       if (onWet) suction *= 1.15;
       if (style === 'slice') suction *= 0.15;
-      if (school === 'volt' && onWet) suction *= 0.15;
+      if (canConductVolt && onWet) suction *= 0.1;
+      if (modPhys.suctionMult) suction *= modPhys.suctionMult;
+      if (sDef.id === 'r_flash') suction *= 0.5;
       if ((sDef.id === 'fake_erlang' && sStage >= 2) || (sDef.id === 'fake_nuwa' && sStage >= 3)) suction = 0;
 
       const buriedCount = targetCards.filter((o) => o !== c && o.stackZ > c.stackZ && dist(o.x, o.y, c.x, c.y) < c.w * 0.72).length;
-      const buryDef = 1 + buriedCount * 0.5;
+      let buryDef = 1 + buriedCount * 0.5;
+      if (sDef.id === 'ur_axe' || (sDef.id === 'fake_erlang' && sStage >= 2)) buryDef = 1;
+      else if (isHeavyStriker && (style === 'knuckle' || style === 'throw')) buryDef = 1 + buriedCount * 0.22;
 
-      let damage = 0, critTag = '', vx = 0, vy = 0, spin = 0;
+      let baseDamage = 0, critTag = '', vx = 0, vy = 0, spin = 0;
       let curlDelta = [0, 0, 0, 0], outcome = 'none', reason = '';
-      const gapCritMult = 1 + (usedGap / 10) * 0.95;
+      const triggeredForCard = [];
+      let rawMult = 1.0;
+
+      // #6/#20 反应 4：翘边 + 拱掌 = 风口暴击（最高 ×2.8）
+      let gapCritMult = 1 + (usedGap / 14) * 0.65;
+      let trigGapCup = false;
+      if (style === 'cup' && !pressedOnBody && usedGap >= 14) {
+        trigGapCup = true;
+        const windBonus = strikerTags.has('wind') || sDef.id === 'sp_fan' ? 0.3 : 0;
+        gapCritMult = clamp(2.15 + (usedGap - 14) * 0.055 + windBonus, 2.15, 2.8);
+        pushSynergy(synergies, synergySeen, 'gap_cup', Number(gapCritMult.toFixed(2)));
+        triggeredForCard.push('gap_cup');
+      }
 
       if (style === 'cup') {
         if (pressedOnBody && dCenter < c.w * 0.36) {
-          damage = Math.round(12 * power * field * cardAtkMult);
+          baseDamage = 11 * power * field * cardAtkMult;
           outcome = 'press';
           reason = '正中压平减伤，改拍翘边外侧';
           curlDelta = [-7, -7, -7, -7];
         } else {
-          const sweetRing = dCenter >= c.w * 0.42 && dCenter <= c.w * 1.48 ? 1.25 : 0.92;
-          const schoolMult = school === 'wind' ? 1.28 : 1.0;
-          damage = Math.round(((26 + 34 * power) * field * gapCritMult * sweetRing * schoolMult * cardAtkMult) / ((1 + suction * 1.35) * buryDef));
-          const pushSpd = (85 + 150 * power) * field / c.mat.mass;
+          const sweetRing = dCenter >= c.w * 0.42 && dCenter <= c.w * 1.48 ? 1.18 : 0.92;
+          const schoolMult = (school === 'wind' ? 1.18 : 1.0) * (hasRelic('folding_fan') ? 1.18 : 1.0);
+          baseDamage = ((20 + 26 * power) * field * sweetRing * cardAtkMult) / ((1 + suction * 1.35) * buryDef);
+          rawMult *= gapCritMult * schoolMult;
+          const pushSpd = (85 + 150 * power) * field * relicPushMult / c.mat.mass;
           vx = windVecX * pushSpd; vy = windVecY * pushSpd; spin = (side * 0.03) / c.mat.mass;
-          curlDelta[bestEntryEdge] = clamp(11 * power * field * c.mat.curlEase, 3, 18);
-          if (usedGap >= 14) critTag = `风口 ${gapCritMult.toFixed(1)}×`;
-          outcome = damage >= c.hp ? 'flip' : 'pry';
-          reason = outcome === 'flip' ? (critTag ? `${critTag} 斩翻` : '气垫掀翻') : (c.mat.id === 'film' && suction > 0.5 ? '覆膜吸地，换斜切' : '吹翘边角');
+          curlDelta[bestEntryEdge] = clamp(11 * power * field * c.mat.curlEase + relicPryBonus, 3, 24);
+          if (trigGapCup) critTag = `风口 ${gapCritMult.toFixed(1)}×`;
+          else if (usedGap >= 12) critTag = `进风 ${gapCritMult.toFixed(1)}×`;
+          outcome = 'pry';
+          reason = c.mat.id === 'film' && suction > 0.5 ? '覆膜吸地，换斜切' : '吹翘边角';
         }
       } else if (style === 'slice') {
-        const filmMult = c.mat.id === 'film' ? 1.75 : 1.0;
-        const schoolMult = school === 'impact' ? 1.25 : (school === 'volt' && onWet ? 1.4 : 1.0);
-        damage = Math.round(((22 + 28 * power) * field * (0.85 + (usedGap / 14) * 0.85) * filmMult * schoolMult * cardAtkMult) / ((1 + suction * 0.3) * buryDef));
-        const slipBoost = (c.mat.id === 'film' ? 1.78 : 1.0) * (onWet ? 1.48 : 1.0);
-        const pushSpd = (230 + 275 * power) * field * slipBoost * (school === 'impact' ? 1.26 : 1) / Math.sqrt(c.mat.mass);
+        const filmMult = c.mat.id === 'film' ? 1.55 : 1.0;
+        const schoolMult = school === 'impact' ? 1.18 : (canConductVolt && onWet ? 1.2 : 1.0);
+        // #6/#20 反应 3：水洼 + 斜切 = 冰壶弹珠（×1.55 + 超低阻滑撞）
+        const trigWaterSlice = onWet || (c.mat.id === 'film' && (strikerTags.has('blade') || strikerTags.has('water') || modObj?.id === 'talc_powder'));
+        const curlingMult = trigWaterSlice ? 1.55 : 1.0;
+        if (trigWaterSlice) {
+          pushSynergy(synergies, synergySeen, 'water_slice', 1.55);
+          triggeredForCard.push('water_slice');
+        }
+        baseDamage = ((19 + 23 * power) * field * (0.88 + (usedGap / 18) * 0.6) * cardAtkMult) / ((1 + suction * 0.3) * buryDef);
+        rawMult *= filmMult * schoolMult * curlingMult;
+        const slipBoost = (c.mat.id === 'film' ? 1.78 : 1.0) * (onWet ? 1.58 : 1.0) * (modPhys.slideMult || 1.0) * (trigWaterSlice ? 1.28 : 1.0);
+        const pushSpd = (230 + 275 * power) * field * slipBoost * relicPushMult * (school === 'impact' || sDef.id === 'r_horse' ? 1.28 : 1) / Math.sqrt(c.mat.mass);
         vx = dir.x * pushSpd + side * 0.25 * dir.y; vy = dir.y * pushSpd - side * 0.25 * dir.x;
         spin = (2.8 + side * 0.04) / c.mat.mass;
-        curlDelta[bestEntryEdge] = clamp(12 * power * field * c.mat.curlEase, 4, 20);
-        if (c.mat.id === 'film') critTag = '破膜';
-        outcome = damage >= c.hp ? 'flip' : 'slide';
-        reason = outcome === 'flip' ? '风刃切翻' : '高速推滑撞卡';
+        curlDelta[bestEntryEdge] = clamp(12 * power * field * c.mat.curlEase + relicPryBonus, 4, 24);
+        if (trigWaterSlice) critTag = '冰壶滑撞';
+        else if (c.mat.id === 'film') critTag = '破膜';
+        outcome = 'slide';
+        reason = trigWaterSlice ? '水洼冰壶高速连撞' : '高速推滑撞卡';
       } else if (style === 'knuckle') {
         const edgeHit = !pressedOnBody && dCenter <= c.w * 1.08;
-        const leverMult = edgeHit ? 1.4 : 0.9;
-        const schoolMult = school === 'heavy' ? 1.35 : 1.0;
+        const leverMult = edgeHit ? 1.32 : 0.92;
+        const schoolMult = (school === 'heavy' ? 1.25 : 1.0) * (modPhys.impactMult || 1.0);
         const oppEdge = (bestEntryEdge + 2) % 4;
-        const pryAngle = clamp((18 + 16 * power) * field * leverMult * schoolMult * cardAtkMult * c.mat.curlEase / Math.sqrt(c.mat.mass), 9, 34);
+        const bearBonus = sDef.id === 'n_bear' ? 6 : 0;
+        const pryAngle = clamp((18 + 16 * power) * field * leverMult * schoolMult * cardAtkMult * c.mat.curlEase / Math.sqrt(c.mat.mass) + relicPryBonus + bearBonus, 9, 36);
         curlDelta[oppEdge] = pryAngle; curlDelta[bestEntryEdge] = pryAngle * 0.4;
-        damage = Math.round(((24 + 28 * power) * field * leverMult * schoolMult * cardAtkMult * (0.9 + usedGap / 26)) / (1 + suction * 0.45));
-        const pushSpd = (55 + 95 * power) * field / c.mat.mass;
-        vx = windVecX * pushSpd; vy = windVecY * pushSpd; spin = (Math.random() - 0.5) * 1.6;
+        baseDamage = ((20 + 23 * power) * field * leverMult * cardAtkMult * (0.9 + usedGap / 30)) / ((1 + suction * 0.45) * Math.sqrt(buryDef));
+        rawMult *= schoolMult;
+        const pushSpd = (55 + 95 * power) * field * relicPushMult / c.mat.mass;
+        vx = windVecX * pushSpd; vy = windVecY * pushSpd; spin = (side >= 0 ? 1 : -1) * 0.9;
         critTag = `撬 +${Math.round(pryAngle)}°`;
-        outcome = damage >= c.hp ? 'flip' : 'pry';
-        reason = outcome === 'flip' ? '重敲崩翻' : `撬翘 +${Math.round(pryAngle)}°`;
+        outcome = 'pry';
+        reason = `撬翘 +${Math.round(pryAngle)}°`;
       } else {
-        const throwMass = sMat.mass * (school === 'heavy' || school === 'impact' ? 1.35 : 1.0) * cardAtkMult;
+        const throwMass = effectiveStrikerMass * (school === 'heavy' || school === 'impact' ? 1.28 : 1.0) * (modPhys.impactMult || 1.0) * cardAtkMult;
         const directHit = Math.abs(side) < c.w * 0.72;
-        damage = Math.round(((28 + 36 * power) * field * (directHit ? 1.38 : 0.78) * Math.sqrt(throwMass) * (0.9 + usedGap / 24)) / buryDef);
-        const pushSpd = (210 + 285 * power) * field * Math.sqrt(throwMass) / c.mat.mass;
+        baseDamage = ((22 + 28 * power) * field * (directHit ? 1.3 : 0.78) * Math.sqrt(throwMass) * (0.9 + usedGap / 28)) / buryDef;
+        const pushSpd = (210 + 285 * power) * field * relicPushMult * Math.sqrt(throwMass) / c.mat.mass;
         vx = dir.x * pushSpd + (c.x - anchor.x) * 0.35; vy = dir.y * pushSpd + (c.y - anchor.y) * 0.35;
         spin = (side > 0 ? 1 : -1) * (3.2 + power * 2.5);
         const oppEdge = (bestEntryEdge + 2) % 4;
-        curlDelta[bestEntryEdge] = clamp(16 * power * field, 6, 26); curlDelta[oppEdge] = clamp(12 * power * field, 4, 20);
+        curlDelta[bestEntryEdge] = clamp(16 * power * field + relicPryBonus, 6, 30);
+        curlDelta[oppEdge] = clamp(12 * power * field + relicPryBonus * 0.6, 4, 24);
         critTag = '砸击';
-        outcome = damage >= c.hp ? 'flip' : 'slide';
-        reason = outcome === 'flip' ? '砸翻并留场' : '砸散并留场垫脚';
+        outcome = 'slide';
+        reason = '砸散并留场垫脚';
       }
 
-      if (school === 'volt' && onWet) {
-        damage = Math.round(damage * 1.25);
-        curlDelta = curlDelta.map((d) => Math.max(d, 16));
-        critTag = '感电';
+      // 街区法宝：旧磁铁（对厚卡/铁卡 ×1.32）
+      if (hasRelic('old_magnet') && (c.mat.id === 'thick' || c.mat.id === 'iron')) {
+        rawMult *= 1.32;
+      }
+      // 街区法宝：折扇（风系增伤）
+      if (hasRelic('folding_fan') && style !== 'cup' && (school === 'wind' || strikerTags.has('wind'))) {
+        rawMult *= 1.22;
+      }
+
+      // #6/#20 反应 5：铁皮 + 撞击 = 重震连环 ×1.75（仅在扣角/飞卡等重砸手法触发，保留三角克制清晰感）
+      let trigIronImpact = false;
+      if (isHeavyStriker && (style === 'knuckle' || style === 'throw')) {
+        trigIronImpact = true;
+        const ironMult = (c.mat.id === 'iron' || c.mat.id === 'thick' || sDef.id === 'ur_xiangyu') ? 1.75 : 1.45;
+        rawMult *= ironMult;
+        curlDelta = curlDelta.map((d) => Math.max(d, 14));
+        pushSynergy(synergies, synergySeen, 'iron_impact', ironMult);
+        triggeredForCard.push('iron_impact');
+        critTag = `重震 ${ironMult.toFixed(2)}×`;
+      }
+
+      // #6/#20 反应 2：水洼 + 静电 = 湿面感电 ×1.8
+      let trigWaterVolt = false;
+      if (canConductVolt && onWet) {
+        trigWaterVolt = true;
+        const wetExtra = modPhys.wetMult || 1.0;
+        rawMult *= 1.8 * wetExtra;
+        curlDelta = curlDelta.map((d) => Math.max(d, 18 + (modPhys.curlBonus || 0)));
+        pushSynergy(synergies, synergySeen, 'water_volt', 1.8);
+        triggeredForCard.push('water_volt');
+        critTag = '感电 ×1.8';
         if (outcome === 'none' || outcome === 'press') outcome = 'pry';
       }
+
+      // #6/#20 反应 1：油膜 + 火星 = 闪燃气爆 ×2.2
+      let trigOilFire = false;
+      if (hasOilPresent && canIgniteOil) {
+        trigOilFire = true;
+        rawMult *= 2.2;
+        curlDelta = curlDelta.map((d) => Math.max(d, 22));
+        pushSynergy(synergies, synergySeen, 'oil_fire', 2.2);
+        triggeredForCard.push('oil_fire');
+        critTag = '闪燃气爆 ×2.2';
+        if (outcome === 'none' || outcome === 'press') outcome = 'pry';
+      }
+
+      // 伪标残卡觉醒专属加成
       if (sDef.id === 'fake_wukong' && sStage >= 3) {
-        damage = Math.round(damage * 1.85);
+        rawMult *= 1.45;
         critTag = '大圣真威';
       }
       if (sDef.id === 'fake_nuwa' && sStage >= 1) {
         curlDelta = curlDelta.map((d) => Math.max(d, 10 + sStage * 5));
       }
 
-      const willFlip = damage >= c.hp;
-      if (willFlip) outcome = 'flip';
+      // 乘法级联总倍率（带平滑软上限收束：单卡普通 25~65、风口巧劲 95~220、满协同极限 260~450）
+      rawMult *= sweetMult * comboMult * boostMult * comebackMult * flowMult;
+      const effMult = compressMultiplier(rawMult);
+      const damage = Math.min(450, Math.max(1, Math.round(baseDamage * effMult)));
 
-      impacts.push({ card: c, field, usedGap, entryEdge: bestEntryEdge, damage, critTag, willFlip, vx, vy, spin, curlDelta, outcome, reason });
+      const willFlip = damage >= c.hp;
+      if (willFlip) {
+        outcome = 'flip';
+        reason = c.intent
+          ? '破招打断！'
+          : trigOilFire ? '闪燃气爆斩翻'
+          : trigWaterVolt ? '湿面感电斩翻'
+          : trigGapCup ? `${critTag} 斩翻`
+          : sweet ? '巧劲斩翻'
+          : '掀翻！';
+      }
+
+      impacts.push({
+        card: c,
+        field,
+        usedGap,
+        entryEdge: bestEntryEdge,
+        damage,
+        critTag,
+        willFlip,
+        willInterrupt: willFlip && !!c.intent,
+        vx, vy, spin,
+        curlDelta,
+        outcome,
+        reason,
+        trigOilFire,
+        trigWaterVolt,
+        trigWaterSlice: triggeredForCard.includes('water_slice'),
+        trigGapCup,
+        trigIronImpact,
+        willOilSplash,
+        talcSlide: modObj?.id === 'talc_powder',
+        synergies: triggeredForCard
+      });
     }
 
+    // #6/#20 反应 6：留场 + 扫过 = 二段接力 ×2.0
     for (const rc of relayCards) {
       const rxp = rc.x - anchor.x, ryp = rc.y - anchor.y;
       const forward = rxp * dir.x + ryp * dir.y, side = ryp * dir.x - rxp * dir.y;
       const hitRelay = style === 'cup'
-        ? dist(rc.x, rc.y, anchor.x, anchor.y) < rx * 1.15
-        : (forward > -20 && forward < ry * 1.45 && Math.abs(side) < rx * 1.1);
+        ? dist(rc.x, rc.y, anchor.x, anchor.y) < rx * 1.18
+        : (forward > -20 && forward < ry * 1.48 && Math.abs(side) < rx * 1.15);
       if (hitRelay && targetCards.length) {
         const nearest = targetCards.slice().sort((a, b) => dist(a.x, a.y, rc.x, rc.y) - dist(b.x, b.y, rc.x, rc.y))[0];
-        relayHits.push({ from: rc, to: nearest, dmg: Math.round(70 * cardAtkMult) });
+        const echoMult = (strikerTags.has('echo') || sDef.id === 'sr_bird' || sDef.id === 'mr_sword') ? 1.25 : 1.0;
+        const glueMult = modPhys.relayMult || 1.0;
+        const relayMult = compressMultiplier(2.0 * echoMult * glueMult * sweetMult * comboMult * boostMult * comebackMult);
+        const relayDmg = Math.min(380, Math.round(52 * cardAtkMult * relayMult));
+        pushSynergy(synergies, synergySeen, 'relay_sweep', Number((2.0 * glueMult).toFixed(2)));
+        relayHits.push({ from: rc, to: nearest, dmg: relayDmg, willFlip: relayDmg >= nearest.hp });
       }
     }
 
-    return { valid, anchor, pull, dir, power, angle, style, rx, ry, offset, impacts, relayHits, striker, sDef, sStage };
+    const willInterrupt = impacts.some((x) => x.willInterrupt) || relayHits.some((r) => r.willFlip && !!r.to.intent);
+
+    return {
+      valid, anchor, pull, dir, power, angle, style, rx, ry, offset,
+      impacts, relayHits, striker, sDef, sStage,
+      sweet, sweetBand, sweetMult, comboMult, boosted, comeback,
+      synergies, willInterrupt, modObj, relics, opts: normOpts
+    };
   }
 
   // 缓存原版 hands.webp 透明渐隐手掌切片
@@ -343,18 +711,31 @@
       this.callbacks = callbacks;
       this.cards = [];
       this.puddles = [];
+      this.oilSpots = [];
       this.hasRidges = true;
+      this.maxShots = 0;
+      this.isRisky = false;
+      this.autoAdvanceIntent = false;
+
       this.particles = [];
       this.fxSprites = [];
       this.rings = [];
+      this.arcs = [];
+      this.pillars = [];
+      this.trails = [];
       this.floatTexts = [];
       this.headline = null;
+      this.comboBadge = null;
+      this.flash = null;
       this.strikeAnim = null;
       this.mythGhost = null;
+
       this.simulating = false;
       this.simTime = 0;
       this.shake = 0;
       this.shotStats = null;
+      this._shotCtx = null;
+      this._shockDepth = 0;
       this.preview = null;
       this.floor = null;
       this.resize();
@@ -368,13 +749,14 @@
       this.H = h;
       this.cx = 195;
       this.cy = cy;
-      this.dpr = clamp((window.devicePixelRatio || 1.5) * (host.V4Size?.scale || 1), 1.5, 3);
+      this.dpr = clamp((host.devicePixelRatio || 1.5) * (host.V4Size?.scale || 1), 1.5, 3);
       this.canvas.width = Math.round(w * this.dpr);
       this.canvas.height = Math.round(h * this.dpr);
       this._buildFloor();
     }
 
     _buildFloor() {
+      if (typeof document === 'undefined') return;
       const floor = document.createElement('canvas');
       floor.width = this.canvas.width;
       floor.height = this.canvas.height;
@@ -407,19 +789,63 @@
       return { x: sx - this.cx, y: sy - this.cy };
     }
 
-    loadLevel(level) {
-      this.cards = level.cards.map((spec, i) => createBoardCard(spec, i));
-      this.puddles = (level.puddles || []).map((p) => ({ ...p }));
-      this.hasRidges = level.hasRidges !== false;
+    loadBattle(config) {
+      const cfg = config || {};
+      this.cards = (cfg.cards || []).map((spec, i) => createBoardCard(spec, i));
+      this.puddles = (cfg.puddles || []).map((p) => ({ rx: 64, ry: 48, rot: 0, ...p }));
+      this.oilSpots = (cfg.oilSpots || []).map((o) => ({ rx: 52, ry: 38, rot: 0, ...o }));
+      this.hasRidges = cfg.hasRidges !== false;
+      this.maxShots = cfg.maxShots || 0;
+      this.isRisky = !!cfg.isRisky;
+      this.autoAdvanceIntent = !!cfg.autoAdvanceIntent;
+
+      // 若关卡级配置传入 enemyMove 且卡阵中尚无自带 intent 的阵眼卡，自动绑定到目标阵眼卡
+      if (cfg.enemyMove) {
+        const alreadyHasIntent = this.cards.some((c) => !c.isPlayerRelay && c.intent);
+        if (!alreadyHasIntent) {
+          const targets = this.cards.filter((c) => !c.isPlayerRelay);
+          if (targets.length) {
+            const idx = typeof cfg.enemyMove === 'object' && Number.isInteger(cfg.enemyMove.targetIdx)
+              ? clamp(cfg.enemyMove.targetIdx, 0, targets.length - 1)
+              : targets.reduce((bestI, c, i, arr) => (c.maxHp > arr[bestI].maxHp ? i : bestI), 0);
+            targets[idx].intent = normalizeIntent(cfg.enemyMove);
+          }
+        }
+      }
+
       this.particles = [];
       this.fxSprites = [];
       this.rings = [];
+      this.arcs = [];
+      this.pillars = [];
+      this.trails = [];
       this.floatTexts = [];
       this.headline = null;
+      this.comboBadge = null;
+      this.flash = null;
       this.strikeAnim = null;
       this.mythGhost = null;
       this.simulating = false;
+      this.shotStats = null;
+      this._shotCtx = null;
+      this._shockDepth = 0;
       this.preview = null;
+    }
+
+    loadLevel(level) {
+      return this.loadBattle(level);
+    }
+
+    getProgressPct() {
+      return getProgressPct(this);
+    }
+
+    _recordSynergy(id) {
+      if (!this.shotStats) return;
+      const def = host.V4Cards?.SYNERGY_MAP?.[id];
+      const name = def ? def.name : id;
+      if (!this.shotStats.synergyIds.includes(id)) this.shotStats.synergyIds.push(id);
+      if (!this.shotStats.synergiesTriggered.includes(name)) this.shotStats.synergiesTriggered.push(name);
     }
 
     spawnDust(x, y, color, count = 14, speed = 155) {
@@ -434,12 +860,125 @@
       this.fxSprites.push({ index, x, y, size, age: 0, life, rot: Math.random() * TAU });
     }
 
-    spawnRing(x, y, maxR, color, lw = 3.6) {
-      this.rings.push({ x, y, r: 8, maxR, color, lw, age: 0, life: 0.34 });
+    spawnRing(x, y, maxR, color, lw = 3.6, life = 0.34) {
+      this.rings.push({ x, y, r: 8, maxR, color, lw, age: 0, life });
+    }
+
+    spawnArc(x1, y1, x2, y2, color = '#d6a8ff', life = 0.38) {
+      const segs = 6;
+      const pts = [{ x: x1, y: y1 }];
+      const dx = x2 - x1, dy = y2 - y1;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len;
+      for (let i = 1; i < segs; i++) {
+        const t = i / segs;
+        const jit = (Math.random() - 0.5) * Math.min(24, len * 0.22);
+        pts.push({ x: x1 + dx * t + nx * jit, y: y1 + dy * t + ny * jit });
+      }
+      pts.push({ x: x2, y: y2 });
+      this.arcs.push({ pts, color, age: 0, life });
+    }
+
+    spawnPillar(x, y, color = '#ff8533', width = 56, height = 160, life = 0.36) {
+      this.pillars.push({ x, y, color, width, height, age: 0, life });
+    }
+
+    spawnFlash(color = '#ffdf6e', alpha = 0.36, life = 0.26) {
+      this.flash = { color, alpha, age: 0, life };
     }
 
     spawnText(x, y, text, color = '#ffe585', size = 15) {
       this.floatTexts.push({ x, y, text, color, size, age: 0, life: 0.95 });
+    }
+
+    _detonateOil(cx, cy, axisAngle, sourceCard = null, scale = 1.0) {
+      this._recordSynergy('oil_fire');
+      this.shake = Math.max(this.shake, 11);
+      this.spawnFlash('#ff8838', 0.34, 0.28);
+      this.spawnPillar(cx, cy, '#ff7d30', 64 * scale, 185 * scale, 0.4);
+      this.spawnRing(cx, cy, 132 * scale, '#ff6e2b', 6.2, 0.42);
+      this.spawnRing(cx, cy, 86 * scale, '#fff2ad', 3.8, 0.3);
+      this.spawnSprite(0, cx, cy, 205 * scale, 0.4);
+      this.spawnDust(cx, cy, '#ff8e3c', 28, 255);
+      this.spawnDust(cx, cy, '#fff3b0', 14, 195);
+      this.spawnText(cx, cy - 34, '闪燃气爆！', '#ffae52', 19);
+      host.V4SFX.slap('cup', 1.25);
+      host.V4SFX.vibrate([26, 28, 35]);
+
+      const blastRadius = 124 * scale;
+      for (const other of this.cards) {
+        if (other === sourceCard || other.flipped || other.isPlayerRelay || other.removed) continue;
+        const d = dist(cx, cy, other.x, other.y);
+        if (d < blastRadius) {
+          const falloff = 1 - (d / blastRadius) * 0.55;
+          const nx = (other.x - cx) / (d || 1);
+          const ny = (other.y - cy) / (d || 1);
+          other.curls = other.curls.map((v) => clamp(v + 22 * falloff, 0, 38));
+          other.vx += (nx * 195 * falloff) / Math.sqrt(other.mat.mass);
+          other.vy += (ny * 195 * falloff) / Math.sqrt(other.mat.mass);
+          other.vz = Math.max(other.vz, 175 * falloff);
+          const blastDmg = Math.round(58 * falloff * scale);
+          const killed = this.applyDamage(other, blastDmg, Math.atan2(nx, -ny), '气爆', true);
+          // 连锁引爆邻近带油卡（单拍每卡限爆一次，杜绝死循环）
+          if (!killed && (other.oil || inOilSpot(other.x, other.y, this.oilSpots)) && !other._oilDetonated && this._shockDepth < 2) {
+            other._oilDetonated = true;
+            this._shockDepth++;
+            this._detonateOil(other.x, other.y, axisAngle, other, 0.85);
+            this._shockDepth--;
+          }
+        }
+      }
+    }
+
+    _triggerVoltChain(originCard, axisAngle, scale = 1.0) {
+      this._recordSynergy('water_volt');
+      this.spawnFlash('#b994ff', 0.24, 0.24);
+      this.spawnRing(originCard.x, originCard.y, 118, '#cba3ff', 4.5, 0.34);
+      this.spawnSprite(8, originCard.x, originCard.y, 138, 0.34);
+      this.spawnDust(originCard.x, originCard.y, '#d6b4ff', 18, 195);
+      host.V4SFX.clack(true, 0.65);
+
+      const extendedRange = this._shotCtx?.sDef?.id === 'pr_leizhenzi' ? 140 : 96;
+      for (const other of this.cards) {
+        if (other === originCard || other.flipped || other.isPlayerRelay || other.removed) continue;
+        const otherWet = other.wet || inPuddle(other.x, other.y, this.puddles);
+        const nearOrigin = dist(originCard.x, originCard.y, other.x, other.y) <= extendedRange;
+        if (otherWet || nearOrigin) {
+          other.curls = other.curls.map((v) => clamp(v + 18, 0, 36));
+          other.vz = Math.max(other.vz, 145);
+          this.spawnArc(originCard.x, originCard.y, other.x, other.y, '#d2a8ff', 0.4);
+          this.spawnSprite(8, other.x, other.y, 104, 0.32);
+          this.spawnDust(other.x, other.y, '#9ff2ff', 10, 145);
+          this.applyDamage(other, Math.round(36 * scale), axisAngle, '感电链', true);
+        }
+      }
+    }
+
+    _triggerIronShockwave(cx, cy, radius, dmg, curlAdd, excludeCard = null, label = '重震') {
+      if (this._shockDepth >= 2) return;
+      this._shockDepth++;
+      this._recordSynergy('iron_impact');
+      this.shake = Math.max(this.shake, 9.5);
+      this.spawnRing(cx, cy, radius, '#ffca44', 5.4, 0.38);
+      this.spawnRing(cx, cy, radius * 0.62, '#ff8e42', 3.2, 0.28);
+      this.spawnDust(cx, cy, '#ffcf5c', 18, 190);
+      host.V4SFX.clack(true, 0.85);
+
+      for (const other of this.cards) {
+        if (other === excludeCard || other.flipped || other.isPlayerRelay || other.removed) continue;
+        const d = dist(cx, cy, other.x, other.y);
+        if (d <= radius) {
+          const falloff = 1 - (d / radius) * 0.45;
+          const nx = (other.x - cx) / (d || 1);
+          const ny = (other.y - cy) / (d || 1);
+          other.curls = other.curls.map((v) => clamp(v + curlAdd * falloff, 0, 36));
+          other.vx += (nx * 115 * falloff) / Math.sqrt(other.mat.mass);
+          other.vy += (ny * 115 * falloff) / Math.sqrt(other.mat.mass);
+          other.vz = Math.max(other.vz, 120 * falloff);
+          this.applyDamage(other, Math.round(dmg * falloff), Math.atan2(nx, -ny), label, true);
+        }
+      }
+      this._shockDepth--;
     }
 
     applyDamage(c, amount, axisAngle, tag = '', isChain = false) {
@@ -465,16 +1004,53 @@
       return false;
     }
 
-    executeShot(aim, striker) {
-      const ev = evaluateShot(this, aim, striker);
+    executeShot(aim, striker, opts = {}) {
+      const ev = evaluateShot(this, aim, striker, opts);
       if (!ev.valid) return null;
 
       this.preview = null;
       this.simulating = true;
       this.simTime = 0;
+      this._shockDepth = 0;
+      for (const c of this.cards) {
+        c._oilDetonated = false;
+        c._curlingBoost = false;
+        c._talcSlide = false;
+      }
+
+      const relics = ev.relics || [];
+      const hasRelic = (id) => relics.some((r) => r.id === id);
+      const modObj = ev.modObj || null;
+      this._shotCtx = {
+        ev,
+        sDef: ev.sDef,
+        sStage: ev.sStage,
+        modObj,
+        modPhys: modObj?.phys || {},
+        relics,
+        hasRelic,
+        strikerTags: getStrikerTags(ev.sDef, modObj)
+      };
+
       this.shotStats = {
-        flippedCount: 0, priedCount: 0, collisions: 0, chainFlips: 0,
-        totalDamage: 0, relayTriggered: false, triggeredMyth: false, usedCard: striker
+        flippedCount: 0,
+        priedCount: 0,
+        collisions: 0,
+        chainFlips: 0,
+        totalDamage: 0,
+        relayTriggered: false,
+        triggeredMyth: false,
+        usedCard: striker,
+        sweet: ev.sweet,
+        sweetMult: ev.sweetMult,
+        comboMult: ev.comboMult,
+        boosted: ev.boosted,
+        comeback: ev.comeback,
+        interruptedIntent: false,
+        intentTriggered: false,
+        synergiesTriggered: [],
+        synergyIds: [],
+        progressPct: this.getProgressPct()
       };
 
       const { anchor, dir, power, angle, style, sDef, sStage } = ev;
@@ -484,8 +1060,39 @@
       host.V4SFX.slap(style, 0.78 + power * 0.55);
       host.V4SFX.vibrate(style === 'knuckle' ? 28 : 18);
 
-      this.shake = style === 'knuckle' ? 7 : style === 'cup' ? 5.5 : 4;
-      this.spawnRing(anchor.x, anchor.y, style === 'cup' ? ev.rx * 1.05 : 64, STYLES[style].color, 4.2);
+      // #4 巧劲完美时机反馈：屏幕金闪 + 清脆金鸣！
+      if (ev.sweet) {
+        host.V4SFX.perfectHit();
+        host.V4SFX.vibrate([18, 25, 22]);
+        this.spawnFlash('#ffe67a', 0.36, 0.28);
+        this.spawnRing(anchor.x, anchor.y, 128, '#8affbc', 5.0, 0.36);
+        this.spawnDust(anchor.x, anchor.y, '#ffe882', 18, 210);
+        this.spawnText(anchor.x, anchor.y - 30, `巧劲 ×${ev.sweetMult.toFixed(2)}`, '#8affbc', 16);
+      }
+
+      // #3 连招升调与漂浮倍率徽章
+      if (ev.opts.combo >= 1 && (ev.impacts.length > 0 || ev.relayHits.length > 0)) {
+        host.V4SFX.comboUp(Math.min(5, ev.opts.combo));
+        this.comboBadge = {
+          combo: ev.opts.combo,
+          mult: ev.comboMult,
+          age: 0,
+          life: 1.05
+        };
+      }
+
+      // #8 爆气金浪与强攻特效
+      if (ev.boosted) {
+        this.shake = Math.max(this.shake, 10);
+        this.spawnFlash('#ffd452', 0.42, 0.34);
+        this.spawnRing(anchor.x, anchor.y, 178, '#ffd24c', 6.5, 0.45);
+        this.spawnRing(anchor.x, anchor.y, 118, '#fff7cc', 3.6, 0.32);
+        this.spawnSprite(0, anchor.x, anchor.y, 195, 0.38);
+        this.spawnDust(anchor.x, anchor.y, '#ffd866', 28, 240);
+      }
+
+      this.shake = Math.max(this.shake, style === 'knuckle' ? 7.5 : style === 'cup' ? 5.5 : 4.2);
+      this.spawnRing(anchor.x, anchor.y, style === 'cup' ? ev.rx * 1.05 : 64, ev.sweet ? '#8affbc' : STYLES[style].color, 4.2);
       this.spawnSprite(spriteIdx, anchor.x, anchor.y, 130 + 60 * power, 0.3);
       this.spawnDust(anchor.x, anchor.y, sch.color, 20, 175);
 
@@ -504,7 +1111,7 @@
         if (existingRelays.length >= 2) existingRelays[0].removed = true;
 
         const relayCard = createBoardCard({
-          cardId: sDef.id, peelStage: sStage,
+          cardId: sDef.id, peelStage: sStage, modId: modObj?.id || null,
           x: anchor.x - dir.x * 20, y: anchor.y - dir.y * 20,
           angle, w: 48, curls: [9, 6, 9, 6], isPlayerRelay: true
         }, 900 + Math.floor(Math.random() * 900));
@@ -514,22 +1121,46 @@
         this.cards.push(relayCard);
       }
 
-      // 神明虚影（仅在觉醒伪标或高阶多翻时震撼闪现）
+      // 神明虚影（爆气高光 / 觉醒伪标 / 高阶多翻）
       const bigFlip = ev.impacts.filter((x) => x.willFlip).length >= 2;
-      if ((sDef.isFake && sStage >= 1) || sDef.grade === 'SSR' || (bigFlip && ['UR', 'SP', 'MR', 'SSR'].includes(sDef.grade))) {
+      if (ev.boosted || (sDef.isFake && sStage >= 1) || sDef.grade === 'SSR' || (bigFlip && ['UR', 'SP', 'MR', 'SSR'].includes(sDef.grade))) {
         this.shotStats.triggeredMyth = true;
         this.mythGhost = {
           card: sDef, peelStage: Math.max(1, sStage),
-          age: 0, life: 0.78, color: sch.color,
+          age: 0, life: ev.boosted ? 0.92 : 0.78, color: ev.boosted ? '#ffcf4d' : sch.color,
           title: sDef.isFake ? sDef.stages[sStage].title : sDef.name
         };
-        if (sDef.isFake && sStage >= 2) host.V4SFX.reveal(sStage >= 3 ? 9 : 6);
+        if (ev.boosted || (sDef.isFake && sStage >= 2)) host.V4SFX.reveal(sStage >= 3 || ev.boosted ? 9 : 6);
       }
 
       for (const imp of ev.impacts) {
         const c = imp.card;
-        for (let i = 0; i < 4; i++) c.curls[i] = clamp(c.curls[i] + imp.curlDelta[i], 0, 36);
+        for (let i = 0; i < 4; i++) c.curls[i] = clamp(c.curls[i] + imp.curlDelta[i], 0, 38);
         c.vx += imp.vx; c.vy += imp.vy; c.spin += imp.spin;
+        if (imp.willOilSplash) c.oil = true;
+        if (imp.talcSlide) c._talcSlide = true;
+
+        // 记录水洼冰壶滑撞轨迹状态
+        if (imp.trigWaterSlice) {
+          this._recordSynergy('water_slice');
+          c._curlingBoost = true;
+          c._curlingTrail = 0.72;
+          this.spawnDust(c.x, c.y, '#7eeada', 12, 185);
+        }
+
+        // 记录翘边风口暴击气浪
+        if (imp.trigGapCup) {
+          this._recordSynergy('gap_cup');
+          this.spawnSprite(4, c.x, c.y, 175, 0.34);
+          this.spawnRing(c.x, c.y, 108, '#ffdf6b', 4.4, 0.34);
+          this.spawnDust(c.x, c.y, '#7eeada', 16, 215);
+          for (const other of this.cards) {
+            if (other === c || other.flipped || other.isPlayerRelay || other.removed) continue;
+            if (dist(c.x, c.y, other.x, other.y) < 102) {
+              other.curls = other.curls.map((v) => clamp(v + 10, 0, 36));
+            }
+          }
+        }
 
         const flipped = this.applyDamage(c, imp.damage, angle, imp.critTag, false);
         if (!flipped) {
@@ -542,42 +1173,71 @@
           } else if (imp.outcome === 'slide') c.vz = Math.max(c.vz, 60);
         }
 
-        if ((sDef.school === 'volt' || sDef.id === 'fake_nuwa') && (c.wet || inPuddle(c.x, c.y, this.puddles))) {
-          for (const other of this.cards) {
-            if (other === c || other.flipped || other.isPlayerRelay || other.removed) continue;
-            if (other.wet || inPuddle(other.x, other.y, this.puddles)) {
-              other.curls = other.curls.map((v) => clamp(v + 16, 0, 34));
-              other.vz = Math.max(other.vz, 125);
-              this.spawnSprite(8, other.x, other.y, 92, 0.3);
-              this.applyDamage(other, 24, angle, '感电', true);
-            }
-          }
+        // 反应 1：油膜 + 火星 = 闪燃气爆（真实垂直气爆掀翻邻卡！）
+        if (imp.trigOilFire && !c._oilDetonated) {
+          c._oilDetonated = true;
+          this._detonateOil(c.x, c.y, angle, c, ev.boosted ? 1.18 : 1.0);
+        }
+
+        // 反应 2：水洼 + 静电 = 湿面感电连环电弧
+        if (imp.trigWaterVolt) {
+          this._triggerVoltChain(c, angle, ev.comboMult * (ev.boosted ? 1.25 : 1.0));
+        }
+
+        // 反应 5：铁皮 + 撞击 = 重震连环
+        if (imp.trigIronImpact) {
+          const shockDmg = sDef.id === 'ur_xiangyu' ? 42 : 26;
+          this._triggerIronShockwave(c.x, c.y, 102, shockDmg, 13, c, '重震');
         }
       }
 
+      // 反应 6：留场 + 扫过 = 二段接力弹射
       for (const rel of ev.relayHits) {
         this.shotStats.relayTriggered = true;
+        this._recordSynergy('relay_sweep');
         const from = rel.from, to = rel.to;
         const ang = Math.atan2(to.x - from.x, -(to.y - from.y));
         const d = dist(from.x, from.y, to.x, to.y) || 1;
+        this.trails.push({ x1: from.x, y1: from.y, x2: to.x, y2: to.y, color: '#78f5a3', width: 8, age: 0, life: 0.42 });
         from.vx = ((to.x - from.x) / d) * 340; from.vy = ((to.y - from.y) / d) * 340;
         from.vz = 150; from.spin = 11;
-        this.spawnSprite(4, to.x, to.y, 110, 0.3);
-        to.curls = to.curls.map((v) => clamp(v + 18, 0, 36));
-        this.applyDamage(to, rel.dmg, ang, '借力弹射', true);
+        this.spawnRing(to.x, to.y, 96, '#78f5a3', 4.5, 0.34);
+        this.spawnSprite(4, to.x, to.y, 135, 0.34);
+        this.spawnDust(to.x, to.y, '#8affbc', 18, 200);
+        to.curls = to.curls.map((v) => clamp(v + 20, 0, 36));
+        this.applyDamage(to, rel.dmg, ang, '二段接力', true);
         from.removed = true;
       }
 
-      // 原版漫画风大标题反馈
+      // 原版漫画风大标题反馈（按高光优先级展示创意成果！）
       const fc = this.shotStats.flippedCount;
-      const headLabel = this.shotStats.relayTriggered ? '借力弹射！'
+      const synList = this.shotStats.synergiesTriggered;
+      const headLabel = this.shotStats.interruptedIntent ? '破招打断！'
+        : this.shotStats.synergyIds.includes('oil_fire') ? '闪燃气爆！'
+        : ev.boosted ? '爆气炸拍！'
+        : this.shotStats.relayTriggered ? '二段接力！'
+        : this.shotStats.synergyIds.includes('water_volt') ? '湿面感电！'
         : fc >= 3 ? `一拍 ${fc} 翻！`
+        : ev.sweet && fc > 0 ? '巧劲斩翻！'
         : fc === 2 ? '双翻！'
         : fc === 1 ? '翻面！'
+        : ev.sweet ? '巧劲命中！'
         : this.shotStats.priedCount > 0 ? '撬出风口'
         : '';
+
       if (headLabel) {
-        this.headline = { text: headLabel, sub: `总伤 ${this.shotStats.totalDamage}`, gold: fc > 0, age: 0, life: 0.72 };
+        const subParts = [];
+        if (synList.length) subParts.push(synList.slice(0, 2).join(' · '));
+        if (ev.sweet) subParts.push(`巧劲 ×${ev.sweetMult.toFixed(2)}`);
+        subParts.push(`总伤 ${this.shotStats.totalDamage}`);
+        this.headline = {
+          text: headLabel,
+          sub: subParts.join(' · '),
+          gold: fc > 0 || ev.sweet || ev.boosted || this.shotStats.interruptedIntent,
+          danger: false,
+          age: 0,
+          life: 0.88
+        };
       }
 
       return ev;
@@ -598,8 +1258,35 @@
         this.spawnDust(c.x, c.y, '#ffe178', 14, 175);
         this.spawnSprite(1, c.x, c.y, 108, 0.28);
 
-        const isEmber = this.shotStats.usedCard?.def?.school === 'ember';
-        const wakeRadius = isEmber ? 118 : 92;
+        // #9 提前翻掉阵眼卡 → 破招打断！
+        const hadIntent = !!c.intent;
+        if (hadIntent) {
+          c.intent = null;
+          this.shotStats.interruptedIntent = true;
+          host.V4SFX.interrupt();
+          host.V4SFX.vibrate([24, 34, 30]);
+          this.spawnFlash('#7eeada', 0.34, 0.28);
+          this.spawnRing(c.x, c.y, 134, '#7eeada', 5.2, 0.38);
+          this.spawnDust(c.x, c.y, '#7eeada', 24, 235);
+          this.spawnText(c.x, c.y - 38, '破招打断！', '#7eeada', 19);
+        }
+
+        const ctx = this._shotCtx;
+        const sDef = ctx?.sDef || this.shotStats.usedCard?.def;
+        const isEmber = sDef?.school === 'ember' || ctx?.strikerTags?.has('fire');
+        const hasGourd = ctx?.hasRelic?.('jade_gourd');
+        const hasIronBeads = ctx?.hasRelic?.('iron_beads');
+        const modWakeMult = ctx?.modPhys?.wakeMult || 1.0;
+
+        // 街区法宝：铁念珠（翻掉厚卡/铁卡/阵眼卡触发全场重震波）
+        if (hasIronBeads && (c.mat.id === 'thick' || c.mat.id === 'iron' || hadIntent)) {
+          this._triggerIronShockwave(c.x, c.y, 152, 32, 10, c, '铁念珠');
+        }
+
+        const wakeRadius = (isEmber ? 118 : 92) * (hasGourd ? 1.28 : 1.0);
+        const multiBoost = hasGourd && this.shotStats.flippedCount >= 2 ? 1 + 0.18 * (this.shotStats.flippedCount - 1) : 1.0;
+        const gourdDmgMult = (hasGourd ? 1.35 : 1.0) * multiBoost * modWakeMult;
+
         if (isEmber) {
           this.spawnSprite(0, c.x, c.y, wakeRadius * 1.6, 0.34);
           this.spawnDust(c.x, c.y, '#ff7d47', 16, 210);
@@ -616,13 +1303,141 @@
             other.vy += (ny * 130 * wakePower) / other.mat.mass;
             other.vz = Math.max(other.vz, 110 * wakePower);
 
-            const wakeDmg = Math.round((isEmber ? 54 : 24) * wakePower * (1 + gap / 22));
+            const wakeDmg = Math.round((isEmber ? 54 : 24) * wakePower * (1 + gap / 22) * gourdDmgMult);
             if (wakeDmg >= 8) {
               this.applyDamage(other, wakeDmg, Math.atan2(nx, -ny), isEmber ? '爆燃' : '尾流', true);
+            }
+            // 火系尾流碰到带油卡/油膜直接引爆闪燃气爆！
+            if (isEmber && (other.oil || inOilSpot(other.x, other.y, this.oilSpots)) && !other._oilDetonated && !other.flipped) {
+              other._oilDetonated = true;
+              this._detonateOil(other.x, other.y, Math.atan2(nx, -ny), other, 0.92);
             }
           }
         }
       }
+    }
+
+    // #9 对手阵眼预告倒计时推进 & 招式真实发动
+    advanceEnemyIntent() {
+      const events = [];
+      let triggered = false;
+      const liveTargets = this.cards.filter((c) => !c.flipped && !c.removed && !c.isPlayerRelay);
+      const intentCards = liveTargets.filter((c) => c.intent);
+
+      for (const anchor of intentCards) {
+        anchor.intent.turns -= 1;
+        if (anchor.intent.turns > 0) {
+          host.V4SFX.telegraphWarn();
+          this.spawnRing(anchor.x, anchor.y, 76, '#ff4938', 3.4, 0.36);
+          this.spawnText(
+            anchor.x,
+            anchor.y - 34,
+            anchor.intent.turns === 1 ? '下拍发动！' : `蓄势 ${anchor.intent.turns} 拍`,
+            '#ff7866',
+            13
+          );
+          events.push({
+            cardId: anchor.cardId,
+            move: anchor.intent.move,
+            name: anchor.intent.name,
+            desc: anchor.intent.desc,
+            turnsLeft: anchor.intent.turns,
+            fired: false
+          });
+          continue;
+        }
+
+        // 倒计时归零：真实发动招式！
+        triggered = true;
+        const move = anchor.intent.move;
+        host.V4SFX.telegraphWarn();
+        host.V4SFX.vibrate([30, 40, 30]);
+        this.shake = Math.max(this.shake, 7.5);
+        this.spawnFlash('#ff422e', 0.28, 0.32);
+        this.spawnRing(anchor.x, anchor.y, 148, '#ff4938', 5.2, 0.44);
+        this.spawnDust(anchor.x, anchor.y, '#ff6452', 20, 180);
+
+        if (move === 'press') {
+          // 压平全场翘角
+          for (const t of liveTargets) {
+            t.curls = t.curls.map((v) => Math.max(0, v - 12));
+            this.spawnRing(t.x, t.y, 44, '#ff7866', 2.4, 0.28);
+          }
+          this.spawnText(anchor.x, anchor.y - 32, '压平全场翘角', '#ff8c7a', 15);
+        } else if (move === 'armor') {
+          // 加固最硬两张卡血量
+          const hardest = liveTargets
+            .slice()
+            .sort((a, b) => (b.maxHp - a.maxHp) || (b.hp - a.hp))
+            .slice(0, 2);
+          for (const t of hardest) {
+            t.hp += 35;
+            t.maxHp = Math.max(t.maxHp, t.hp);
+            t.displayHp = t.hp;
+            this.spawnRing(t.x, t.y, 54, '#ffca44', 3.4, 0.34);
+            this.spawnText(t.x, t.y - 26, '+35 加固', '#ffdf78', 14);
+          }
+        } else if (move === 'wet') {
+          // 泼水增膜
+          for (const t of liveTargets) {
+            t.wet = true;
+            this.spawnDust(t.x, t.y, '#7ee8ff', 8, 120);
+          }
+          if (this.puddles.length < 3) {
+            this.puddles.push({ x: anchor.x, y: anchor.y, rx: 72, ry: 52, rot: (Math.random() - 0.5) * 0.5 });
+          }
+          this.spawnText(anchor.x, anchor.y - 32, '泼水增膜！', '#7ee8ff', 15);
+        } else if (move === 'oil') {
+          // 泼油覆膜
+          const oilTargets = liveTargets
+            .slice()
+            .sort((a, b) => dist(a.x, a.y, anchor.x, anchor.y) - dist(b.x, b.y, anchor.x, anchor.y))
+            .slice(0, 2);
+          for (const t of oilTargets) {
+            t.oil = true;
+            this.spawnDust(t.x, t.y, '#d68aff', 10, 120);
+          }
+          if (this.oilSpots.length < 3) {
+            this.oilSpots.push({ x: anchor.x, y: anchor.y, rx: 58, ry: 42, rot: (Math.random() - 0.5) * 0.6 });
+          }
+          this.spawnText(anchor.x, anchor.y - 32, '泼洒油膜！', '#e1a8ff', 15);
+        } else if (move === 'wind') {
+          // 阵风偏移阵型
+          for (const t of liveTargets) {
+            const ang = Math.atan2(t.y, t.x) + 0.35;
+            const r = clamp(Math.hypot(t.x, t.y) + 12, 18, LID_RADIUS - 42);
+            t.x = Math.cos(ang) * r;
+            t.y = Math.sin(ang) * r;
+            t.angle += 0.32;
+          }
+          this.spawnText(anchor.x, anchor.y - 32, '阵风移阵！', '#7eeada', 15);
+        }
+
+        this.headline = {
+          text: `${anchor.intent.name}！`,
+          sub: anchor.intent.desc,
+          gold: false,
+          danger: true,
+          age: 0,
+          life: 0.96
+        };
+
+        // 阵眼未破则进入下一轮蓄势
+        anchor.intent.turns = anchor.intent.maxTurns || 2;
+        events.push({
+          cardId: anchor.cardId,
+          move,
+          name: anchor.intent.name,
+          desc: anchor.intent.desc,
+          turnsLeft: anchor.intent.turns,
+          fired: true
+        });
+      }
+
+      if (triggered && this.shotStats) {
+        this.shotStats.intentTriggered = true;
+      }
+      return { triggered, events, progressPct: this.getProgressPct() };
     }
 
     step(dt) {
@@ -630,10 +1445,13 @@
       if (this.shake > 0) this.shake = Math.max(0, this.shake - cdt * 24);
       for (const c of this.cards) {
         if (c.displayHp > c.hp) c.displayHp = Math.max(c.hp, c.displayHp - cdt * Math.max(90, (c.displayHp - c.hp) * 6));
+        if (c._curlingTrail > 0) c._curlingTrail = Math.max(0, c._curlingTrail - cdt);
       }
       if (this.strikeAnim) { this.strikeAnim.age += cdt; if (this.strikeAnim.age >= this.strikeAnim.life) this.strikeAnim = null; }
       if (this.mythGhost) { this.mythGhost.age += cdt; if (this.mythGhost.age >= this.mythGhost.life) this.mythGhost = null; }
       if (this.headline) { this.headline.age += cdt; if (this.headline.age >= this.headline.life) this.headline = null; }
+      if (this.comboBadge) { this.comboBadge.age += cdt; if (this.comboBadge.age >= this.comboBadge.life) this.comboBadge = null; }
+      if (this.flash) { this.flash.age += cdt; if (this.flash.age >= this.flash.life) this.flash = null; }
 
       for (let i = this.particles.length - 1; i >= 0; i--) {
         const p = this.particles[i]; p.age += cdt; p.x += p.vx * cdt; p.y += p.vy * cdt; p.vx *= 0.92; p.vy *= 0.92;
@@ -646,6 +1464,15 @@
         const r = this.rings[i]; r.age += cdt; r.r = lerp(8, r.maxR, easeOut(r.age / r.life));
         if (r.age >= r.life) this.rings.splice(i, 1);
       }
+      for (let i = this.arcs.length - 1; i >= 0; i--) {
+        const a = this.arcs[i]; a.age += cdt; if (a.age >= a.life) this.arcs.splice(i, 1);
+      }
+      for (let i = this.pillars.length - 1; i >= 0; i--) {
+        const pl = this.pillars[i]; pl.age += cdt; if (pl.age >= pl.life) this.pillars.splice(i, 1);
+      }
+      for (let i = this.trails.length - 1; i >= 0; i--) {
+        const tr = this.trails[i]; tr.age += cdt; if (tr.age >= tr.life) this.trails.splice(i, 1);
+      }
       for (let i = this.floatTexts.length - 1; i >= 0; i--) {
         const f = this.floatTexts[i]; f.age += cdt; f.y -= 28 * cdt;
         if (f.age >= f.life) this.floatTexts.splice(i, 1);
@@ -654,18 +1481,38 @@
       if (!this.simulating) return;
       this.simTime += cdt;
 
+      const ctx = this._shotCtx;
+      const hasMarbleJar = ctx?.hasRelic?.('marble_jar');
+      const hasMagnet = ctx?.hasRelic?.('old_magnet');
+      const modBounceMult = ctx?.modPhys?.bounceMult || 1.0;
+      const modCollMult = ctx?.modPhys?.collisionMult || 1.0;
+      const modFrictionMult = ctx?.modPhys?.frictionMult || 1.0;
+
       const subSteps = 3, h = cdt / subSteps;
       let anyMoving = false;
       for (let s = 0; s < subSteps; s++) {
         const live = this.cards.filter((c) => !c.removed);
         for (const c of live) {
+          const prevX = c.x, prevY = c.y;
           const inAir = c.z > 0.5 || c.vz > 0;
           const onWet = c.wet || inPuddle(c.x, c.y, this.puddles);
-          const drag = inAir ? 1.5 : c.mat.friction * (onWet ? 0.36 : 1.0);
+          const onOil = c.oil || inOilSpot(c.x, c.y, this.oilSpots);
+          let drag = inAir ? 1.5 : c.mat.friction;
+          if (!inAir) {
+            if (c._curlingBoost && (onWet || c.mat.id === 'film')) drag *= 0.22;
+            else if (onWet) drag *= 0.36;
+            if (onOil) drag *= 0.45;
+            if (c._talcSlide) drag *= modFrictionMult;
+          }
           const damp = Math.exp(-drag * h);
 
           c.vx *= damp; c.vy *= damp; c.spin *= Math.exp(-(inAir ? 1.8 : 6.2) * h);
           c.x += c.vx * h; c.y += c.vy * h; c.angle += c.spin * h;
+
+          // 冰壶弹珠高速滑行拖尾光带
+          if (s === 0 && c._curlingTrail > 0 && Math.hypot(c.vx, c.vy) > 95) {
+            this.trails.push({ x1: prevX, y1: prevY, x2: c.x, y2: c.y, color: '#6df5ff', width: 10, age: 0, life: 0.22 });
+          }
 
           if (inAir) {
             c.vz -= GRAVITY * h; c.z += c.vz * h; c.roll += c.omega * h;
@@ -691,16 +1538,21 @@
             c.x = nx * maxR; c.y = ny * maxR;
             const vn = c.vx * nx + c.vy * ny;
             if (vn > 0) {
-              const bounce = c.def.school === 'impact' ? 1.15 : 0.72;
+              const baseBounce = c.def.school === 'impact' ? 1.15 : 0.72;
+              const bounce = Math.min(1.38, baseBounce * modBounceMult);
               c.vx -= (1 + bounce) * vn * nx; c.vy -= (1 + bounce) * vn * ny;
               c.spin += (ny * c.vx - nx * c.vy) * 0.015;
               if (vn > 72) {
                 host.V4SFX.clack(true, clamp(vn / 240, 0.3, 0.85));
-                this.spawnDust(c.x + nx * 16, c.y + ny * 16, '#ffd27a', 6, 90);
+                this.spawnDust(c.x + nx * 16, c.y + ny * 16, c._curlingBoost ? '#6df5ff' : '#ffd27a', 8, 105);
                 c.curls = c.curls.map((v) => clamp(v + vn * 0.075, 0, 36));
                 if (!c.flipped && !c.isPlayerRelay) {
-                  const bankDmg = Math.round(vn * 0.22 * (this.shotStats?.usedCard?.def?.school === 'impact' ? 1.4 : 1));
-                  this.applyDamage(c, bankDmg, Math.atan2(-nx, ny), '撞沿', true);
+                  const bankMult =
+                    (this.shotStats?.usedCard?.def?.school === 'impact' ? 1.4 : 1) *
+                    (hasMarbleJar ? 1.55 : 1) *
+                    (c._curlingBoost ? 1.45 : 1);
+                  const bankDmg = Math.round(vn * 0.22 * bankMult);
+                  this.applyDamage(c, bankDmg, Math.atan2(-nx, ny), c._curlingBoost ? '冰滑撞沿' : '撞沿', true);
                 }
               }
             }
@@ -718,24 +1570,47 @@
               if (Math.abs(rel) < 25 && a.stackZ !== b.stackZ) continue;
               if (rel < -18) {
                 const impactSpd = -rel, invA = 1 / a.mat.mass, invB = 1 / b.mat.mass;
-                const boost = this.shotStats?.usedCard?.def?.school === 'impact' ? 1.35 : 1.0;
-                const jImp = (-(1 + 0.72) * rel * boost) / (invA + invB);
+                const boost =
+                  (this.shotStats?.usedCard?.def?.school === 'impact' ? 1.35 : 1.0) *
+                  modCollMult *
+                  (hasMarbleJar ? 1.55 : 1.0) *
+                  (hasMagnet ? 1.25 : 1.0) *
+                  ((a._curlingBoost || b._curlingBoost) ? 1.45 : 1.0);
+                const jImp = (-(1 + Math.min(1.1, 0.72 * modBounceMult)) * rel * Math.min(1.85, boost)) / (invA + invB);
                 a.vx -= jImp * invA * nx; a.vy -= jImp * invA * ny;
                 b.vx += jImp * invB * nx; b.vy += jImp * invB * ny;
                 a.spin -= 1.8; b.spin += 1.8;
                 const sep = (minD - d) * 0.35;
                 a.x -= nx * sep * (invA / (invA + invB)); a.y -= ny * sep * (invA / (invA + invB));
                 b.x += nx * sep * (invB / (invA + invB)); b.y += ny * sep * (invB / (invA + invB));
+
                 if (impactSpd > 65) {
                   this.shotStats.collisions++;
-                  host.V4SFX.clack(a.mat.id === 'iron' || b.mat.id === 'iron', clamp(impactSpd / 250, 0.3, 0.85));
-                  this.spawnDust((a.x + b.x) * 0.5, (a.y + b.y) * 0.5, '#fff0b3', 8, 120);
+                  const midX = (a.x + b.x) * 0.5, midY = (a.y + b.y) * 0.5;
+                  const ironCollision = a.mat.id === 'iron' || b.mat.id === 'iron';
+                  host.V4SFX.clack(ironCollision, clamp(impactSpd / 250, 0.3, 0.85));
+                  this.spawnDust(midX, midY, (a._curlingBoost || b._curlingBoost) ? '#7eeada' : '#fff0b3', 10, 145);
+
                   for (const [target, other] of [[a, b], [b, a]]) {
                     if (target.isPlayerRelay || target.flipped) continue;
                     target.curls = target.curls.map((v) => clamp(v + impactSpd * 0.085, 0, 36));
                     const hitDmg = Math.round(impactSpd * 0.24 * Math.sqrt(other.mat.mass) * boost);
-                    const killed = this.applyDamage(target, hitDmg, Math.atan2(nx, -ny), '撞击', true);
+                    const tag = (a._curlingBoost || b._curlingBoost) ? '冰壶撞' : ironCollision ? '铁撞' : '撞击';
+                    const killed = this.applyDamage(target, hitDmg, Math.atan2(nx, -ny), tag, true);
                     if (!killed) target.vz = Math.max(target.vz, 95);
+                  }
+
+                  // 高速撞击碰到油膜 → 摩擦火星引爆闪燃气爆！
+                  const oilTouch = a.oil || b.oil || inOilSpot(midX, midY, this.oilSpots);
+                  if (oilTouch && impactSpd > 110 && !a._oilDetonated && !b._oilDetonated) {
+                    a._oilDetonated = true;
+                    b._oilDetonated = true;
+                    this._detonateOil(midX, midY, Math.atan2(nx, -ny), null, 0.95);
+                  }
+
+                  // 铁卡高速碰撞 → 触发重震连环波
+                  if (ironCollision && impactSpd > 95 && this._shockDepth < 1) {
+                    this._triggerIronShockwave(midX, midY, 88, 22, 10, null, '铁震');
                   }
                 }
               }
@@ -744,11 +1619,19 @@
         }
       }
 
-      if ((!anyMoving && this.simTime > 0.48) || this.simTime > 1.45) {
+      if ((!anyMoving && this.simTime > 0.48) || this.simTime > 1.55) {
         this.simulating = false;
         for (const c of this.cards) {
           c.vx = 0; c.vy = 0; c.vz = 0; c.z = 0; c.spin = 0; c.omega = 0;
+          c._curlingBoost = false;
+          c._talcSlide = false;
           if (c.flipped) c.removed = true;
+        }
+        if (this.autoAdvanceIntent && this.cards.some((c) => !c.flipped && !c.removed && !c.isPlayerRelay)) {
+          this.advanceEnemyIntent();
+        }
+        if (this.shotStats) {
+          this.shotStats.progressPct = this.getProgressPct();
         }
         if (this.callbacks.onShotSettled) this.callbacks.onShotSettled(this.shotStats);
       }
@@ -765,26 +1648,85 @@
       const sy = this.shake ? (Math.random() - 0.5) * this.shake : 0;
       g.translate(this.cx + sx, this.cy + sy);
 
-      // 井盖上的浅水洼（极其通透自然，不抢原画质感）
+      // 1. 井盖上的浅水洼（通透清澈，保留 board.webp 质感）
       for (const p of this.puddles) {
         g.save();
         g.translate(p.x, p.y);
+        g.rotate(p.rot || 0);
         g.beginPath();
-        g.ellipse(0, 0, p.rx, p.ry, p.rot || 0, 0, TAU);
+        g.ellipse(0, 0, p.rx, p.ry, 0, 0, TAU);
         const pg = g.createRadialGradient(-p.rx * 0.2, -p.ry * 0.2, 6, 0, 0, p.rx);
-        pg.addColorStop(0, 'rgba(155, 240, 255, 0.34)');
-        pg.addColorStop(0.7, 'rgba(55, 160, 210, 0.24)');
+        pg.addColorStop(0, 'rgba(155, 240, 255, 0.36)');
+        pg.addColorStop(0.7, 'rgba(55, 160, 210, 0.25)');
         pg.addColorStop(1, 'rgba(30, 95, 145, 0.04)');
         g.fillStyle = pg;
         g.fill();
-        g.strokeStyle = 'rgba(195, 248, 255, 0.38)';
+        g.strokeStyle = 'rgba(195, 248, 255, 0.42)';
         g.lineWidth = 1.2;
+        g.stroke();
+        // 微弱水波反光
+        const rip = 0.72 + 0.14 * Math.sin(now * 0.0032 + p.x);
+        g.beginPath();
+        g.ellipse(-p.rx * 0.15, -p.ry * 0.12, p.rx * 0.42 * rip, p.ry * 0.26 * rip, -0.2, 0, TAU);
+        g.strokeStyle = 'rgba(215, 252, 255, 0.22)';
+        g.lineWidth = 1;
+        g.stroke();
+        g.restore();
+      }
+
+      // 2. 井盖上的暗虹反光油膜（#6/#20 Systems That Collide）
+      for (const o of this.oilSpots) {
+        g.save();
+        g.translate(o.x, o.y);
+        g.rotate(o.rot || 0);
+        g.beginPath();
+        g.ellipse(0, 0, o.rx, o.ry, 0, 0, TAU);
+        const og = g.createRadialGradient(-o.rx * 0.18, -o.ry * 0.18, 4, 0, 0, o.rx);
+        og.addColorStop(0, 'rgba(26, 20, 42, 0.66)');
+        og.addColorStop(0.55, 'rgba(22, 16, 36, 0.46)');
+        og.addColorStop(1, 'rgba(14, 10, 24, 0.05)');
+        g.fillStyle = og;
+        g.fill();
+
+        // 暗虹煤油反光层（随光线缓慢流动）
+        g.save();
+        g.clip();
+        const drift = Math.sin(now * 0.0018 + o.x * 0.05) * o.rx * 0.25;
+        const irid = g.createLinearGradient(-o.rx + drift, -o.ry, o.rx + drift, o.ry);
+        irid.addColorStop(0.05, 'rgba(72, 240, 232, 0.04)');
+        irid.addColorStop(0.28, 'rgba(196, 104, 255, 0.30)');
+        irid.addColorStop(0.50, 'rgba(255, 198, 78, 0.28)');
+        irid.addColorStop(0.72, 'rgba(84, 238, 224, 0.26)');
+        irid.addColorStop(0.95, 'rgba(180, 96, 255, 0.04)');
+        g.fillStyle = irid;
+        g.fillRect(-o.rx, -o.ry, o.rx * 2, o.ry * 2);
+        g.restore();
+
+        g.strokeStyle = 'rgba(222, 166, 255, 0.38)';
+        g.lineWidth = 1.15;
         g.stroke();
         g.restore();
       }
 
       if (this.preview && this.preview.valid && !this.simulating) {
         this._drawAimField(g, this.preview, now);
+      }
+
+      // 滑行/接力拖尾光带
+      for (const tr of this.trails) {
+        const a = 1 - tr.age / tr.life;
+        g.save();
+        g.globalAlpha = a * 0.72;
+        g.strokeStyle = tr.color;
+        g.lineCap = 'round';
+        g.lineWidth = tr.width * a;
+        g.shadowColor = tr.color;
+        g.shadowBlur = 10;
+        g.beginPath();
+        g.moveTo(tr.x1, tr.y1);
+        g.lineTo(tr.x2, tr.y2);
+        g.stroke();
+        g.restore();
       }
 
       const visible = this.cards.filter((c) => !c.removed).slice().sort((a, b) => {
@@ -795,9 +1737,56 @@
       if (this.preview && this.preview.valid) {
         for (const imp of this.preview.impacts) impactMap.set(imp.card, imp);
       }
+      const litRelays = new Set();
+      if (this.preview && this.preview.relayHits.length && !this.simulating) {
+        for (const rel of this.preview.relayHits) litRelays.add(rel.from);
+      }
+
+      // 瞄准阶段：感电联动 / 油膜气爆范围预警（克制且直观，多点命中时仅标核心 2 个爆点防视觉杂乱）
+      if (this.preview && this.preview.valid && !this.simulating) {
+        const pulse = 0.55 + 0.45 * Math.sin(now * 0.01);
+        const oilPreviewImpacts = this.preview.impacts
+          .filter((imp) => imp.trigOilFire)
+          .slice()
+          .sort((a, b) => b.damage - a.damage)
+          .slice(0, 2);
+        for (let oi = 0; oi < oilPreviewImpacts.length; oi++) {
+          const imp = oilPreviewImpacts[oi];
+          g.save();
+          g.strokeStyle = `rgba(255, 134, 62, ${(oi === 0 ? 0.48 : 0.28) + 0.28 * pulse})`;
+          g.fillStyle = oi === 0 ? 'rgba(255, 114, 48, 0.10)' : 'rgba(255, 114, 48, 0.05)';
+          g.lineWidth = oi === 0 ? 2.2 : 1.5;
+          g.setLineDash([6, 5]);
+          g.lineDashOffset = -now * 0.04;
+          g.beginPath();
+          g.arc(imp.card.x, imp.card.y, 82, 0, TAU);
+          g.fill();
+          g.stroke();
+          g.restore();
+        }
+        for (const imp of this.preview.impacts) {
+          if (imp.trigWaterVolt) {
+            for (const other of visible) {
+              if (other === imp.card || other.flipped || other.isPlayerRelay) continue;
+              if (other.wet || inPuddle(other.x, other.y, this.puddles)) {
+                g.save();
+                g.strokeStyle = `rgba(206, 162, 255, ${0.5 + 0.35 * pulse})`;
+                g.lineWidth = 2.2;
+                g.setLineDash([4, 4]);
+                g.lineDashOffset = -now * 0.05;
+                g.beginPath();
+                g.moveTo(imp.card.x, imp.card.y);
+                g.lineTo(other.x, other.y);
+                g.stroke();
+                g.restore();
+              }
+            }
+          }
+        }
+      }
 
       for (const c of visible) {
-        this._drawCard25D(g, c, visible, now, impactMap.get(c));
+        this._drawCard25D(g, c, visible, now, impactMap.get(c), litRelays.has(c));
       }
 
       // 借力虚线
@@ -805,9 +1794,11 @@
         for (const rel of this.preview.relayHits) {
           g.save();
           g.strokeStyle = '#82ffec';
-          g.lineWidth = 2.5;
+          g.shadowColor = '#78f5a3';
+          g.shadowBlur = 8;
+          g.lineWidth = 2.8;
           g.setLineDash([5, 5]);
-          g.lineDashOffset = -now * 0.03;
+          g.lineDashOffset = -now * 0.04;
           g.beginPath();
           g.moveTo(rel.from.x, rel.from.y);
           g.lineTo(rel.to.x, rel.to.y);
@@ -818,7 +1809,7 @@
 
       // 瞄准准星与原版真实手掌！
       if (this.preview && this.preview.valid && !this.simulating) {
-        this._drawAimStriker(g, this.preview);
+        this._drawAimStriker(g, this.preview, now);
       }
 
       // 出拍瞬间的手掌与卡飞掠
@@ -831,6 +1822,29 @@
         g.save();
         g.globalAlpha = 1 - t;
         this._drawHand(g, STYLES[sa.style].handIdx, x, y, sa.angle, t);
+        g.restore();
+      }
+
+      // 闪燃气爆冲天火柱
+      for (const pl of this.pillars) {
+        const u = clamp(pl.age / pl.life, 0, 1);
+        const a = (1 - u) * 0.86;
+        const w = pl.width * (0.65 + 0.7 * easeOut(u * 1.4));
+        const h = pl.height * (0.4 + 0.8 * easeOut(u * 1.5));
+        g.save();
+        g.globalCompositeOperation = 'screen';
+        g.globalAlpha = a;
+        const grad = g.createLinearGradient(pl.x, pl.y, pl.x, pl.y - h);
+        grad.addColorStop(0, '#fff4b8');
+        grad.addColorStop(0.35, pl.color);
+        grad.addColorStop(1, 'rgba(255, 90, 20, 0)');
+        g.fillStyle = grad;
+        g.beginPath();
+        g.moveTo(pl.x - w * 0.5, pl.y + 10);
+        g.quadraticCurveTo(pl.x - w * 0.3, pl.y - h * 0.55, pl.x, pl.y - h);
+        g.quadraticCurveTo(pl.x + w * 0.3, pl.y - h * 0.55, pl.x + w * 0.5, pl.y + 10);
+        g.closePath();
+        g.fill();
         g.restore();
       }
 
@@ -851,10 +1865,31 @@
         }
       }
 
+      // 湿面感电连环电弧
+      for (const arc of this.arcs) {
+        const a = 1 - arc.age / arc.life;
+        g.save();
+        g.globalAlpha = a;
+        g.lineCap = 'round';
+        g.lineJoin = 'round';
+        g.shadowColor = arc.color;
+        g.shadowBlur = 14;
+        g.strokeStyle = arc.color;
+        g.lineWidth = 4.6 * a + 1.2;
+        g.beginPath();
+        arc.pts.forEach((p, idx) => (idx ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y)));
+        g.stroke();
+        g.shadowBlur = 0;
+        g.strokeStyle = '#f5fdff';
+        g.lineWidth = 1.6 * a + 0.6;
+        g.stroke();
+        g.restore();
+      }
+
       for (const r of this.rings) {
         const a = 1 - r.age / r.life;
         g.save();
-        g.globalAlpha = a * 0.85;
+        g.globalAlpha = a * 0.88;
         g.strokeStyle = r.color;
         g.lineWidth = r.lw * a + 1;
         g.beginPath();
@@ -881,6 +1916,7 @@
       }
 
       if (this.mythGhost) this._drawMythGhost(g, this.mythGhost);
+      if (this.comboBadge) this._drawComboBadge(g, this.comboBadge);
       if (this.headline) this._drawHeadline(g, this.headline);
 
       for (const f of this.floatTexts) {
@@ -899,6 +1935,21 @@
       }
 
       g.restore();
+
+      // 巧劲金闪 / 爆气金浪 / 破招青闪 / 气爆火闪（全屏柔和光晕，绝不刺眼）
+      if (this.flash) {
+        const u = clamp(this.flash.age / this.flash.life, 0, 1);
+        const a = this.flash.alpha * (1 - u) * (1 - u);
+        g.save();
+        g.globalCompositeOperation = 'screen';
+        g.globalAlpha = a;
+        const rad = g.createRadialGradient(this.cx, this.cy, 20, this.cx, this.cy, 290);
+        rad.addColorStop(0, this.flash.color);
+        rad.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = rad;
+        g.fillRect(0, 0, 390, this.H);
+        g.restore();
+      }
     }
 
     _drawHand(g, type, x, y, angle, back = 0) {
@@ -915,7 +1966,7 @@
       g.restore();
     }
 
-    _drawCard25D(g, c, allCards, now, previewImpact) {
+    _drawCard25D(g, c, allCards, now, previewImpact, relayLit = false) {
       const gapInfo = bestGapEdge(c, allCards, this.hasRidges);
       const maxLift = gapInfo.lift;
       const flutter = c.z < 1 && maxLift >= 8 ? Math.sin(now * 0.008 + c.uid) * (maxLift * 0.05) : 0;
@@ -961,6 +2012,19 @@
         g.fill();
       }
 
+      // 留场卡接力点亮炫光
+      if (c.isPlayerRelay && !showBack) {
+        g.save();
+        g.shadowColor = relayLit ? '#fff581' : '#6cfff0';
+        g.shadowBlur = relayLit ? 22 : 10;
+        g.strokeStyle = relayLit ? '#ffed88' : '#77f6e8';
+        g.lineWidth = relayLit ? 3 : 2;
+        g.beginPath();
+        g.roundRect(-c.w * 0.5 - 2, -c.h * 0.5 - 2, c.w + 4, c.h + 4, 5);
+        g.stroke();
+        g.restore();
+      }
+
       // 原版同款炫光瞄准描边（金=斩翻，青=撬/滑，暗=压平）
       if (previewImpact && !this.simulating) {
         const ringColor = previewImpact.willFlip ? '#ffd53c' : previewImpact.outcome === 'press' ? '#8694a8' : '#73eeff';
@@ -975,7 +2039,7 @@
         g.restore();
       }
 
-      const tex = host.V4Cards.renderCardTexture(c.def, { peelStage: c.peelStage, back: showBack, showAnomaly: true });
+      const tex = host.V4Cards.renderCardTexture(c.def, { peelStage: c.peelStage, back: showBack, showAnomaly: true, modId: c.modId });
       g.drawImage(tex, -c.w * 0.5, -c.h * 0.5, c.w, c.h);
 
       if (!showBack && c.mat.id === 'film') {
@@ -984,6 +2048,70 @@
         g.moveTo(-c.w * 0.49, 0); g.lineTo(c.w * 0.18, -c.h * 0.49);
         g.lineTo(c.w * 0.48, -c.h * 0.49); g.lineTo(-c.w * 0.49, c.h * 0.24);
         g.closePath(); g.fill();
+      }
+
+      // 带油膜卡片：卡面暗虹反光薄膜 + 右下小油滴角标
+      if (!showBack && c.oil && !c.isPlayerRelay) {
+        const sheen = g.createLinearGradient(-c.w * 0.5, -c.h * 0.5, c.w * 0.5, c.h * 0.5);
+        sheen.addColorStop(0, 'rgba(186, 98, 255, 0.22)');
+        sheen.addColorStop(0.5, 'rgba(255, 198, 76, 0.20)');
+        sheen.addColorStop(1, 'rgba(72, 238, 224, 0.22)');
+        g.fillStyle = sheen;
+        g.fillRect(-c.w * 0.48, -c.h * 0.48, c.w * 0.96, c.h * 0.96);
+
+        g.fillStyle = '#b96eff';
+        g.strokeStyle = '#140f12';
+        g.lineWidth = 1.4;
+        g.beginPath();
+        g.roundRect(c.w * 0.5 - 15, c.h * 0.5 - 16, 16, 14, 3);
+        g.fill(); g.stroke();
+        g.font = `1000 9.5px ${fonts}`;
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillStyle = '#fff5ff';
+        g.fillText('油', c.w * 0.5 - 7, c.h * 0.5 - 9);
+      }
+
+      // #9 对手红框倒计时预告阵眼（严格复刻原版 3.0 红框 + 菱形 `!` + 剩余拍数！）
+      if (!showBack && !c.flipped && !c.isPlayerRelay && c.intent && c.z < 3) {
+        const urgent = c.intent.turns <= 1;
+        const speed = urgent ? 0.015 : 0.008;
+        const glow = 0.65 + 0.35 * Math.sin(now * speed + c.uid);
+        g.save();
+        g.shadowColor = '#ff321b';
+        g.shadowBlur = (urgent ? 18 : 13) * glow;
+        g.strokeStyle = urgent ? '#ff5944' : '#ff4938';
+        g.lineWidth = urgent ? 3.6 : 3.1;
+        g.beginPath();
+        g.roundRect(-c.w * 0.5 - 3, -c.h * 0.5 - 3, c.w + 6, c.h + 6, 4.5);
+        g.stroke();
+
+        // 左上角原版朱红菱形 `!`
+        g.translate(-c.w * 0.5 + 4, -c.h * 0.5 + 2);
+        g.fillStyle = '#bd180e';
+        g.strokeStyle = '#fff3ce';
+        g.lineWidth = 1.4;
+        g.beginPath();
+        g.moveTo(0, -12.5); g.lineTo(12.5, 0); g.lineTo(0, 12.5); g.lineTo(-12.5, 0);
+        g.closePath();
+        g.fill(); g.stroke();
+        g.shadowBlur = 0;
+        g.font = `1000 15px ${fonts}`;
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillStyle = '#fffde7';
+        g.fillText('!', 0, 0.5);
+
+        // 紧贴菱形右侧的紧凑倒计时牌（剩余拍数）
+        const pillText = `${c.intent.turns}拍`;
+        g.fillStyle = urgent ? '#e02419' : '#260b0ce8';
+        g.strokeStyle = urgent ? '#fff0a6' : '#ff5e4d';
+        g.lineWidth = 1.3;
+        g.beginPath();
+        g.roundRect(10, -8.5, 25, 16, 3);
+        g.fill(); g.stroke();
+        g.font = `1000 9.5px ${fonts}`;
+        g.fillStyle = '#fff5cf';
+        g.fillText(pillText, 22.5, 0);
+        g.restore();
       }
 
       // 原版同款右上小材质角标（厚/膜/铁，极精致！）
@@ -1001,11 +2129,12 @@
       }
 
       if (c.isPlayerRelay && !showBack) {
-        g.fillStyle = '#14afab';
+        g.fillStyle = relayLit ? '#ffd260' : '#14afab';
         g.strokeStyle = '#10141c'; g.lineWidth = 1.6;
         g.beginPath(); g.roundRect(-22, 6, 44, 17, 3); g.fill(); g.stroke();
         g.font = `900 10.5px ${fonts}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.fillStyle = '#fff9db'; g.fillText('借力', 0, 15);
+        g.fillStyle = relayLit ? '#4e1c00' : '#fff9db';
+        g.fillText(relayLit ? '接力！' : '借力', 0, 15);
       }
       g.restore();
 
@@ -1019,7 +2148,7 @@
         g.save();
         g.fillStyle = '#0d1421';
         g.beginPath(); g.roundRect(bx, by, bw, bh, 3); g.fill();
-        g.strokeStyle = '#ffffff2a'; g.lineWidth = 0.8; g.stroke();
+        g.strokeStyle = c.intent ? '#ff5c4a88' : '#ffffff2a'; g.lineWidth = 0.85; g.stroke();
 
         if (dispRatio > hpRatio) {
           g.fillStyle = '#fff2c2';
@@ -1042,13 +2171,13 @@
       if (!c.flipped && !c.isPlayerRelay && c.z < 2 && maxLift >= 9) {
         const e = gapInfo.info;
         const pulse = 0.58 + 0.42 * Math.sin(now * 0.008 + c.uid);
-        const col = maxLift >= 16 ? '#ffdf6b' : '#73f0e5';
+        const col = maxLift >= 14 ? '#ffdf6b' : '#73f0e5';
         g.save();
         g.translate(e.wx, e.wy);
         g.rotate(Math.atan2(e.ny, e.nx));
         g.strokeStyle = col;
-        g.globalAlpha = 0.72 * pulse;
-        g.lineWidth = maxLift >= 16 ? 2.6 : 1.8;
+        g.globalAlpha = 0.75 * pulse;
+        g.lineWidth = maxLift >= 14 ? 2.6 : 1.8;
         g.beginPath();
         g.moveTo(2, -13); g.quadraticCurveTo(5 + maxLift * 0.16, 0, 2, 13);
         g.stroke();
@@ -1060,14 +2189,19 @@
         g.restore();
       }
 
-      // 5. 原版同款左上圆形预演角标（✓ 斩翻 / 撬 / 压）
+      // 5. 原版同款左上圆形预演角标（✓ 斩翻 / 破! / 撬 / 压；遇阵眼卡时错开到左侧中部，绝不遮挡红菱形 `!`）
       if (previewImpact && !this.simulating) {
-        const col = previewImpact.willFlip ? '#ffd53c' : previewImpact.outcome === 'press' ? '#95a3b5' : '#73eeff';
+        const col = previewImpact.willInterrupt ? '#7eeada' : previewImpact.willFlip ? '#ffd53c' : previewImpact.outcome === 'press' ? '#95a3b5' : '#73eeff';
+        const badgeY = c.intent ? c.y - c.h * 0.5 + 25 : c.y - c.h * 0.5 + 4;
         g.save();
-        g.translate(c.x - c.w * 0.5 + 4, c.y - c.h * 0.5 + 4);
+        g.translate(c.x - c.w * 0.5 + 4, badgeY);
         g.fillStyle = col; g.strokeStyle = '#140f12'; g.lineWidth = 1.8;
         g.beginPath(); g.arc(0, 0, 9.5, 0, TAU); g.fill(); g.stroke();
-        if (previewImpact.willFlip) {
+        if (previewImpact.willInterrupt) {
+          g.font = `1000 10px ${fonts}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.fillStyle = '#092226';
+          g.fillText('破', 0, 0.5);
+        } else if (previewImpact.willFlip) {
           g.strokeStyle = '#140f12'; g.lineWidth = 2.4;
           g.beginPath(); g.moveTo(-4, 0); g.lineTo(-1, 3.2); g.lineTo(4.5, -3); g.stroke();
         } else {
@@ -1080,19 +2214,24 @@
     }
 
     _drawAimField(g, pv, now) {
-      const { anchor, angle, style, rx, ry, offset } = pv;
-      const col = STYLES[style].color;
+      const { anchor, angle, style, rx, ry, offset, sweet, boosted } = pv;
+      const col = sweet ? '#8affbc' : boosted ? '#ffcf48' : STYLES[style].color;
       g.save();
       g.translate(anchor.x, anchor.y);
       g.rotate(angle);
+      if (sweet || boosted) {
+        g.shadowColor = col;
+        g.shadowBlur = sweet ? 14 : 10;
+      }
       g.setLineDash([8, 5]); g.lineDashOffset = -now * 0.028;
       g.beginPath();
       if (style === 'cup') g.arc(0, -offset * 0.4, rx, 0, TAU);
       else if (style === 'knuckle') g.arc(0, 0, rx * 1.1, 0, TAU);
       else g.roundRect(-rx, -ry * 1.4, rx * 2, ry * 1.45, 16);
-      g.strokeStyle = col; g.lineWidth = 2.4; g.stroke();
-      g.fillStyle = col + '22'; g.fill();
-      g.setLineDash([]); g.globalAlpha = 0.82; g.fillStyle = col;
+      g.strokeStyle = col; g.lineWidth = sweet || boosted ? 2.8 : 2.4; g.stroke();
+      g.fillStyle = col + (sweet ? '2a' : '22'); g.fill();
+      g.shadowBlur = 0;
+      g.setLineDash([]); g.globalAlpha = 0.85; g.fillStyle = col;
       const tipY = style === 'cup' ? -rx * 0.72 : style === 'knuckle' ? -24 : -ry * 1.24;
       g.beginPath();
       g.moveTo(-3, -10); g.lineTo(-3, tipY + 6); g.lineTo(-9, tipY + 8);
@@ -1101,26 +2240,39 @@
       g.restore();
     }
 
-    _drawAimStriker(g, pv) {
-      const { anchor, pull, dir, angle, style, sDef, sStage } = pv;
-      const col = STYLES[style].color;
+    _drawAimStriker(g, pv, now) {
+      const { anchor, pull, dir, angle, style, sDef, sStage, sweet, boosted, modObj } = pv;
+      const col = sweet ? '#70ffb7' : boosted ? '#ffcf48' : STYLES[style].color;
       const len = Math.min(dist(anchor.x, anchor.y, pull.x, pull.y), 120);
 
-      // 准星
+      // 准星（进入巧劲窗立刻亮翡翠金光！）
       g.save();
       g.translate(anchor.x, anchor.y);
+      if (sweet) {
+        g.shadowColor = '#70ffb7';
+        g.shadowBlur = 14 + 4 * Math.sin(now * 0.015);
+      }
       g.fillStyle = '#0b16348a'; g.strokeStyle = '#140f12'; g.lineWidth = 4;
       g.beginPath(); g.arc(0, 0, 13, 0, TAU); g.fill(); g.stroke();
-      g.strokeStyle = col; g.lineWidth = 2;
+      g.strokeStyle = col; g.lineWidth = sweet ? 2.6 : 2;
       g.beginPath(); g.arc(0, 0, 13, 0, TAU); g.stroke();
       for (let i = 0; i < 4; i++) { g.fillStyle = col; g.fillRect(-1.4, -20, 2.8, 11); g.rotate(PI / 2); }
+      g.shadowBlur = 0;
+      if (sweet) {
+        g.font = `1000 11.5px ${fonts}`;
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.lineWidth = 3.5; g.strokeStyle = '#0d1822';
+        g.strokeText('巧劲!', 0, -29);
+        g.fillStyle = '#8affbc';
+        g.fillText('巧劲!', 0, -29);
+      }
       g.restore();
 
       // 拉力引导线 + 真实实体卡 + 原版真实拍卡手掌！
       const hx = anchor.x - len * dir.x, hy = anchor.y - len * dir.y;
       g.save();
       g.globalAlpha = 0.92;
-      const tex = host.V4Cards.renderCardTexture(sDef, { peelStage: sStage });
+      const tex = host.V4Cards.renderCardTexture(sDef, { peelStage: sStage, modId: modObj?.id || null });
       g.save();
       g.translate(hx, hy - 8);
       g.rotate(angle - 0.12);
@@ -1135,7 +2287,7 @@
       const alpha = u < 0.18 ? u / 0.18 : 1 - (u - 0.18) / 0.82;
       const sheet = host.V4Cards.images[ghost.card.sheet];
       g.save();
-      g.globalAlpha = alpha * 0.78;
+      g.globalAlpha = alpha * 0.8;
       g.globalCompositeOperation = 'screen';
       g.translate(0, -16 - u * 26);
       g.scale(0.88 + u * 0.34, 0.88 + u * 0.34);
@@ -1144,6 +2296,32 @@
         g.beginPath(); g.arc(0, 0, 132, 0, TAU); g.clip();
         g.drawImage(sheet, (ghost.card.tile % 3) * cw, Math.floor(ghost.card.tile / 3) * ch, cw, ch, -138, -168, 276, 336);
       }
+      g.restore();
+    }
+
+    _drawComboBadge(g, cb) {
+      const u = clamp(cb.age / cb.life, 0, 1);
+      const fade = 1 - Math.max(0, (u - 0.65) / 0.35);
+      const sc = 0.78 + 0.22 * easeOut(u * 5);
+      g.save();
+      g.globalAlpha = fade;
+      g.translate(114, -148 - u * 10);
+      g.scale(sc, sc);
+      g.transform(1, -0.04, -0.14, 1, 0, 0);
+      g.fillStyle = '#181020db';
+      g.strokeStyle = '#ffcf5c';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(-48, -15); g.lineTo(48, -15); g.lineTo(42, 15); g.lineTo(-54, 15);
+      g.closePath();
+      g.fill(); g.stroke();
+      g.font = `1000 14px ${fonts}`;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = 3.5; g.strokeStyle = '#140c10';
+      const txt = `连招 ×${cb.mult.toFixed(cb.mult % 1 === 0 ? 0 : 1)}`;
+      g.strokeText(txt, -3, 0.5);
+      g.fillStyle = '#ffe37a';
+      g.fillText(txt, -3, 0);
       g.restore();
     }
 
@@ -1157,17 +2335,31 @@
       g.rotate(-0.08);
       g.scale(sc, sc);
       g.transform(1, 0, -0.13, 1, 0, 0);
-      g.fillStyle = '#200e0ac9';
+      g.fillStyle = hl.danger ? '#4a0b0ee0' : '#200e0ac9';
       g.beginPath();
-      g.moveTo(-90, -14); g.lineTo(84, -17); g.lineTo(92, 13); g.lineTo(-84, 15); g.closePath(); g.fill();
-      g.font = `1000 30px ${fonts}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.moveTo(-104, -15); g.lineTo(98, -18); g.lineTo(106, 14); g.lineTo(-98, 16); g.closePath(); g.fill();
+      g.font = `1000 29px ${fonts}`; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.lineWidth = 7; g.strokeStyle = '#140f12'; g.strokeText(hl.text, 0, 0);
-      g.fillStyle = hl.gold ? '#ffde81' : '#fffce7'; g.fillText(hl.text, 0, -1);
-      g.font = `1000 16px ${fonts}`; g.lineWidth = 4;
-      g.strokeText(hl.sub, 0, 27); g.fillStyle = '#ffe990'; g.fillText(hl.sub, 0, 27);
+      g.fillStyle = hl.danger ? '#ff7c68' : hl.gold ? '#ffde81' : '#fffce7'; g.fillText(hl.text, 0, -1);
+      g.font = `1000 14.5px ${fonts}`; g.lineWidth = 4;
+      g.strokeText(hl.sub, 0, 27); g.fillStyle = hl.danger ? '#ffd0c4' : '#ffe990'; g.fillText(hl.sub, 0, 27);
       g.restore();
     }
   }
 
-  host.V4Physics = { STYLES, LID_RADIUS, evaluateShot, bestGapEdge, terrainRidgeLift, TableSim };
+  host.V4Physics = {
+    STYLES,
+    LID_RADIUS,
+    SWEET_BAND_DEFAULT,
+    SWEET_BAND_WIDE,
+    inPuddle,
+    inOilSpot,
+    evaluateShot,
+    bestGapEdge,
+    terrainRidgeLift,
+    getProgressPct,
+    resolveMod,
+    resolveRelics,
+    TableSim
+  };
 })(globalThis);

@@ -44,6 +44,8 @@
   }
 
   async function load(basePath = '../web/assets/') {
+    // 离线双击 file:// 下避免对本地 mp3 发起触发 CORS 红字的 fetch，直接零报错使用 Web Audio 合成拟声
+    if (typeof location !== 'undefined' && location.protocol === 'file:') return;
     const c = ensureCtx();
     if (!c || buffers) return;
     try {
@@ -354,10 +356,237 @@
     reveal(9);
   }
 
+  // 巧劲完美时机命中：清脆金鸣 + 短促力感冲击
+  function perfectHit() {
+    if (!enabled) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime;
+    playSample('metal', 1.32, 0.56);
+
+    // 贴手短促低频力道
+    const punch = c.createOscillator();
+    const pg = c.createGain();
+    punch.type = 'triangle';
+    punch.frequency.setValueAtTime(240, now);
+    punch.frequency.exponentialRampToValueAtTime(88, now + 0.065);
+    pg.gain.setValueAtTime(0.28, now);
+    pg.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+    punch.connect(pg);
+    pg.connect(c.destination);
+    punch.start(now);
+    punch.stop(now + 0.08);
+
+    // 三声部清脆金鸣泛音
+    const notes = [1318.5, 1760, 2637];
+    notes.forEach((freq, i) => {
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = i === 1 ? 'triangle' : 'sine';
+      const t0 = now + i * 0.018;
+      osc.frequency.setValueAtTime(freq, t0);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.015, t0 + 0.24);
+      g.gain.setValueAtTime(i === 0 ? 0.16 : 0.11, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.34);
+      osc.connect(g);
+      g.connect(c.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.35);
+    });
+  }
+
+  // 连招升级：1~5 阶逐级升调
+  function comboUp(level = 1) {
+    if (!enabled) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const lv = Math.max(1, Math.min(5, Math.round(level || 1)));
+    const now = c.currentTime;
+    const scale = [523.25, 587.33, 659.25, 783.99, 1046.5];
+    const base = scale[lv - 1];
+    playSample('chain', 0.94 + lv * 0.1, 0.36 + lv * 0.05);
+
+    const chord = lv >= 4 ? [base, base * 1.25, base * 1.5] : [base, base * 1.5];
+    chord.forEach((freq, i) => {
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = i === 0 ? 'triangle' : 'sine';
+      const t0 = now + i * 0.042;
+      osc.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.11 + lv * 0.012, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.24 + lv * 0.03);
+      osc.connect(g);
+      g.connect(c.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.28 + lv * 0.03);
+    });
+  }
+
+  // 对手阵眼预告警示低音
+  function telegraphWarn() {
+    if (!enabled) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime;
+    [0, 0.15].forEach((offset, idx) => {
+      const osc = c.createOscillator();
+      const sub = c.createOscillator();
+      const f = c.createBiquadFilter();
+      const g = c.createGain();
+      osc.type = 'sawtooth';
+      sub.type = 'sine';
+      const startFreq = idx === 0 ? 152 : 136;
+      const endFreq = idx === 0 ? 116 : 92;
+      osc.frequency.setValueAtTime(startFreq, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(endFreq, now + offset + 0.13);
+      sub.frequency.setValueAtTime(startFreq * 0.5, now + offset);
+      sub.frequency.exponentialRampToValueAtTime(endFreq * 0.5, now + offset + 0.13);
+      f.type = 'lowpass';
+      f.frequency.setValueAtTime(560, now + offset);
+      g.gain.setValueAtTime(0.16, now + offset);
+      g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.15);
+      osc.connect(f);
+      sub.connect(f);
+      f.connect(g);
+      g.connect(c.destination);
+      osc.start(now + offset);
+      sub.start(now + offset);
+      osc.stop(now + offset + 0.16);
+      sub.stop(now + offset + 0.16);
+    });
+  }
+
+  // 破招打断清脆震音
+  function interrupt() {
+    if (!enabled) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime;
+    playSample('metal', 1.48, 0.64);
+
+    if (noiseBuf) {
+      const n = c.createBufferSource();
+      const f = c.createBiquadFilter();
+      const ng = c.createGain();
+      n.buffer = noiseBuf;
+      f.type = 'highpass';
+      f.frequency.setValueAtTime(2100, now);
+      ng.gain.setValueAtTime(0.24, now);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+      n.connect(f);
+      f.connect(ng);
+      ng.connect(c.destination);
+      n.start(now, Math.random() * 0.6, 0.09);
+    }
+
+    const notes = [659.25, 987.77, 1318.5, 1975.5];
+    notes.forEach((freq, i) => {
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = i % 2 === 0 ? 'triangle' : 'sine';
+      const t0 = now + i * 0.032;
+      osc.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.14, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.3);
+      osc.connect(g);
+      g.connect(c.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.31);
+    });
+  }
+
+  // 彩池落袋硬币连响
+  function bankPot() {
+    if (!enabled) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime;
+    const clinks = [
+      { t: 0,     f: 2093 },
+      { t: 0.052, f: 2349 },
+      { t: 0.104, f: 2637 },
+      { t: 0.158, f: 3136 },
+      { t: 0.218, f: 3520 }
+    ];
+    clinks.forEach((k) => {
+      const osc = c.createOscillator();
+      const hi = c.createOscillator();
+      const g = c.createGain();
+      osc.type = 'sine';
+      hi.type = 'triangle';
+      osc.frequency.setValueAtTime(k.f, now + k.t);
+      hi.frequency.setValueAtTime(k.f * 1.498, now + k.t);
+      g.gain.setValueAtTime(0.13, now + k.t);
+      g.gain.exponentialRampToValueAtTime(0.001, now + k.t + 0.16);
+      osc.connect(g);
+      hi.connect(g);
+      g.connect(c.destination);
+      osc.start(now + k.t);
+      hi.start(now + k.t);
+      osc.stop(now + k.t + 0.17);
+      hi.stop(now + k.t + 0.17);
+    });
+    // 落袋暖金尾音
+    const tail = c.createOscillator();
+    const tg = c.createGain();
+    tail.type = 'triangle';
+    tail.frequency.setValueAtTime(1046.5, now + 0.24);
+    tg.gain.setValueAtTime(0.12, now + 0.24);
+    tg.gain.exponentialRampToValueAtTime(0.001, now + 0.62);
+    tail.connect(tg);
+    tg.connect(c.destination);
+    tail.start(now + 0.24);
+    tail.stop(now + 0.64);
+  }
+
+  // 地图 Zoom-Out 镜头拉远氛围和弦
+  function mapZoom() {
+    if (!enabled) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime;
+
+    if (noiseBuf) {
+      const n = c.createBufferSource();
+      const f = c.createBiquadFilter();
+      const ng = c.createGain();
+      n.buffer = noiseBuf;
+      f.type = 'bandpass';
+      f.Q.value = 1.6;
+      f.frequency.setValueAtTime(260, now);
+      f.frequency.exponentialRampToValueAtTime(1150, now + 0.42);
+      f.frequency.exponentialRampToValueAtTime(420, now + 0.85);
+      ng.gain.setValueAtTime(0.001, now);
+      ng.gain.linearRampToValueAtTime(0.14, now + 0.28);
+      ng.gain.exponentialRampToValueAtTime(0.001, now + 0.88);
+      n.connect(f);
+      f.connect(ng);
+      ng.connect(c.destination);
+      n.start(now, 0.1, 0.9);
+    }
+
+    const padNotes = [261.63, 329.63, 392.0, 493.88, 587.33];
+    padNotes.forEach((freq, i) => {
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = i < 2 ? 'triangle' : 'sine';
+      const t0 = now + i * 0.075;
+      osc.frequency.setValueAtTime(freq * 0.985, t0);
+      osc.frequency.exponentialRampToValueAtTime(freq, t0 + 0.18);
+      g.gain.setValueAtTime(0.001, t0);
+      g.gain.linearRampToValueAtTime(0.085, t0 + 0.14);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.96);
+      osc.connect(g);
+      g.connect(c.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.98);
+    });
+  }
+
   function vibrate(ms) {
     if (enabled && host.GameDevice?.pulse) {
       host.GameDevice.pulse(Math.min(60, Array.isArray(ms) ? ms[0] : ms));
-    } else if (enabled && navigator.vibrate) {
+    } else if (enabled && typeof navigator !== 'undefined' && navigator.vibrate) {
       try { navigator.vibrate(ms); } catch (_) {}
     }
   }
@@ -375,6 +604,12 @@
     scratchPaint,
     reveal,
     awaken,
+    perfectHit,
+    comboUp,
+    telegraphWarn,
+    interrupt,
+    bankPot,
+    mapZoom,
     vibrate
   };
 })(globalThis);

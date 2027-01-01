@@ -1,7 +1,8 @@
-/* 《这卡我炸定了》v4.3 · 2.5D 真物理 × 4 流派清脆反应 × 升星透明战力引擎
- * 视觉全面恪守原版水准：
+/* 《这卡我炸定了》v4.4.0 · 2.5D 真物理 × 漫画打击爽感（顿帧/速度线/拟声大字）× 沉浸式教程指引引擎
+ * 视觉全面恪守原版水准并拉满少年漫跨页冲击力：
  * - 100% 满屏 board.webp 实景，绝不叠加丑陋 CAD 辅助圆线
- * - 原版 hands.webp 真实拍卡手掌 + effects.webp 特效精灵图 + 漫画风命中大字 + 精致金属肉鸽血条
+ * - 原版 hands.webp 真实拍卡手掌 + effects.webp 特效精灵图 + 顿帧 Hit-stop + 全屏集中速度线 + 巨幅手绘漫画拟声词
+ * - 沉浸式开局教程指引（setTutorialGuide / getTutorialTargetPoint）：纯叠加渲染，guide=null 时 0 开销
  * - 4 流派（风/火/雷/铁）× 3 卡质（纸/厚/膜）× 4 物理反应（风吹翘边 ×2.4 / 火炸油膜 ×2.1 / 雷导水洼 ×1.8 / 铁撞连弹 ×1.7）
  * - 无缝接入 V4Cards.getCardStats（升星 / 破壳 / 改卡）真实战力，单张上限 450 收敛
  */
@@ -747,6 +748,8 @@
       this.pillars = [];
       this.trails = [];
       this.floatTexts = [];
+      this.mangaSfx = [];
+      this.speedLines = null;
       this.headline = null;
       this.comboBadge = null;
       this.flash = null;
@@ -755,7 +758,9 @@
 
       this.simulating = false;
       this.simTime = 0;
+      this.hitStop = 0;
       this.shake = 0;
+      this.tutorialGuide = null;
       this.shotStats = null;
       this._shotCtx = null;
       this._shockDepth = 0;
@@ -843,12 +848,16 @@
       this.pillars = [];
       this.trails = [];
       this.floatTexts = [];
+      this.mangaSfx = [];
+      this.speedLines = null;
       this.headline = null;
       this.comboBadge = null;
       this.flash = null;
       this.strikeAnim = null;
       this.mythGhost = null;
       this.simulating = false;
+      this.hitStop = 0;
+      this.tutorialGuide = null;
       this.shotStats = null;
       this._shotCtx = null;
       this._shockDepth = 0;
@@ -914,8 +923,200 @@
       this.floatTexts.push({ x, y, text, color, size, age: 0, life: 0.95 });
     }
 
+    triggerHitStop(sec = 0.055) {
+      const dur = clamp(Number(sec) || 0.055, 0.045, 0.085);
+      this.hitStop = Math.max(this.hitStop, dur);
+    }
+
+    triggerSpeedLines(color = '#ffd452', intensity = 1.0, life = 0.42) {
+      const nextInt = clamp(Number(intensity) || 1.0, 0.6, 1.5);
+      const nextLife = clamp(Number(life) || 0.42, 0.28, 0.55);
+      if (this.speedLines && this.speedLines.age < 0.08 && this.speedLines.intensity > nextInt) {
+        return this.speedLines;
+      }
+      const rayCount = 44;
+      const rays = [];
+      for (let i = 0; i < rayCount; i++) {
+        const baseA = (i / rayCount) * TAU;
+        const jitter = Math.sin(i * 12.9898 + 4.1414) * 0.055;
+        const frac = Math.abs(Math.sin(i * 78.233 + 1.3));
+        const width = (i % 3 === 0 ? 4.4 : i % 2 === 0 ? 2.6 : 1.5) + frac * 3.2;
+        const innerOff = (i % 4 === 0 ? -12 : i % 2 === 0 ? 8 : 22) + frac * 18;
+        const isInk = i % 3 === 1;
+        rays.push({ angle: baseA + jitter, width, innerOff, isInk, isWhite: i % 7 === 0 });
+      }
+      this.speedLines = {
+        age: 0,
+        life: nextLife,
+        color: color || '#ffd452',
+        intensity: nextInt,
+        rays
+      };
+      return this.speedLines;
+    }
+
+    spawnMangaSfx(text, x, y, tone = 'gold', opts = {}) {
+      const label = String(text || '').trim();
+      if (!label) return null;
+
+      const palettes = {
+        gold:      { top: '#fff9cc', mid: '#ffd347', bot: '#ff8a1f', burst: '#ffae2b', spark: '#fff4b0', ink: '#120a0d' },
+        red:       { top: '#fff3a8', mid: '#ff5c2e', bot: '#c91612', burst: '#ff3b1f', spark: '#ffe078', ink: '#14080b' },
+        fire:      { top: '#fff3a8', mid: '#ff5c2e', bot: '#c91612', burst: '#ff3b1f', spark: '#ffe078', ink: '#14080b' },
+        clear:     { top: '#fff7b8', mid: '#ff4e26', bot: '#b81010', burst: '#ff361c', spark: '#ffe680', ink: '#14070a' },
+        cyan:      { top: '#edffff', mid: '#63f0e5', bot: '#139db8', burst: '#32dfd6', spark: '#d9fffc', ink: '#0a141c' },
+        wind:      { top: '#edffff', mid: '#63f0e5', bot: '#139db8', burst: '#32dfd6', spark: '#d9fffc', ink: '#0a141c' },
+        interrupt: { top: '#edffff', mid: '#63f0e5', bot: '#139db8', burst: '#32dfd6', spark: '#d9fffc', ink: '#0a141c' },
+        jade:      { top: '#f2fff7', mid: '#78ffb8', bot: '#19b86c', burst: '#3be893', spark: '#fff59e', ink: '#0b1912' },
+        sweet:     { top: '#f2fff7', mid: '#78ffb8', bot: '#19b86c', burst: '#3be893', spark: '#fff59e', ink: '#0b1912' },
+        volt:      { top: '#f7edff', mid: '#c78cff', bot: '#7538eb', burst: '#b16aff', spark: '#8ef6ff', ink: '#120a1e' },
+        purple:    { top: '#f7edff', mid: '#c78cff', bot: '#7538eb', burst: '#b16aff', spark: '#8ef6ff', ink: '#120a1e' },
+        iron:      { top: '#fff5c7', mid: '#ffbe45', bot: '#d45e12', burst: '#ff9429', spark: '#ffe88a', ink: '#180c08' }
+      };
+      const palette = palettes[tone] || palettes.gold;
+      const scale = clamp(Number(opts.scale) || 1.0, 0.78, 1.32);
+      const life = clamp(Number(opts.life) || 0.74, 0.5, 1.15);
+      const priority = Number(opts.priority) || 1;
+
+      const baseFontSize = label.length <= 3 ? 33 : label.length <= 5 ? 29 : 25;
+      const fontSize = Math.round(baseFontSize * scale);
+      const estHalfW = clamp(label.length * fontSize * 0.44 + 30, 56, 126);
+      const maxX = Math.max(24, 182 - estHalfW);
+
+      let safeX = clamp(Number(x) || 0, -maxX, maxX);
+      let safeY = clamp((Number(y) || 0) - 24, -76, 114);
+
+      // 与已有拟声词自动错开，避免重叠糊成一团
+      for (const prev of this.mangaSfx) {
+        if (Math.hypot(prev.x - safeX, prev.y - safeY) < 52) {
+          const candUp = safeY - 48;
+          const candDown = safeY + 48;
+          safeY = candUp >= -76 ? candUp : clamp(candDown, -76, 114);
+        }
+      }
+
+      // 若是清桌大字（高优先级），压住同帧小字让画面霸气干净
+      if (priority >= 10) {
+        this.mangaSfx = this.mangaSfx.filter((m) => m.priority >= 8);
+      } else if (this.mangaSfx.length >= 3) {
+        this.mangaSfx.sort((a, b) => a.priority - b.priority || b.age - a.age);
+        this.mangaSfx.shift();
+      }
+
+      // 预生成确定性手绘锯齿底星顶点参数
+      const spikes = label.length >= 5 ? 18 : 14;
+      const spikeFactors = [];
+      const seed = label.charCodeAt(0) * 13 + Math.round(Math.abs(safeX + safeY));
+      for (let i = 0; i < spikes * 2; i++) {
+        const isOuter = i % 2 === 0;
+        const n = Math.abs(Math.sin((i + 1) * 19.19 + seed * 0.37));
+        spikeFactors.push(isOuter ? (0.94 + n * 0.34) : (0.52 + n * 0.16));
+      }
+
+      const item = {
+        text: label,
+        x: Number(safeX.toFixed(1)),
+        y: Number(safeY.toFixed(1)),
+        tone,
+        palette,
+        fontSize,
+        scale,
+        tilt: (safeX >= 0 ? -1 : 1) * (0.06 + (seed % 5) * 0.014),
+        age: 0,
+        life,
+        priority,
+        spikes,
+        spikeFactors,
+        seed
+      };
+      this.mangaSfx.push(item);
+      return item;
+    }
+
+    _fireShotSfxOnce(key, text, x, y, tone, opts = {}) {
+      if (this._shotCtx) {
+        if (!this._shotCtx._sfxFired) this._shotCtx._sfxFired = new Set();
+        if (this._shotCtx._sfxFired.has(key)) return null;
+        this._shotCtx._sfxFired.add(key);
+      }
+      return this.spawnMangaSfx(text, x, y, tone, opts);
+    }
+
+    setTutorialGuide(guide) {
+      if (!guide) {
+        this.tutorialGuide = null;
+        return;
+      }
+      const norm = typeof guide === 'number' ? { step: guide } : guide;
+      const step = Number(norm.step);
+      if (step === 1 || step === 2) {
+        this.tutorialGuide = { ...norm, step };
+      } else {
+        this.tutorialGuide = null;
+      }
+    }
+
+    getTutorialTargetPoint() {
+      const active = this.cards.filter((c) => !c.flipped && !c.removed);
+      const targets = active.filter((c) => !c.isPlayerRelay);
+      if (!targets.length) return null;
+
+      let bestCard = targets[0];
+      let bestGap = bestGapEdge(bestCard, active, this.hasRidges);
+      for (let i = 1; i < targets.length; i++) {
+        const gap = bestGapEdge(targets[i], active, this.hasRidges);
+        if (gap.lift > bestGap.lift + 0.05) {
+          bestCard = targets[i];
+          bestGap = gap;
+        }
+      }
+
+      let chosenIdx = bestGap.idx;
+      let info = bestGap.info;
+      const outOffset = 18;
+      const maxR = LID_RADIUS - 18;
+
+      // 若场上卡全平，优先取第一张活卡朝井盖内侧最安全的一条边
+      if (bestGap.lift <= 0.1) {
+        let bestScore = -Infinity;
+        for (let ei = 0; ei < 4; ei++) {
+          const e = cardEdgeInfo(bestCard, ei);
+          const cx0 = e.wx + e.nx * outOffset;
+          const cy0 = e.wy + e.ny * outOffset;
+          const score = -Math.hypot(cx0, cy0);
+          if (score > bestScore) {
+            bestScore = score;
+            chosenIdx = ei;
+            info = e;
+          }
+        }
+      }
+
+      let tx = info.wx + info.nx * outOffset;
+      let ty = info.wy + info.ny * outOffset;
+      const distR = Math.hypot(tx, ty);
+      if (distR > maxR) {
+        const s = maxR / distR;
+        tx *= s;
+        ty *= s;
+      }
+
+      return {
+        x: Number(tx.toFixed(1)),
+        y: Number(ty.toFixed(1)),
+        cardId: bestCard.cardId,
+        edgeIdx: chosenIdx,
+        nx: Number(info.nx.toFixed(4)),
+        ny: Number(info.ny.toFixed(4)),
+        lift: Number(bestGap.lift.toFixed(2))
+      };
+    }
+
     _detonateOil(cx, cy, axisAngle, sourceCard = null, scale = 1.0) {
       this._recordSynergy('oil_fire');
+      this.triggerHitStop(0.068);
+      this.triggerSpeedLines('#ff6a2b', 1.18, 0.43);
+      this._fireShotSfxOnce('oil_fire', '轰!!', cx, cy, 'red', { scale: 1.08, priority: 6 });
       this.shake = Math.max(this.shake, 11);
       this.spawnFlash('#ff8838', 0.34, 0.28);
       this.spawnPillar(cx, cy, '#ff7d30', 64 * scale, 185 * scale, 0.4);
@@ -955,6 +1156,9 @@
 
     _triggerVoltChain(originCard, axisAngle, scale = 1.0) {
       this._recordSynergy('water_volt');
+      this.triggerHitStop(0.056);
+      this.triggerSpeedLines('#cfa0ff', 1.02, 0.40);
+      this._fireShotSfxOnce('water_volt', '滋啦!!', originCard.x, originCard.y, 'volt', { priority: 5 });
       this.spawnFlash('#b994ff', 0.24, 0.24);
       this.spawnRing(originCard.x, originCard.y, 118, '#cba3ff', 4.5, 0.34);
       this.spawnSprite(8, originCard.x, originCard.y, 138, 0.34);
@@ -981,6 +1185,9 @@
       if (this._shockDepth >= 2) return;
       this._shockDepth++;
       this._recordSynergy('iron_impact');
+      this.triggerHitStop(0.056);
+      this.triggerSpeedLines('#ffba49', 1.02, 0.40);
+      this._fireShotSfxOnce('iron_impact', '咚!! 连弹!!', cx, cy, 'iron', { priority: 5 });
       this.shake = Math.max(this.shake, 9.5);
       this.spawnRing(cx, cy, radius, '#ffca44', 5.4, 0.38);
       this.spawnRing(cx, cy, radius * 0.62, '#ff8e42', 3.2, 0.28);
@@ -1054,7 +1261,8 @@
         modPhys: modObj?.phys || {},
         relics,
         hasRelic,
-        strikerSchools: getStrikerSchools(ev.sDef, modObj)
+        strikerSchools: getStrikerSchools(ev.sDef, modObj),
+        _sfxFired: new Set()
       };
 
       this.shotStats = {
@@ -1086,10 +1294,13 @@
       host.V4SFX.slap(style, 0.78 + power * 0.55);
       host.V4SFX.vibrate(style === 'knuckle' ? 28 : 18);
 
-      // #4 巧劲完美时机反馈：屏幕金闪 + 清脆金鸣！
+      // #4 巧劲完美时机反馈：顿帧 + 集中速度线 + 手绘拟声「啪!!」+ 屏幕金闪 + 清脆金鸣！
       if (ev.sweet) {
         host.V4SFX.perfectHit();
         host.V4SFX.vibrate([18, 25, 22]);
+        this.triggerHitStop(0.048);
+        this.triggerSpeedLines('#7effb8', 0.94, 0.38);
+        this._fireShotSfxOnce('sweet', '啪!!', anchor.x, anchor.y, 'jade', { priority: 3 });
         this.spawnFlash('#ffe67a', 0.36, 0.28);
         this.spawnRing(anchor.x, anchor.y, 128, '#8affbc', 5.0, 0.36);
         this.spawnDust(anchor.x, anchor.y, '#ffe882', 18, 210);
@@ -1109,6 +1320,8 @@
 
       // #8 爆气金浪与强攻特效
       if (ev.boosted) {
+        this.triggerHitStop(0.062);
+        this.triggerSpeedLines('#ffd24c', 1.25, 0.45);
         this.shake = Math.max(this.shake, 10);
         this.spawnFlash('#ffd452', 0.42, 0.34);
         this.spawnRing(anchor.x, anchor.y, 178, '#ffd24c', 6.5, 0.45);
@@ -1175,6 +1388,9 @@
         // 记录翘边风口暴击气浪
         if (imp.trigGapCup) {
           this._recordSynergy('gap_cup');
+          this.triggerHitStop(0.052);
+          this.triggerSpeedLines('#6bf2e6', 1.0, 0.40);
+          this._fireShotSfxOnce('gap_cup', '呼—掀翻!!', c.x, c.y, 'cyan', { priority: 5 });
           this.spawnSprite(4, c.x, c.y, 175, 0.34);
           this.spawnRing(c.x, c.y, 108, '#ffdf6b', 4.4, 0.34);
           this.spawnDust(c.x, c.y, '#7eeada', 16, 215);
@@ -1219,7 +1435,10 @@
       for (const rel of ev.relayHits) {
         this.shotStats.relayTriggered = true;
         this._recordSynergy('iron_impact');
+        this.triggerHitStop(0.058);
+        this.triggerSpeedLines('#ffba49', 1.06, 0.42);
         const from = rel.from, to = rel.to;
+        this._fireShotSfxOnce('iron_impact', '咚!! 连弹!!', to.x, to.y, 'iron', { priority: 5 });
         const ang = Math.atan2(to.x - from.x, -(to.y - from.y));
         const d = dist(from.x, from.y, to.x, to.y) || 1;
         this.trails.push({ x1: from.x, y1: from.y, x2: to.x, y2: to.y, color: '#78f5a3', width: 8, age: 0, life: 0.42 });
@@ -1235,6 +1454,10 @@
 
       // 原版漫画风大标题反馈（紧扣 4 大清晰反应与高光时刻！）
       const fc = this.shotStats.flippedCount;
+      if (fc >= 2) {
+        this.triggerHitStop(0.064);
+        this.triggerSpeedLines('#ffd85c', 1.12, 0.42);
+      }
       const synList = this.shotStats.synergiesTriggered;
       const headLabel = this.shotStats.interruptedIntent ? '破招打断！'
         : this.shotStats.synergyIds.includes('oil_fire') ? '火炸油膜！'
@@ -1288,12 +1511,30 @@
         if (hadIntent) {
           c.intent = null;
           this.shotStats.interruptedIntent = true;
+          this.triggerHitStop(0.072);
+          this.triggerSpeedLines('#5ff5e6', 1.22, 0.44);
+          this._fireShotSfxOnce('interrupt', '破招!!', c.x, c.y, 'cyan', { scale: 1.1, priority: 8 });
           host.V4SFX.interrupt();
           host.V4SFX.vibrate([24, 34, 30]);
           this.spawnFlash('#7eeada', 0.34, 0.28);
           this.spawnRing(c.x, c.y, 134, '#7eeada', 5.2, 0.38);
           this.spawnDust(c.x, c.y, '#7eeada', 24, 235);
           this.spawnText(c.x, c.y - 38, '破招打断！', '#7eeada', 19);
+        }
+
+        if (this.shotStats.flippedCount >= 2) {
+          this.triggerHitStop(0.064);
+          this.triggerSpeedLines('#ffd85c', 1.12, 0.42);
+        }
+
+        // 绝杀清桌最后一张目标卡 → 最强顿帧 + 赤红速度线 + 巨幅「炸翻全场!!」
+        const remainLiveTargets = this.cards.filter((t) => !t.flipped && !t.removed && !t.isPlayerRelay).length;
+        if (remainLiveTargets === 0) {
+          this.triggerHitStop(0.085);
+          this.triggerSpeedLines('#ff4b2b', 1.38, 0.46);
+          this._fireShotSfxOnce('table_clear', '炸翻全场!!', 0, -14, 'red', { scale: 1.18, life: 0.94, priority: 10 });
+          this.shake = Math.max(this.shake, 12.5);
+          this.spawnFlash('#ff7638', 0.42, 0.34);
         }
 
         const ctx = this._shotCtx;
@@ -1467,6 +1708,27 @@
 
     step(dt) {
       const cdt = Math.min(0.033, dt);
+
+      // 漫画打击顿帧（Hit-stop）：暂停物理位移推进，保留高频屏幕震颤、闪光、速度线与拟声词弹入
+      if (this.hitStop > 0) {
+        this.hitStop = Math.max(0, this.hitStop - cdt);
+        if (this.shake > 0) this.shake = Math.max(0, this.shake - cdt * 4);
+        if (this.flash) {
+          this.flash.age += cdt * 0.45;
+          if (this.flash.age >= this.flash.life) this.flash = null;
+        }
+        if (this.speedLines) {
+          this.speedLines.age += cdt * 0.35;
+          if (this.speedLines.age >= this.speedLines.life) this.speedLines = null;
+        }
+        for (let i = this.mangaSfx.length - 1; i >= 0; i--) {
+          const ms = this.mangaSfx[i];
+          ms.age += cdt * 0.55;
+          if (ms.age >= ms.life) this.mangaSfx.splice(i, 1);
+        }
+        return;
+      }
+
       if (this.shake > 0) this.shake = Math.max(0, this.shake - cdt * 24);
       for (const c of this.cards) {
         if (c.displayHp > c.hp) c.displayHp = Math.max(c.hp, c.displayHp - cdt * Math.max(90, (c.displayHp - c.hp) * 6));
@@ -1477,6 +1739,13 @@
       if (this.headline) { this.headline.age += cdt; if (this.headline.age >= this.headline.life) this.headline = null; }
       if (this.comboBadge) { this.comboBadge.age += cdt; if (this.comboBadge.age >= this.comboBadge.life) this.comboBadge = null; }
       if (this.flash) { this.flash.age += cdt; if (this.flash.age >= this.flash.life) this.flash = null; }
+      if (this.speedLines) { this.speedLines.age += cdt; if (this.speedLines.age >= this.speedLines.life) this.speedLines = null; }
+
+      for (let i = this.mangaSfx.length - 1; i >= 0; i--) {
+        const ms = this.mangaSfx[i];
+        ms.age += cdt;
+        if (ms.age >= ms.life) this.mangaSfx.splice(i, 1);
+      }
 
       for (let i = this.particles.length - 1; i >= 0; i--) {
         const p = this.particles[i]; p.age += cdt; p.x += p.vx * cdt; p.y += p.vy * cdt; p.vx *= 0.92; p.vy *= 0.92;
@@ -1659,7 +1928,7 @@
       }
     }
 
-    draw(now) {
+    draw(now = (typeof performance !== 'undefined' ? performance.now() : Date.now())) {
       const g = this.g;
       g.setTransform(1, 0, 0, 1, 0, 0);
       if (this.floor) g.drawImage(this.floor, 0, 0);
@@ -1829,9 +2098,19 @@
         }
       }
 
+      // 沉浸式开局教程指引底座（脉冲双环金靶与拉弓手势，guide===null 时 0 开销）
+      if (this.tutorialGuide && !this.simulating) {
+        this._drawTutorialGuideBase(g, now);
+      }
+
       // 瞄准准星与原版真实手掌！
       if (this.preview && this.preview.valid && !this.simulating) {
         this._drawAimStriker(g, this.preview, now);
+      }
+
+      // 沉浸式开局教程指引漫画标牌（悬浮在手掌与准星之上确保清晰可读）
+      if (this.tutorialGuide && !this.simulating) {
+        this._drawTutorialGuideLabel(g, now);
       }
 
       // 出拍瞬间的手掌与卡飞掠
@@ -1940,6 +2219,7 @@
       if (this.mythGhost) this._drawMythGhost(g, this.mythGhost);
       if (this.comboBadge) this._drawComboBadge(g, this.comboBadge);
       if (this.headline) this._drawHeadline(g, this.headline);
+      if (this.mangaSfx.length) this._drawMangaSfx(g, now);
 
       for (const f of this.floatTexts) {
         const a = 1 - Math.max(0, (f.age - 0.45) / (f.life - 0.45));
@@ -1971,6 +2251,11 @@
         g.fillStyle = rad;
         g.fillRect(0, 0, 390, this.H);
         g.restore();
+      }
+
+      // 少年 JUMP 跨页打击张力：顶层全屏放射状漫画集中速度线（仅沿井盖与视口四周内射，绝不遮挡核心卡面）
+      if (this.speedLines) {
+        this._drawSpeedLines(g, now);
       }
     }
 
@@ -2367,6 +2652,436 @@
       g.strokeText(hl.sub, 0, 27); g.fillStyle = hl.danger ? '#ffd0c4' : '#ffe990'; g.fillText(hl.sub, 0, 27);
       g.restore();
     }
+
+    _drawMangaSfx(g, now) {
+      for (const ms of this.mangaSfx) {
+        const u = clamp(ms.age / ms.life, 0, 1);
+        const popT = clamp(u / 0.18, 0, 1);
+        const overshoot = popT < 0.65
+          ? lerp(0.28, 1.24, easeOut(popT / 0.65))
+          : lerp(1.24, 1.0, (popT - 0.65) / 0.35);
+        const fade = u > 0.72 ? 1 - (u - 0.72) / 0.28 : 1;
+        const rattle = u < 0.22 ? (1 - u / 0.22) * 3.8 : 0;
+        const rx = rattle ? Math.sin(now * 0.12 + ms.seed) * rattle : 0;
+        const ry = rattle ? Math.cos(now * 0.14 + ms.seed) * rattle : 0;
+
+        g.save();
+        g.globalAlpha = clamp(fade, 0, 1);
+        g.translate(ms.x + rx, ms.y - u * 12 + ry);
+        g.rotate(ms.tilt);
+        g.scale(overshoot, overshoot);
+        g.transform(1, -0.05, -0.18, 1, 0, 0);
+
+        g.font = `1000 ${ms.fontSize}px ${fonts}`;
+        const textW = g.measureText ? g.measureText(ms.text).width : ms.text.length * ms.fontSize * 0.9;
+        const starRx = Math.max(46, textW * 0.66 + 18);
+        const starRy = Math.max(26, ms.fontSize * 0.88 + 10);
+
+        const traceBurst = (dx, dy, mult) => {
+          g.beginPath();
+          const totalPts = ms.spikes * 2;
+          for (let i = 0; i < totalPts; i++) {
+            const a = (i / totalPts) * TAU - PI * 0.5;
+            const rf = ms.spikeFactors[i] * mult;
+            const px = dx + Math.cos(a) * starRx * rf;
+            const py = dy + Math.sin(a) * starRy * rf;
+            if (i === 0) g.moveTo(px, py);
+            else g.lineTo(px, py);
+          }
+          g.closePath();
+        };
+
+        // 1. 硬质实心漫画黑影偏移
+        traceBurst(4.5, 5.5, 1.03);
+        g.fillStyle = 'rgba(10, 6, 10, 0.90)';
+        g.fill();
+
+        // 2. 锯齿爆裂底星 + 粗黑漫画墨边
+        traceBurst(0, 0, 1.0);
+        g.fillStyle = ms.palette.burst;
+        g.fill();
+        g.lineJoin = 'round';
+        g.lineWidth = 3.6;
+        g.strokeStyle = ms.palette.ink;
+        g.stroke();
+
+        // 3. 内层炽亮闪星（拉出双层厚涂爆发感）
+        traceBurst(0, 0, 0.68);
+        g.fillStyle = ms.palette.spark;
+        g.globalAlpha = clamp(fade, 0, 1) * 0.85;
+        g.fill();
+        g.globalAlpha = clamp(fade, 0, 1);
+
+        // 4. 外围手绘黑金飞溅墨点
+        for (let k = 0; k < 6; k++) {
+          const a = (k / 6) * TAU + (ms.seed % 7) * 0.28;
+          const distM = 1.12 + u * 0.26 + (k % 2) * 0.14;
+          const dx = Math.cos(a) * starRx * distM;
+          const dy = Math.sin(a) * starRy * distM;
+          const rDot = (k % 2 === 0 ? 3.4 : 2.3) * (1 - u * 0.4);
+          g.beginPath();
+          g.arc(dx, dy, Math.max(0.8, rDot), 0, TAU);
+          g.fillStyle = k % 2 === 0 ? ms.palette.spark : ms.palette.ink;
+          g.fill();
+        }
+
+        // 5. 漫画拟声大字：硬黑偏移影 + lineWidth 6 粗墨边 + 厚涂渐变填色
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.lineJoin = 'round';
+        g.lineCap = 'round';
+        g.fillStyle = 'rgba(10, 5, 9, 0.92)';
+        g.fillText(ms.text, 3.5, 4.5);
+
+        g.lineWidth = 6.5;
+        g.strokeStyle = ms.palette.ink;
+        g.strokeText(ms.text, 0, 0);
+
+        const tGrad = g.createLinearGradient(0, -ms.fontSize * 0.55, 0, ms.fontSize * 0.55);
+        tGrad.addColorStop(0, ms.palette.top);
+        tGrad.addColorStop(0.52, ms.palette.mid);
+        tGrad.addColorStop(1, ms.palette.bot);
+        g.fillStyle = tGrad;
+        g.fillText(ms.text, 0, -0.5);
+        g.restore();
+      }
+    }
+
+    _drawSpeedLines(g, now) {
+      const sl = this.speedLines;
+      if (!sl) return;
+      const u = clamp(sl.age / sl.life, 0, 1);
+      const fade = u < 0.15 ? easeOut(u / 0.15) : Math.pow(1 - (u - 0.15) / 0.85, 1.55);
+      if (fade <= 0.01) return;
+
+      const intensity = sl.intensity || 1.0;
+      const outerR = Math.hypot(this.W, this.H) * 0.68;
+      // 严格保底内圈半径，绝不遮挡井盖中心核心卡面
+      const baseInnerR = clamp(152 - (intensity - 1.0) * 18 + u * 24, 134, 192);
+      const microRot = Math.sin(now * 0.045) * 0.014;
+
+      g.save();
+      g.translate(this.cx, this.cy);
+      g.rotate(microRot);
+
+      // 边缘极浅墨金聚光晕（增强四周速度线对比，中心 100% 透明）
+      const rim = g.createRadialGradient(0, 0, baseInnerR - 6, 0, 0, outerR * 0.88);
+      rim.addColorStop(0, 'rgba(0,0,0,0)');
+      rim.addColorStop(0.45, `rgba(10, 6, 12, ${0.14 * fade})`);
+      rim.addColorStop(1, `rgba(10, 6, 12, ${0.42 * fade})`);
+      g.fillStyle = rim;
+      g.fillRect(-this.cx - 20, -this.cy - 20, this.W + 40, this.H + 40);
+
+      for (const ray of sl.rays) {
+        const innerR = baseInnerR + ray.innerOff;
+        const halfSpread = ((ray.width * intensity) / outerR) * (1.05 - u * 0.25);
+        const a0 = ray.angle - halfSpread;
+        const a1 = ray.angle + halfSpread;
+        const tipX = Math.cos(ray.angle) * innerR;
+        const tipY = Math.sin(ray.angle) * innerR;
+        const p1x = Math.cos(a0) * outerR;
+        const p1y = Math.sin(a0) * outerR;
+        const p2x = Math.cos(a1) * outerR;
+        const p2y = Math.sin(a1) * outerR;
+
+        g.beginPath();
+        g.moveTo(tipX, tipY);
+        g.lineTo(p1x, p1y);
+        g.lineTo(p2x, p2y);
+        g.closePath();
+
+        if (ray.isInk) {
+          g.globalAlpha = fade * 0.78;
+          g.fillStyle = '#0c070b';
+        } else if (ray.isWhite) {
+          g.globalAlpha = fade * 0.72;
+          g.fillStyle = '#fff8de';
+        } else {
+          g.globalAlpha = fade * 0.82;
+          g.fillStyle = sl.color;
+        }
+        g.fill();
+      }
+      g.restore();
+    }
+
+    _drawMangaCalloutTag(g, cx, cy, text, opts = {}) {
+      const fillTop = opts.fillTop || '#fff2a8';
+      const fillBot = opts.fillBot || '#ffbc3b';
+      const textCol = opts.textCol || '#1a0c08';
+      const inkCol = opts.inkCol || '#120a0d';
+      const fontSize = opts.fontSize || 12;
+      const skew = opts.skew ?? 5;
+
+      g.save();
+      g.font = `1000 ${fontSize}px ${fonts}`;
+      const tw = g.measureText ? g.measureText(text).width : text.length * fontSize;
+      const pw = Math.ceil(tw) + 22;
+      const ph = fontSize + 13;
+      const safeX = clamp(cx, -182 + pw * 0.5, 182 - pw * 0.5);
+      const safeY = clamp(cy, -158 + ph * 0.5, 148 - ph * 0.5);
+      const x0 = safeX - pw * 0.5;
+      const y0 = safeY - ph * 0.5;
+
+      const traceSkew = (ox, oy) => {
+        g.beginPath();
+        g.moveTo(x0 + skew + ox, y0 + oy);
+        g.lineTo(x0 + pw + ox, y0 + oy);
+        g.lineTo(x0 + pw - skew + ox, y0 + ph + oy);
+        g.lineTo(x0 + ox, y0 + ph + oy);
+        g.closePath();
+      };
+
+      // 硬质漫画黑影
+      traceSkew(3, 3.5);
+      g.fillStyle = 'rgba(10, 6, 10, 0.90)';
+      g.fill();
+
+      // 主体渐变与 2.5px 浓墨描边
+      const grad = g.createLinearGradient(x0, y0, x0, y0 + ph);
+      grad.addColorStop(0, fillTop);
+      grad.addColorStop(1, fillBot);
+      traceSkew(0, 0);
+      g.fillStyle = grad;
+      g.fill();
+      g.lineWidth = 2.5;
+      g.lineJoin = 'round';
+      g.strokeStyle = inkCol;
+      g.stroke();
+
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      if (opts.lightText) {
+        g.lineWidth = 2.6;
+        g.strokeStyle = inkCol;
+        g.strokeText(text, safeX, safeY + 0.5);
+      }
+      g.fillStyle = textCol;
+      g.fillText(text, safeX, safeY + 0.5);
+      g.restore();
+    }
+
+    _getTutorialState() {
+      if (!this.tutorialGuide) return null;
+      const step = this.tutorialGuide.step;
+      const target = this.getTutorialTargetPoint();
+      const pv = this.preview;
+      const isDragging = !!(pv && pv.anchor);
+      const hitsGapCup = !!(pv && pv.valid && pv.impacts && pv.impacts.some((x) => x.trigGapCup));
+      const nearTarget = !!(isDragging && target && dist(pv.anchor.x, pv.anchor.y, target.x, target.y) <= 44);
+      const lockedOn = hitsGapCup || (!!(pv && pv.valid) && nearTarget);
+      return { step, target, pv, isDragging, hitsGapCup, nearTarget, lockedOn };
+    }
+
+    _drawTutorialGuideBase(g, now) {
+      const ts = this._getTutorialState();
+      if (!ts) return;
+
+      if (ts.step === 1 && ts.target) {
+        const { target, isDragging, lockedOn } = ts;
+        const p1 = (now * 0.0012) % 1;
+        const p2 = (now * 0.0012 + 0.5) % 1;
+        const col = lockedOn ? '#5effc8' : '#ffd859';
+        const ringRgba = lockedOn ? '94, 255, 200' : '255, 216, 89';
+
+        g.save();
+        // 脉冲双环金靶（命中/靠近灌风点即变亮青绿！）
+        for (const p of [p1, p2]) {
+          const rr = 14 + p * 26;
+          g.beginPath();
+          g.arc(target.x, target.y, rr, 0, TAU);
+          g.strokeStyle = `rgba(${ringRgba}, ${(1 - p) * 0.88})`;
+          g.lineWidth = (lockedOn ? 3.2 : 2.6) * (1 - p * 0.45);
+          g.stroke();
+        }
+
+        // 内靶实心墨边十字环
+        g.beginPath();
+        g.arc(target.x, target.y, 13, 0, TAU);
+        g.fillStyle = lockedOn ? 'rgba(18, 66, 54, 0.55)' : 'rgba(42, 24, 8, 0.52)';
+        g.fill();
+        g.strokeStyle = '#120a0d';
+        g.lineWidth = 4.2;
+        g.stroke();
+        g.strokeStyle = col;
+        g.lineWidth = 2.4;
+        g.stroke();
+
+        // 靶心亮点
+        g.beginPath();
+        g.arc(target.x, target.y, 4.2, 0, TAU);
+        g.fillStyle = col;
+        g.fill();
+
+        // 尚未拖拽时：绘制动态循环的虚线拉弓指示手势（从靶点向反方向拉开再指向靶点）
+        if (!isDragging) {
+          let pdx = target.nx || 0;
+          let pdy = target.ny || 1;
+          const pullMax = 76;
+          // 确保拉弓手势终点完全落在井盖可视安全区内
+          let endX = target.x + pdx * pullMax;
+          let endY = target.y + pdy * pullMax;
+          if (Math.hypot(endX, endY) > LID_RADIUS - 14) {
+            const toCenterX = -target.x;
+            const toCenterY = 26 - target.y;
+            const dLen = Math.hypot(toCenterX, toCenterY) || 1;
+            pdx = pdx * 0.45 + (toCenterX / dLen) * 0.55;
+            pdy = pdy * 0.45 + (toCenterY / dLen) * 0.55;
+            const nLen = Math.hypot(pdx, pdy) || 1;
+            pdx /= nLen;
+            pdy /= nLen;
+            endX = target.x + pdx * pullMax;
+            endY = target.y + pdy * pullMax;
+          }
+
+          const cyc = (now * 0.00085) % 1;
+          const pullFrac = cyc < 0.16 ? 0 : cyc < 0.72 ? easeOut((cyc - 0.16) / 0.56) : 1;
+          const handAlpha = cyc > 0.84 ? 1 - (cyc - 0.84) / 0.16 : 1;
+          const curX = lerp(target.x, endX, pullFrac);
+          const curY = lerp(target.y, endY, pullFrac);
+
+          g.save();
+          g.globalAlpha = clamp(handAlpha, 0, 1);
+
+          // 虚线拉弓轨迹
+          g.strokeStyle = '#120a0d';
+          g.lineWidth = 5.2;
+          g.setLineDash([7, 6]);
+          g.lineDashOffset = -now * 0.035;
+          g.beginPath();
+          g.moveTo(curX, curY);
+          g.lineTo(target.x, target.y);
+          g.stroke();
+
+          g.strokeStyle = '#ffe173';
+          g.lineWidth = 2.8;
+          g.stroke();
+          g.setLineDash([]);
+
+          // 指向靶点的漫画粗箭头
+          if (pullFrac > 0.12) {
+            const angToTarget = Math.atan2(target.y - curY, target.x - curX);
+            const tipX = target.x - Math.cos(angToTarget) * 16;
+            const tipY = target.y - Math.sin(angToTarget) * 16;
+            g.save();
+            g.translate(tipX, tipY);
+            g.rotate(angToTarget);
+            g.beginPath();
+            g.moveTo(4, 0);
+            g.lineTo(-10, -7.5);
+            g.lineTo(-7, 0);
+            g.lineTo(-10, 7.5);
+            g.closePath();
+            g.fillStyle = '#ffe173';
+            g.strokeStyle = '#120a0d';
+            g.lineWidth = 2.2;
+            g.fill();
+            g.stroke();
+            g.restore();
+          }
+
+          // 虚拟按压指尖圆标（零 Emoji，矢量漫画触点）
+          const pressScale = cyc < 0.16 ? 0.85 + 0.15 * Math.sin((cyc / 0.16) * PI) : 1.0;
+          g.beginPath();
+          g.arc(curX, curY, 12 * pressScale, 0, TAU);
+          g.fillStyle = 'rgba(255, 232, 128, 0.28)';
+          g.fill();
+          g.beginPath();
+          g.arc(curX, curY, 6.8 * pressScale, 0, TAU);
+          g.fillStyle = '#fff5cc';
+          g.strokeStyle = '#120a0d';
+          g.lineWidth = 2.4;
+          g.fill();
+          g.stroke();
+          g.restore();
+        }
+        g.restore();
+      } else if (ts.step === 2 && ts.pv && ts.pv.valid && ts.pv.sweet) {
+        // Step 2 进入翡翠巧劲窗：在准星外围追加亮翡翠呼吸环
+        const ax = ts.pv.anchor.x;
+        const ay = ts.pv.anchor.y;
+        const pulse = (now * 0.0018) % 1;
+        g.save();
+        g.beginPath();
+        g.arc(ax, ay, 18 + pulse * 22, 0, TAU);
+        g.strokeStyle = `rgba(98, 255, 186, ${(1 - pulse) * 0.92})`;
+        g.lineWidth = 3.2 * (1 - pulse * 0.45);
+        g.stroke();
+        g.restore();
+      }
+    }
+
+    _drawTutorialGuideLabel(g, now) {
+      const ts = this._getTutorialState();
+      if (!ts) return;
+
+      const bob = Math.sin(now * 0.006) * 2.2;
+      if (ts.step === 1 && ts.target) {
+        const { target, isDragging, lockedOn } = ts;
+        const labelY = target.y < -82 ? target.y + 38 : target.y - 36;
+        if (!isDragging) {
+          this._drawMangaCalloutTag(g, target.x, labelY + bob, '按住向后拉 · 拍这儿灌风！', {
+            fillTop: '#fff3a8',
+            fillBot: '#ffb833',
+            textCol: '#1b0d06',
+            fontSize: 12
+          });
+        } else if (lockedOn) {
+          this._drawMangaCalloutTag(g, target.x, labelY + bob, '对！松手开拍！', {
+            fillTop: '#b8ffea',
+            fillBot: '#29d89c',
+            textCol: '#07241a',
+            fontSize: 12.5
+          });
+        } else if (ts.nearTarget) {
+          this._drawMangaCalloutTag(g, target.x, labelY + bob, '继续向后拉蓄力！', {
+            fillTop: '#fff0a6',
+            fillBot: '#f5a830',
+            textCol: '#1c0e06',
+            fontSize: 12
+          });
+        } else {
+          this._drawMangaCalloutTag(g, target.x, labelY + bob, '拖向后方蓄力 · 瞄金靶灌风', {
+            fillTop: '#ffe9a6',
+            fillBot: '#f09d30',
+            textCol: '#1c0e06',
+            fontSize: 11.5
+          });
+        }
+      } else if (ts.step === 2) {
+        if (ts.pv && ts.pv.valid && ts.pv.sweet) {
+          const ax = ts.pv.anchor.x;
+          const ay = ts.pv.anchor.y;
+          const tagY = ay < -86 ? ay + 44 : ay - 54;
+          this._drawMangaCalloutTag(g, ax, tagY + bob, '绿区巧劲 · 立刻松手！', {
+            fillTop: '#c4ffe1',
+            fillBot: '#28dc8a',
+            textCol: '#062618',
+            fontSize: 12.5
+          });
+        } else if (ts.pv && ts.pv.valid) {
+          const ax = ts.pv.anchor.x;
+          const ay = ts.pv.anchor.y;
+          const tagY = ay < -86 ? ay + 44 : ay - 52;
+          const band = ts.pv.sweetBand || SWEET_BAND_DEFAULT;
+          const hint = ts.pv.power > band[1] ? '拉过头啦 · 略微收回进绿区！' : '继续慢拉 · 进入上方绿区巧劲！';
+          this._drawMangaCalloutTag(g, ax, tagY, hint, {
+            fillTop: '#fff0a8',
+            fillBot: '#f5ad31',
+            textCol: '#1c0e06',
+            fontSize: 11.5
+          });
+        } else if (ts.target) {
+          const labelY = ts.target.y < -82 ? ts.target.y + 38 : ts.target.y - 36;
+          this._drawMangaCalloutTag(g, ts.target.x, labelY + bob, '拉进绿区巧劲窗 · 触发爆击！', {
+            fillTop: '#c4ffe1',
+            fillBot: '#34d48c',
+            textCol: '#072418',
+            fontSize: 11.5
+          });
+        }
+      }
+    }
   }
 
   host.V4Physics = {
@@ -2382,6 +3097,7 @@
     getProgressPct,
     resolveMod,
     resolveRelics,
-    TableSim
+    TableSim,
+    PhysicsWorld: TableSim
   };
 })(globalThis);

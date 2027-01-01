@@ -1,17 +1,17 @@
-/* 《这卡我炸定了》v4.3.0 · UI 减字、漫画分镜剧情与透明成长总装总控
+/* 《这卡我炸定了》v4.4.0 · 热血少年漫全前端总装引擎
  * 完整串联：
  * - V4SFX (sfx.js)
  * - V4Cards (cards-v4.js · 4流派×3材质×4反应×4改卡 + getCardStats)
- * - V4Physics (physics-v4.js)
+ * - V4Physics (physics-v4.js · 顿帧/速度线/7大漫画拟声词/实操教学金靶引导)
  * - V4Packs (pack-v4.js · 分区阶梯卡池 + 锁态防误擦 PeelRitual)
- * - V4World (world-v4.js · 分幕破壳硬锁 + 透明叠卡升星)
- * - V4Story (story-v4.js · 战前/战后漫画分镜 + 里程碑加冕 + 动态路人议论)
- * - V4MapRenderer (map-render.js)
+ * - V4World (world-v4.js · 7阶位阶/围观热潮/踢馆战书/幕间剧场/分幕破壳硬锁/叠卡升星)
+ * - V4Story (story-v4.js · 18幅剧场版插画/双立绘+28条装逼回怼/沈婆婆台词/围观弹幕/教程脚本)
+ * - V4MapRenderer (map-render.js · 浓墨漫画地图节点与红金踢馆印章)
  */
 (function () {
   'use strict';
 
-  const VERSION = '4.3.0';
+  const VERSION = '4.4.0';
   const SFX = window.V4SFX;
   const Cards = window.V4Cards;
   const Phys = window.V4Physics;
@@ -29,12 +29,17 @@
   let peelRitual = null;
   let dragAim = null;
   let toastTimer = null;
+  let cheerLaneIdx = 0;
 
   const ui = {
     view: 'home',
     returnFromAlbum: 'map',
     returnFromShop: 'map',
     packIdx: 0,
+    shopMode: 'browse', // 'browse' | 'tear' | 'tear_done'
+    lastPackCards: [],
+    auntContext: 'enter',
+    auntTalkSeed: 0,
     albumFilter: 'all',
     lastFoundFakeId: null,
     binCards: [],
@@ -58,8 +63,21 @@
     flipsTotal: 0,
     interruptsTotal: 0,
     bonusMao: 0,
+    tutorialStep: 0, // 0=关闭 | 1=翘边灌风 | 2=翡翠巧劲
     cutsceneActive: false,
     ended: false
+  };
+
+  const PACK_ART_SRC = {
+    cheap5: '../web/assets/pack.webp',
+    foil10: '../web/assets/packsky.webp',
+    street20: '../web/assets/packtime.webp'
+  };
+
+  const PACK_CAPS_SHORT = {
+    cheap5: { stamp: '最高SR', strip: '五毛包上限 SR · 0阶伪标 · 绝无越级', sub: '主打 N/R/NR · 3张' },
+    foil10: { stamp: '最高HR', strip: '一元包保底 NR+ · 上限 HR · 0阶伪标', sub: '保底 NR+ · 4张' },
+    street20: { stamp: '最高UR·SP', strip: '秘藏包保底 SR+ · 上限 UR·SP · SSR归国运战', sub: '保底 SR+ · 4张' }
   };
 
   /* ==================== 通用工具、透明数值与存档辅助 ==================== */
@@ -128,7 +146,7 @@
       return {
         type: 'star_up',
         isStarUp: true,
-        tag: `升至 ${res.newStars}★！`,
+        tag: `升至 ${res.newStars}★!`,
         headline: `升至 ${res.newStars}★！力道 ${res.oldAtk} → ${res.newAtk} (+${pct}%)`
       };
     }
@@ -170,7 +188,6 @@
         if (entry.modId) normMods.add(entry.modId);
       }
     }
-    // 赢下巷口雨地·雨桐解锁完整 4 种手工改卡
     if ((state.clearedNodes || []).includes('rain') || (state.craftUnlocked && normMods.size === 0)) {
       for (const id of validModIds) normMods.add(id);
     }
@@ -297,25 +314,29 @@
     ensureExtendedFields();
     const moneyStr = formatMoney(state.moneyMao);
     const rep = World.getReputationInfo(state.reputation);
+    const crowd = World.getCrowdCount ? World.getCrowdCount(state) : (state.crowdCount || 0);
     const readyFakes = World.getReadyFakes(state);
 
-    // 1. 封面（极简主标 + 精短副标 + 开拍）
+    // 1. 封面
     const prog = hasPlayProgress();
     $('homeStartText').textContent = prog ? '继续开拍' : '开拍';
     $('homeSubLabel').textContent = prog
-      ? `${rep.title} · ${World.ACTS[state.act || 1].name} · 收卡 ${state.collection.length}/${Cards.CARDS.length}`
+      ? `${rep.title} · ${World.ACTS[state.act || 1].name} · ${crowd}人围观`
       : '一毛破石头 · 炸穿整条街';
     $('homeResetBtn').classList.toggle('hidden', !prog);
 
-    // 2. 地图顶栏 & 底栏
+    // 2. 地图江湖名牌（7 阶位阶 + 徽标 + 名声进度条 + 围观人数 + 钱包）
     $('mapRepTitle').textContent = rep.title;
+    $('mapRepBadge').textContent = rep.badge || '初蹲井盖';
     $('mapActPill').textContent = World.ACTS[state.act || 1].name;
+    $('mapRepBarFill').style.width = `${rep.progressPct || 0}%`;
     $('mapWallet').textContent = moneyStr;
+    $('mapCrowdCount').textContent = `${crowd}人围观`;
     $('mapPackPtsTag').textContent = state.freePacks > 0
-      ? `赠包 ×${state.freePacks}`
+      ? `免拆 ×${state.freePacks}`
       : `赠包 ${state.packPts || 0}/100`;
 
-    // 底栏红点：小卖部（免费赠包红点 / 可买包数）与卡册（满共鸣可破壳红点）
+    // 底栏红点
     const shopBadge = $('mapShopBadge');
     const affordable = Math.floor(state.moneyMao / 5);
     const packHint = state.freePacks > 0 ? state.freePacks : affordable;
@@ -340,7 +361,7 @@
       $('mapPotMeta').textContent = `${state.pot.streak} 连炸 · 落袋或继续押`;
     }
 
-    // 1 行动态路人议论（随名声从嘲讽演变成全街区膜拜）
+    // 1 行动态路人议论
     $('mapRumorText').textContent = getStreetChatterText();
     const tier = Story?.getChatterTier ? Story.getChatterTier(state) : 0;
     const dot = $('mapRumorDot');
@@ -350,12 +371,14 @@
     const recNode = World.NODE_MAP[recId];
     $('mapQuickGoLabel').textContent = recNode ? (recNode.shortName || recNode.name) : '去切磋';
 
-    // 3. 小卖部计数
+    // 3. 小卖部计数与铁皮改卡盒徽标
     $('shopWallet').textContent = moneyStr;
     $('shopFreePill').classList.toggle('hidden', state.freePacks <= 0);
     $('shopFreeNum').textContent = `×${state.freePacks}`;
     $('shopPtsNum').textContent = `${state.packPts || 0}/100`;
     $('shopPtsPill').classList.toggle('hidden', state.freePacks > 0);
+    const modCount = (state.unlockedMods || []).length;
+    $('shopModBadge').textContent = modCount > 0 ? `${modCount}/4 可用` : '4件改装';
     syncPityUI();
 
     // 4. 卡册计数
@@ -377,15 +400,19 @@
     });
   }
 
-  function switchView(v) {
+  function switchView(v, opts = {}) {
     if (Date.now() - toastAt > 400) clearToast();
+    if (ui.view === 'battle' && v !== 'battle') {
+      setBattleTutorialStep(0);
+      clearCrowdCheers();
+    }
     ui.view = v;
     document.querySelectorAll('.view').forEach((el) => el.classList.remove('active'));
     $('view-' + v).classList.add('active');
 
     if (v === 'home') $('edge').style.backgroundImage = 'var(--cover)';
     else if (v === 'map') $('edge').style.backgroundImage = 'var(--worldmap)';
-    else if (v === 'shop') $('edge').style.backgroundImage = 'var(--kiosk)';
+    else if (v === 'shop') $('edge').style.backgroundImage = 'var(--shop-counter)';
     else $('edge').style.backgroundImage = 'var(--board)';
 
     syncGlobalUI();
@@ -398,9 +425,12 @@
         if (World.consumeActUnlockFlag(state)) {
           syncZoomTabs('world');
           mapRenderer.playZoomOutReveal(() => {
-            toast('第二幕「青藤街区」散雾展开！文具街与少年宫已现身！', 3400);
+            toast('第二幕「青藤街区」散雾展开！文具街与少年宫已现身！', 3200);
             syncGlobalUI();
+            if (!opts.skipIntercepts) checkMapStoryIntercepts();
           });
+        } else if (!opts.skipIntercepts) {
+          checkMapStoryIntercepts();
         }
       });
     } else if (v === 'battle') {
@@ -409,11 +439,15 @@
       renderStyleTabs();
       updateBattleHUD();
     } else if (v === 'shop') {
-      renderShopShelf();
+      ui.shopMode = 'browse';
+      ui.lastPackCards = [];
+      refreshAuntShenBar('enter');
+      renderShopView();
       requestAnimationFrame(() => {
-        if (!packExp) return;
-        packExp.resize();
-        packExp.showShelfPreview(Packs.PACK_TYPES[ui.packIdx], { pityCount: state.pityCount || 0 });
+        if (packExp) {
+          packExp.resize();
+          packExp.showShelfPreview(Packs.PACK_TYPES[ui.packIdx], { pityCount: state.pityCount || 0 });
+        }
       });
     } else if (v === 'album') {
       $('albumGoBackText').textContent = ui.returnFromAlbum === 'battle' ? '回井盖' : '回地图';
@@ -421,7 +455,133 @@
     }
   }
 
-  /* ==================== 热血斜切漫画分镜短剧演出 ==================== */
+  /* ==================== 幕间剧场大插画 & 实体踢馆战书拦截队列 ==================== */
+  function checkMapStoryIntercepts() {
+    if (ui.view !== 'map') return false;
+    if ($('overlay').innerHTML.trim() !== '') return false;
+
+    const pendingCh = World.getPendingChapter ? World.getPendingChapter(state) : null;
+    if (pendingCh) {
+      openChapterInterludeOverlay(pendingCh, () => {
+        checkMapStoryIntercepts();
+      });
+      return true;
+    }
+
+    const pendingDispatch = World.getPendingDispatch ? World.getPendingDispatch(state) : null;
+    if (pendingDispatch) {
+      openDispatchOverlay(pendingDispatch);
+      return true;
+    }
+    return false;
+  }
+
+  function openChapterInterludeOverlay(chapter, onDone) {
+    if (!chapter) {
+      if (typeof onDone === 'function') onDone();
+      return;
+    }
+    const full = Story?.getChapterInterlude ? Story.getChapterInterlude(chapter.id) : chapter;
+    const ch = full || chapter;
+    const panels = Array.isArray(ch.panelObjs) && ch.panelObjs.length
+      ? ch.panelObjs
+      : (Array.isArray(ch.panels) && Story?.getScenePanel
+          ? ch.panels.map((pid) => Story.getScenePanel(pid)).filter(Boolean)
+          : []);
+
+    SFX.mapZoom();
+
+    const singleCls = panels.length <= 1 ? 'single' : '';
+    const spreadHtml = panels.map((p) => `
+      <div class="chapter-frame ${singleCls}">
+        <div class="chapter-frame-art" style="background-image:url('${escapeHtml(p.src)}');background-position:${escapeHtml(p.bgPosition)}"></div>
+        ${p.caption ? `<div class="chapter-frame-cap">${escapeHtml(p.caption)}</div>` : ''}
+      </div>
+    `).join('');
+
+    const linesHtml = (ch.lines || []).map((ln) => `<p>${escapeHtml(ln)}</p>`).join('');
+
+    $('overlay').innerHTML = `<div class="chapter-showcase" id="chapterShowcase">
+      <div class="chapter-top">
+        <span class="chapter-badge">${escapeHtml(ch.badge || '剧场幕间')}</span>
+        <button type="button" class="comic-skip" id="chapterSkipBtn">跳过</button>
+      </div>
+      <div class="chapter-head">
+        <h1>${escapeHtml(ch.title || '')}</h1>
+        ${ch.subtitle ? `<small>${escapeHtml(ch.subtitle)}</small>` : ''}
+      </div>
+      <div class="chapter-spread">${spreadHtml}</div>
+      ${linesHtml ? `<div class="chapter-lines">${linesHtml}</div>` : ''}
+      <button type="button" class="simple-btn sun wide" id="chapterNextBtn">翻页继续</button>
+    </div>`;
+
+    const finish = () => {
+      World.markChapterSeen(state, ch.id);
+      SFX.clack(false, 0.4);
+      closeOverlay();
+      if (typeof onDone === 'function') onDone();
+    };
+
+    $('chapterSkipBtn').addEventListener('click', finish);
+    $('chapterNextBtn').addEventListener('click', finish);
+  }
+
+  function openDispatchOverlay(dispatch) {
+    if (!dispatch) return;
+    const styleKey = dispatch.paperStyle || 'chalk';
+    const av = typeof dispatch.avatarIdx === 'number' && dispatch.avatarIdx >= 0 ? dispatch.avatarIdx : 0;
+    const panelObj = dispatch.scenePanel && Story?.getScenePanel ? Story.getScenePanel(dispatch.scenePanel) : null;
+
+    SFX.telegraphWarn();
+    SFX.vibrate([26, 40, 32]);
+
+    const panelHtml = panelObj
+      ? `<div class="dispatch-panel-banner" style="background-image:url('${escapeHtml(panelObj.src)}');background-position:${escapeHtml(panelObj.bgPosition)}"></div>`
+      : '';
+
+    $('overlay').innerHTML = `<div class="dispatch-layer" id="dispatchLayer">
+      <section class="dispatch-paper paper-${escapeHtml(styleKey)}">
+        <div class="dispatch-stamp">${escapeHtml(dispatch.stamp || dispatch.kind || '踢馆')}</div>
+        <div class="dispatch-badge">${escapeHtml(dispatch.badge || dispatch.kind || '战书登门')}</div>
+        ${panelHtml}
+        <div class="dispatch-head">
+          <i class="portrait" style="background-position:${(av % 3) * 50}% ${Math.floor(av / 3) * 50}%"></i>
+          <div class="dispatch-head-info">
+            <h2>${escapeHtml(dispatch.title || `${dispatch.rival}下战书！`)}</h2>
+            <small>${escapeHtml(dispatch.rival || '')} · ${escapeHtml(dispatch.place || '')}</small>
+          </div>
+        </div>
+        <div class="dispatch-quote">「${escapeHtml(dispatch.quote || '')}」</div>
+        <button type="button" class="simple-btn danger wide" id="dispatchAcceptBtn">${escapeHtml(dispatch.acceptText || '接下战书！立刻应战')}</button>
+        <button type="button" class="simple-btn wide" id="dispatchLaterBtn">先去整备</button>
+      </section>
+    </div>`;
+
+    $('dispatchAcceptBtn').addEventListener('click', () => {
+      World.markDispatchSeen(state, dispatch.id);
+      SFX.perfectHit();
+      closeOverlay();
+      if (mapRenderer && dispatch.nodeId) mapRenderer.focusNode(dispatch.nodeId);
+      if (dispatch.nodeId) openPreBattleOverlay(dispatch.nodeId);
+    });
+
+    $('dispatchLaterBtn').addEventListener('click', () => {
+      World.markDispatchSeen(state, dispatch.id);
+      SFX.clack(false, 0.35);
+      closeOverlay();
+      toast('战书已收进书包，随时点据点应战！', 2000);
+    });
+  }
+
+  /* ==================== 双立绘热血漫画剧场（18幅大插画 + 拟声词 + 二选一回怼） ==================== */
+  function getEmoSymbolForMood(mood) {
+    if (mood === 'angry') return '#emo-angry';
+    if (mood === 'shock') return '#emo-shock';
+    if (mood === 'smug') return '#emo-sweat';
+    if (mood === 'hype' || mood === 'cool') return '#emo-spark';
+    return '';
+  }
+
   function playComicScene(scene, onComplete) {
     if (!scene || !Array.isArray(scene.frames) || !scene.frames.length) {
       battle.cutsceneActive = false;
@@ -430,8 +590,8 @@
     }
 
     battle.cutsceneActive = true;
+    const frames = scene.frames.map((f) => ({ ...f }));
     let idx = 0;
-    const total = scene.frames.length;
 
     const finish = () => {
       battle.cutsceneActive = false;
@@ -440,15 +600,17 @@
     };
 
     const renderFrame = () => {
-      const f = scene.frames[idx];
+      const f = frames[idx];
       if (!f) { finish(); return; }
 
-      const mood = ['smug', 'cool', 'shock', 'hype'].includes(f.mood) ? f.mood : 'cool';
+      const total = frames.length;
+      const mood = ['smug', 'cool', 'shock', 'hype', 'angry'].includes(f.mood) ? f.mood : 'cool';
       const role = f.role || 'rival';
-      const roleLabel = role === 'player' ? '主角' : role === 'crowd' ? '围观' : '对手';
+      const roleLabel = role === 'player' ? '主角' : role === 'aunt' ? '小卖部' : role === 'crowd' ? '围观' : '对手';
+      const hasChoices = Array.isArray(f.choices) && f.choices.length > 0 && !f._choiceResolved;
 
-      if (mood === 'shock') {
-        SFX.clack(true, 0.52);
+      if (mood === 'shock' || mood === 'angry') {
+        SFX.clack(true, 0.55);
         SFX.vibrate(24);
       } else if (mood === 'hype') {
         SFX.clack(false, 0.45);
@@ -456,40 +618,83 @@
         SFX.clack(false, 0.32);
       }
 
-      let avatarHtml = '';
-      if (role === 'rival' && typeof f.avatarIdx === 'number' && f.avatarIdx >= 0) {
-        const av = f.avatarIdx;
-        avatarHtml = `<div class="comic-avatar-wrap">
-          <i class="portrait" style="background-position:${(av % 3) * 50}% ${Math.floor(av / 3) * 50}%"></i>
-        </div>`;
-      } else if (role === 'player') {
-        avatarHtml = `<div class="comic-avatar-wrap">
-          <div class="comic-emblem role-player"><svg><use href="#bolt"></use></svg><span>主角</span></div>
-        </div>`;
-      } else {
-        avatarHtml = `<div class="comic-avatar-wrap">
-          <div class="comic-emblem role-crowd"><svg><use href="#flame"></use></svg><span>围观</span></div>
-        </div>`;
-      }
+      // 左侧对手立绘 & 右侧主角/沈婆婆立绘
+      const leftAv = (typeof f.avatarIdx === 'number' && f.avatarIdx >= 0)
+        ? f.avatarIdx
+        : (typeof scene.avatarIdx === 'number' && scene.avatarIdx >= 0 ? scene.avatarIdx : 0);
+      const leftName = (role === 'crowd' && typeof f.avatarIdx === 'number' && f.avatarIdx >= 0)
+        ? f.speaker
+        : (scene.rival || '对手');
+      const isRightAunt = role === 'aunt';
+      const rightName = isRightAunt ? '沈婆婆' : '你';
+
+      const leftSpeaking = role === 'rival' || (role === 'crowd' && typeof f.avatarIdx === 'number' && f.avatarIdx >= 0);
+      const rightSpeaking = role === 'player' || role === 'aunt';
+      const emoSym = getEmoSymbolForMood(mood);
+
+      const leftEmoHtml = leftSpeaking && emoSym
+        ? `<svg class="comic-emo-badge"><use href="${emoSym}"></use></svg>` : '';
+      const rightEmoHtml = rightSpeaking && emoSym
+        ? `<svg class="comic-emo-badge"><use href="${emoSym}"></use></svg>` : '';
+
+      // 18 幅剧场版大插画切入
+      const panelObj = f.panel && Story?.getScenePanel ? Story.getScenePanel(f.panel) : null;
+      const panelHtml = panelObj ? `<div class="comic-panel-cutin">
+        <div class="comic-panel-art" style="background-image:url('${escapeHtml(panelObj.src)}');background-position:${escapeHtml(panelObj.bgPosition)}"></div>
+        ${panelObj.caption ? `<div class="comic-panel-caption">${escapeHtml(panelObj.caption)}</div>` : ''}
+      </div>` : '';
+
+      // 倾斜手写拟声词
+      const sfxHtml = f.sfxWord
+        ? `<div class="comic-sfx-pop mood-${mood}">${escapeHtml(f.sfxWord)}</div>`
+        : '';
+
+      // 玩家装逼回怼二选一
+      const choicesHtml = hasChoices
+        ? `<div class="comic-choices">
+            ${f.choices.map((ch, cIdx) => `
+              <button type="button" class="comic-choice-btn" data-comic-choice="${cIdx}">
+                <span class="comic-choice-key">${cIdx === 0 ? '回怼 A' : '回怼 B'}</span>
+                <span>${escapeHtml(ch.label || ch.reply || '')}</span>
+              </button>
+            `).join('')}
+          </div>`
+        : '';
+
+      const footHtml = hasChoices
+        ? `<div class="comic-foot"><span>${idx + 1} / ${total}</span><span class="comic-next">选一句回怼亮气势!</span></div>`
+        : `<div class="comic-foot"><span>${idx + 1} / ${total}</span><span class="comic-next">${idx + 1 < total ? '点屏继续' : '开拍!'} <svg><use href="#next"></use></svg></span></div>`;
 
       $('overlay').innerHTML = `<div class="comic-layer" id="comicLayer">
         <div class="comic-meta-row">
           <div class="comic-place">${escapeHtml(scene.place || '')}</div>
           <button type="button" class="comic-skip" id="comicSkipBtn">跳过</button>
         </div>
-        <div class="comic-box mood-${mood}">
-          ${avatarHtml}
-          <div class="comic-content">
-            <div class="comic-speaker-row">
-              <span class="comic-speaker">${escapeHtml(f.speaker || '')}</span>
-              <em class="comic-role-tag role-${role}">${roleLabel}</em>
-            </div>
-            <p class="comic-text">${escapeHtml(f.text || '')}</p>
-            <div class="comic-foot">
-              <span>${idx + 1} / ${total}</span>
-              <span class="comic-next">${idx + 1 < total ? '点屏继续' : '开始'} <svg><use href="#next"></use></svg></span>
-            </div>
+
+        ${panelHtml}
+
+        <div class="comic-stage-portraits">
+          <div class="duel-portrait side-left ${leftSpeaking ? `speaking mood-${mood}` : 'dimmed'}">
+            ${leftEmoHtml}
+            <div class="dp-img" style="background-position:${(leftAv % 3) * 50}% ${Math.floor(leftAv / 3) * 50}%"></div>
+            <span class="dp-name">${escapeHtml(leftName)}</span>
           </div>
+          <div class="duel-portrait side-right ${isRightAunt ? 'is-aunt' : ''} ${rightSpeaking ? `speaking mood-${mood}` : 'dimmed'}">
+            ${rightEmoHtml}
+            <div class="dp-img"></div>
+            <span class="dp-name">${escapeHtml(rightName)}</span>
+          </div>
+        </div>
+
+        <div class="comic-box mood-${mood}">
+          ${sfxHtml}
+          <div class="comic-speaker-row">
+            <span class="comic-speaker">${escapeHtml(f.speaker || '')}</span>
+            <em class="comic-role-tag role-${role}">${roleLabel}</em>
+          </div>
+          <p class="comic-text">${escapeHtml(f.text || '')}</p>
+          ${choicesHtml}
+          ${footHtml}
         </div>
       </div>`;
 
@@ -498,17 +703,38 @@
         SFX.clack(false, 0.3);
         finish();
       });
-      $('comicLayer').addEventListener('click', () => {
-        idx += 1;
-        if (idx >= total) finish();
-        else renderFrame();
-      });
+
+      if (hasChoices) {
+        $('overlay').querySelectorAll('[data-comic-choice]').forEach((btn) => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const cIdx = Number(btn.dataset.comicChoice) || 0;
+            f._choiceResolved = true;
+            const extra = Story?.resolveChoiceFrames
+              ? Story.resolveChoiceFrames(f, cIdx, scene)
+              : [];
+            if (extra.length) {
+              frames.splice(idx + 1, 0, ...extra);
+            }
+            SFX.perfectHit();
+            idx += 1;
+            if (idx >= frames.length) finish();
+            else renderFrame();
+          });
+        });
+      } else {
+        $('comicLayer').addEventListener('click', () => {
+          idx += 1;
+          if (idx >= frames.length) finish();
+          else renderFrame();
+        });
+      }
     };
 
     renderFrame();
   }
 
-  /* ==================== 里程碑黑金斜切加冕横幅 ==================== */
+  /* ==================== 里程碑黑金斜切加冕横幅 & 名声晋升横幅 ==================== */
   function openCrownOverlay(crown, onDone) {
     if (!crown) {
       if (typeof onDone === 'function') onDone();
@@ -517,6 +743,10 @@
     SFX.awaken();
     SFX.vibrate([30, 55, 45]);
     const accent = crown.accent || '#ffce62';
+    const panelObj = crown.panelObj || (crown.panel && Story?.getScenePanel ? Story.getScenePanel(crown.panel) : null);
+    const panelHtml = panelObj
+      ? `<div class="crown-panel-mini" style="background-image:url('${escapeHtml(panelObj.src)}');background-position:${escapeHtml(panelObj.bgPosition)}"></div>`
+      : '';
 
     $('overlay').innerHTML = `<div class="crown-showcase">
       <div class="radiant"></div>
@@ -524,6 +754,7 @@
         <div class="crown-icon-ring"><svg><use href="#crown"></use></svg></div>
         <div class="crown-ribbon">${escapeHtml(crown.badge || '里程碑加冕')}</div>
         <h1 class="crown-title">${escapeHtml(crown.title || '')}</h1>
+        ${panelHtml}
         <p class="crown-sub">${escapeHtml(crown.subtitle || '')}</p>
         ${crown.unlockNote ? `<div class="crown-unlock">${escapeHtml(crown.unlockNote)}</div>` : ''}
         <button type="button" class="simple-btn sun wide" id="crownAcceptBtn">收下威名</button>
@@ -531,6 +762,41 @@
     </div>`;
 
     $('crownAcceptBtn').addEventListener('click', () => {
+      SFX.perfectHit();
+      closeOverlay();
+      if (typeof onDone === 'function') onDone();
+    });
+  }
+
+  function openRankUpOverlay(rankUp, crowdCount, onDone) {
+    if (!rankUp) {
+      if (typeof onDone === 'function') onDone();
+      return;
+    }
+    SFX.awaken();
+    SFX.vibrate([25, 45, 40]);
+    const crowd = Number(crowdCount) || (World.getCrowdCount ? World.getCrowdCount(state) : 0);
+
+    $('overlay').innerHTML = `<div class="crown-showcase">
+      <div class="radiant"></div>
+      <section class="crown-card" style="--crown-c:#ffce62">
+        <div class="crown-icon-ring"><svg><use href="#star"></use></svg></div>
+        <div class="crown-ribbon">江湖位阶晋升 · ${escapeHtml(rankUp.badge || '声名鹊起')}</div>
+        <div class="rankup-arrow-row">
+          <span class="rankup-old">${escapeHtml(rankUp.fromTitle || '')}</span>
+          <svg style="color:#ffce62"><use href="#next"></use></svg>
+          <span class="rankup-new">${escapeHtml(rankUp.toTitle || '')}</span>
+        </div>
+        <div class="rankup-crowd-pill">
+          <svg><use href="#crowd"></use></svg>
+          <span>围观飙升至 ${crowd} 人沸腾!</span>
+        </div>
+        <p class="crown-sub">${escapeHtml(rankUp.desc || '你的名号已经传遍整条街！')}</p>
+        <button type="button" class="simple-btn sun wide" id="rankUpAcceptBtn">威震全场!</button>
+      </section>
+    </div>`;
+
+    $('rankUpAcceptBtn').addEventListener('click', () => {
       SFX.perfectHit();
       closeOverlay();
       if (typeof onDone === 'function') onDone();
@@ -569,7 +835,6 @@
     if (st.isShop) {
       SFX.clack(false, 0.45);
       ui.returnFromShop = 'map';
-      if (state.act >= 2 && ui.packIdx === 0) ui.packIdx = 1;
       switchView('shop');
       return;
     }
@@ -625,6 +890,7 @@
   function openReputationOverlay() {
     SFX.clack(false, 0.4);
     const rep = World.getReputationInfo(state.reputation);
+    const crowd = World.getCrowdCount ? World.getCrowdCount(state) : (state.crowdCount || 0);
     const styleTags = ['cup', 'knuckle', 'slice', 'throw'].map((k) => {
       const unlocked = (state.unlockedStyles || []).includes(k);
       const meta = World.STYLE_META[k];
@@ -645,25 +911,29 @@
     $('overlay').innerHTML = `<div class="layer"><section class="panel">
       <h1>${escapeHtml(rep.title)}</h1>
       <button type="button" class="dismiss" id="ovClose"><svg><use href="#close"></use></svg></button>
+      <div class="pre-dispatch-wrap">
+        <span class="pre-dispatch-tag">${escapeHtml(rep.badge || '初蹲井盖')} · 围观 ${crowd} 人 (${escapeHtml(rep.crowdLabel || '巷口围圈')})</span>
+      </div>
+      <p class="card-desc">${escapeHtml(rep.desc || '')}</p>
       <div class="win-metrics">
         <div class="metric-box"><b>${rep.rep}</b><small>名声</small></div>
+        <div class="metric-box"><b>${crowd}</b><small>围观人数</small></div>
         <div class="metric-box"><b>${state.stats?.totalWins || 0}</b><small>胜场</small></div>
-        <div class="metric-box"><b>${state.stats?.maxStreak || 0}</b><small>最高连炸</small></div>
       </div>
       ${rep.next ? `<div class="res-box"><div class="res-top"><span>下阶称号：${escapeHtml(rep.next.title)}</span><b>${rep.progressPct}%</b></div><div class="res-track"><i style="width:${rep.progressPct}%"></i></div></div>` : ''}
       <div class="intel-block">
-        <h2>手法</h2>
+        <h2>已悟手法</h2>
         <div class="feature-row">${styleTags}</div>
       </div>
       <div class="intel-block">
-        <h2>法宝 (${(state.relics || []).length}/${World.getRelicList().length})</h2>
+        <h2>街区法宝 (${(state.relics || []).length}/${World.getRelicList().length})</h2>
         <div class="syn-list">${relicsHtml}</div>
       </div>
     </section></div>`;
     $('ovClose').addEventListener('click', closeOverlay);
   }
 
-  /* ==================== 弹层 1：极简约战弹层（狠狠减字） ==================== */
+  /* ==================== 弹层 1：约战弹层（带战书来源印章 + 高阶碾压发怵提示） ==================== */
   function formatShortIntentWarn(move) {
     if (!move) return '';
     return `${move.turns}拍后「${move.name}」· 翻红框破招`;
@@ -677,8 +947,19 @@
     const preview = World.getBattlePreview(nodeId);
     const safeCfg = preview.safe;
     const riskyCfg = preview.risky;
+    const dispatch = Story?.getDispatchEvent ? Story.getDispatchEvent(nodeId) : null;
+    const isCrush = Story?.isCrushMatch ? Story.isCrushMatch(nodeId, state) : false;
+    const crushLine = isCrush && Story?.getCrushLine ? Story.getCrushLine(nodeId, state) : '';
     let pickRisky = !!defaultRisky;
     let swapSlot = -1;
+
+    const dispatchTagHtml = dispatch
+      ? `<div class="pre-dispatch-wrap"><span class="pre-dispatch-tag">${escapeHtml(node.kid)} · ${escapeHtml(dispatch.kind || dispatch.stamp)}</span></div>`
+      : '';
+
+    const crushHtml = crushLine
+      ? `<div class="pre-crush-callout">高阶碾压 · ${escapeHtml(crushLine)}</div>`
+      : '';
 
     const intentHtml = safeCfg.enemyMove
       ? `<div class="intent-line">
@@ -694,6 +975,7 @@
     $('overlay').innerHTML = `<div class="layer"><section class="panel">
       <h1>${escapeHtml(node.name)}</h1>
       <button type="button" class="dismiss" id="ovClose"><svg><use href="#close"></use></svg></button>
+      ${dispatchTagHtml}
 
       <div class="pre-head">
         <i class="portrait" style="background-position:${(node.avatarIdx % 3) * 50}% ${Math.floor(node.avatarIdx / 3) * 50}%"></i>
@@ -703,6 +985,7 @@
         </div>
       </div>
 
+      ${crushHtml}
       <div class="pre-quote">${escapeHtml(node.intro)}</div>
       ${intentHtml}
       ${potLine}
@@ -865,11 +1148,158 @@
       $('preOpenShopBtn').addEventListener('click', () => {
         closeOverlay();
         ui.returnFromShop = 'map';
-        ui.packIdx = Packs.PACK_TYPES.findIndex((p) => p.id === (node.shopPackId || 'street20'));
-        if (ui.packIdx < 0) ui.packIdx = 0;
         switchView('shop');
       });
     }
+  }
+
+  /* ==================== 沉浸式 2 步实操教学 & 围观高燃斜切弹幕 ==================== */
+  function setBattleTutorialStep(step) {
+    const s = Number(step) || 0;
+    battle.tutorialStep = s;
+    const banner = $('battleTutBanner');
+    const battleView = $('view-battle');
+    const active = s === 1 || s === 2;
+    if (battleView) battleView.classList.toggle('has-tut', active);
+    if (active) {
+      if (sim && typeof sim.setTutorialGuide === 'function') {
+        sim.setTutorialGuide({ step: s });
+      }
+      const stepMeta = Story?.getTutorialStep ? Story.getTutorialStep(s) : null;
+      $('battleTutStepTag').textContent = s === 1 ? '教学 1/2' : '教学 2/2';
+      $('battleTutText').textContent = s === 1
+        ? '1/2 拍翘边灌风：按住向后拉，瞄准金圈外侧松手！'
+        : '2/2 翡翠巧劲：蓄力停在绿色区域松手，盯紧卡下闪烁血条斩翻！';
+      if (stepMeta && stepMeta.hint) {
+        $('hintSpan').textContent = stepMeta.hint;
+      }
+      if (banner) banner.classList.remove('hidden');
+    } else {
+      if (sim && typeof sim.setTutorialGuide === 'function') {
+        sim.setTutorialGuide(null);
+      }
+      if (banner) banner.classList.add('hidden');
+    }
+  }
+
+  function clearCrowdCheers() {
+    const track = $('crowdCheerTrack');
+    if (track) track.innerHTML = '';
+  }
+
+  function spawnCrowdCheer(eventType, opts = {}) {
+    const track = $('crowdCheerTrack');
+    if (!track || ui.view !== 'battle') return;
+    const line = opts.customText || (Story?.getCrowdCheer ? Story.getCrowdCheer(eventType, opts) : '');
+    if (!line) return;
+
+    const toneMap = {
+      oil_fire: '#ff6e42',
+      water_volt: '#cba3ff',
+      gap_cup: '#59e7d4',
+      iron_impact: '#ffba49',
+      interrupt: '#7eeada',
+      sweet: '#5effc8',
+      multi_flip: '#ffd452',
+      kill: '#ffeb7a',
+      comeback: '#ff6442',
+      myth: '#ffe57a'
+    };
+    const tagMap = {
+      oil_fire: '爆燃!',
+      water_volt: '感电!',
+      gap_cup: '灌风!',
+      iron_impact: '连弹!',
+      interrupt: '破招!',
+      sweet: '巧劲!',
+      multi_flip: '连翻!',
+      kill: '清桌!',
+      comeback: '背水!',
+      myth: '神影!'
+    };
+    const col = toneMap[eventType] || '#ffce62';
+    const tag = tagMap[eventType] || '围观';
+
+    const el = document.createElement('div');
+    el.className = 'crowd-barrage';
+    el.style.setProperty('--cheer-c', col);
+    el.style.setProperty('--lane-y', `${(cheerLaneIdx % 2) * 28 + 2}px`);
+    cheerLaneIdx += 1;
+    el.innerHTML = `<b>${escapeHtml(tag)}</b>${escapeHtml(line)}`;
+    track.appendChild(el);
+
+    while (track.children.length > 4) {
+      track.removeChild(track.firstChild);
+    }
+    setTimeout(() => {
+      if (el.parentNode) el.parentNode.removeChild(el);
+    }, 3400);
+  }
+
+  /* ==================== 1 页纯视觉 4 格漫画招式图解 ==================== */
+  function openMoveGuideOverlay() {
+    SFX.clack(false, 0.4);
+    $('overlay').innerHTML = `<div class="layer"><section class="panel">
+      <h1>漫画招式图解</h1>
+      <button type="button" class="dismiss" id="ovClose"><svg><use href="#close"></use></svg></button>
+      <div class="guide-grid">
+        <div class="guide-cell" style="--gc:#59e7d4">
+          <div class="guide-svg-box">
+            <svg viewBox="0 0 110 56" aria-hidden="true">
+              <rect x="46" y="18" width="44" height="24" rx="2" fill="#2d3f54" stroke="#090c12" stroke-width="2.5"/>
+              <path d="M46 18 L58 9 L90 18 Z" fill="#ffe282" stroke="#090c12" stroke-width="2"/>
+              <circle cx="26" cy="28" r="11" fill="none" stroke="#ffd859" stroke-width="2.5" stroke-dasharray="4 3"/>
+              <path d="M26 28 L49 20" stroke="#59e7d4" stroke-width="3.5" stroke-linecap="round"/>
+              <polygon points="52,19 42,16 45,25" fill="#59e7d4" stroke="#090c12" stroke-width="1.2"/>
+            </svg>
+          </div>
+          <b>1. 翘边灌风</b>
+          <small>拍金圈翘边外侧<br>风口暴击 ×2.4</small>
+        </div>
+
+        <div class="guide-cell" style="--gc:#5effc8">
+          <div class="guide-svg-box">
+            <svg viewBox="0 0 110 56" aria-hidden="true">
+              <rect x="10" y="23" width="90" height="14" rx="2" fill="#1e2c40" stroke="#090c12" stroke-width="2.5"/>
+              <rect x="68" y="21" width="16" height="18" rx="1" fill="#4af0a8" stroke="#090c12" stroke-width="2"/>
+              <rect x="12" y="25" width="64" height="10" fill="#ffbe3b"/>
+              <rect x="74" y="14" width="5" height="32" rx="2" fill="#ffffff" stroke="#090c12" stroke-width="2"/>
+            </svg>
+          </div>
+          <b>2. 翡翠巧劲</b>
+          <small>蓄力停进绿区松手<br>伤害暴涨稳斩翻</small>
+        </div>
+
+        <div class="guide-cell" style="--gc:#ff6e42">
+          <div class="guide-svg-box">
+            <svg viewBox="0 0 110 56" aria-hidden="true">
+              <rect x="36" y="12" width="38" height="32" rx="3" fill="#401416" stroke="#ff4226" stroke-width="2.8"/>
+              <polygon points="55,15 67,27 55,39 43,27" fill="#e82419" stroke="#090c12" stroke-width="2"/>
+              <text x="55" y="32" text-anchor="middle" fill="#fff7cc" font-size="16" font-weight="900">!</text>
+              <path d="M22 44 L88 12" stroke="#ffe46e" stroke-width="3.2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <b>3. 破红框断招</b>
+          <small>优先翻红框阵眼<br>打断大招 +2毛</small>
+        </div>
+
+        <div class="guide-cell" style="--gc:#ffce62">
+          <div class="guide-svg-box" style="padding:3px">
+            <div class="guide-school-pills">
+              <span class="guide-sp" style="--sp-c:#59e7d4">风·灌翘</span>
+              <span class="guide-sp" style="--sp-c:#ff6e42">火·炸油</span>
+              <span class="guide-sp" style="--sp-c:#cba3ff">雷·导水</span>
+              <span class="guide-sp" style="--sp-c:#ffba49">铁·撞厚</span>
+            </div>
+          </div>
+          <b>4. 4 流派克制</b>
+          <small>对地形切流派出牌<br>物理反应伤害翻倍</small>
+        </div>
+      </div>
+      <button type="button" class="simple-btn sun wide" id="guideGotItBtn">秒懂，继续炸！</button>
+    </section></div>`;
+    $('ovClose').addEventListener('click', closeOverlay);
+    $('guideGotItBtn').addEventListener('click', closeOverlay);
   }
 
   /* ==================== 井盖 2.5D 战斗核心循环 ==================== */
@@ -888,6 +1318,7 @@
     battle.flipsTotal = 0;
     battle.interruptsTotal = 0;
     battle.bonusMao = 0;
+    battle.tutorialStep = 0;
     battle.cutsceneActive = false;
     battle.ended = false;
 
@@ -895,6 +1326,8 @@
     battle.style = unlocked.includes(cfg.defaultStyle) ? cfg.defaultStyle : 'cup';
 
     sim.loadBattle(cfg);
+    clearCrowdCheers();
+    setBattleTutorialStep(0);
 
     $('kidName').textContent = cfg.kid;
     $('stageBadge').textContent = cfg.name;
@@ -909,14 +1342,21 @@
     renderHand();
     updateBattleHUD();
 
-    // 战前漫画分镜演出（点屏快进 / 右上跳过，1秒重拍不重复打断）
+    const activateTutorialIfNeeded = () => {
+      if (battle.nodeId === 'lid' && !battle.ended && World.isTutorialNeeded && World.isTutorialNeeded(state)) {
+        setBattleTutorialStep(1);
+      }
+    };
+
     const playIntro = opts.playIntro !== false;
     if (playIntro && Story && typeof Story.getPreScene === 'function') {
       const preScene = Story.getPreScene(nodeId, state);
       if (preScene && preScene.frames && preScene.frames.length) {
-        playComicScene(preScene);
+        playComicScene(preScene, activateTutorialIfNeeded);
+        return;
       }
     }
+    activateTutorialIfNeeded();
   }
 
   function renderStyleTabs() {
@@ -1082,6 +1522,7 @@
       SFX.reveal(4);
       SFX.vibrate([22, 30, 26]);
       $('kidBubble').textContent = `${battle.config.kid}：「最后 1 拍！气势补满——爆气翻盘还是续拍？」`;
+      spawnCrowdCheer('comeback', { rival: battle.config.kid, nodeId: battle.nodeId });
       toast('背水一搏！气势补满 3 格 · 巧劲窗扩宽！', 2400);
       updateBattleHUD();
     }
@@ -1213,6 +1654,7 @@
     if (battle.ended || !battle.config) return;
     const cfg = battle.config;
     const kid = cfg.kid;
+    const synIds = stats.synergyIds || [];
 
     battle.flipsTotal += stats.flippedCount || 0;
     if (stats.interruptedIntent) {
@@ -1220,10 +1662,46 @@
       battle.bonusMao += 2;
     }
 
-    // 1. 清盘胜利 → 战后打脸分镜 → 里程碑加冕横幅（若有）→ 极简胜利彩池
     const left = getRemainTargets().length;
+
+    // 井盖围观高燃斜切弹幕（清桌 / 破招 / 4大物理反应 / 连翻>=2 / 巧劲 / 神影）
+    if (left === 0) {
+      spawnCrowdCheer('kill', { rival: kid, nodeId: battle.nodeId });
+    } else if (stats.interruptedIntent) {
+      spawnCrowdCheer('interrupt', { rival: kid, nodeId: battle.nodeId });
+    } else if (synIds.includes('oil_fire')) {
+      spawnCrowdCheer('oil_fire', { rival: kid, nodeId: battle.nodeId });
+    } else if (synIds.includes('water_volt')) {
+      spawnCrowdCheer('water_volt', { rival: kid, nodeId: battle.nodeId });
+    } else if (stats.relayTriggered || synIds.includes('iron_impact')) {
+      spawnCrowdCheer('iron_impact', { rival: kid, nodeId: battle.nodeId });
+    } else if (synIds.includes('gap_cup')) {
+      spawnCrowdCheer('gap_cup', { rival: kid, nodeId: battle.nodeId });
+    } else if (stats.flippedCount >= 2) {
+      spawnCrowdCheer('multi_flip', { flips: stats.flippedCount, rival: kid, nodeId: battle.nodeId });
+    } else if (stats.sweet) {
+      spawnCrowdCheer('sweet', { rival: kid, nodeId: battle.nodeId });
+    } else if (stats.triggeredMyth) {
+      spawnCrowdCheer('myth', { rival: kid, nodeId: battle.nodeId });
+    }
+
+    // 实操教程 2 步自动流转（拍 1 掌切 Step 2，拍 2 掌或清桌即完成）
+    if (battle.tutorialStep === 1) {
+      if (left === 0) {
+        setBattleTutorialStep(0);
+        World.completeTutorial(state);
+      } else {
+        setBattleTutorialStep(2);
+      }
+    } else if (battle.tutorialStep === 2) {
+      setBattleTutorialStep(0);
+      World.completeTutorial(state);
+    }
+
+    // 1. 清盘胜利 → 战后打脸分镜 → 加冕横幅（若有）→ 名声晋升横幅（若有）→ 胜利彩池
     if (left === 0) {
       battle.ended = true;
+      setBattleTutorialStep(0);
       updateBattleHUD();
       const activeId = getActiveStriker().cardId;
       const winInfo = World.recordBattleWin(state, battle.nodeId, {
@@ -1251,10 +1729,17 @@
         : null;
 
       const proceedToPot = () => openWinPotOverlay(cfg, winInfo, potRes);
+      const proceedToRankUp = () => {
+        if (winInfo.rankUp) {
+          openRankUpOverlay(winInfo.rankUp, winInfo.crowdCount, proceedToPot);
+        } else {
+          proceedToPot();
+        }
+      };
       const proceedToCrown = () => {
         const crown = postScene?.crown || winInfo.crownEvent || null;
-        if (crown) openCrownOverlay(crown, proceedToPot);
-        else proceedToPot();
+        if (crown) openCrownOverlay(crown, proceedToRankUp);
+        else proceedToRankUp();
       };
 
       if (postScene && postScene.frames && postScene.frames.length) {
@@ -1284,8 +1769,7 @@
     const intentRes = sim.advanceEnemyIntent();
     const firedEv = intentRes.events.find((e) => e.fired);
 
-    // 4. 简短实时对战气泡
-    const synIds = stats.synergyIds || [];
+    // 4. 实时对战气泡
     if (firedEv) {
       $('kidBubble').textContent = `${kid}：「吃我一招『${firedEv.name}』！」`;
     } else if (stats.interruptedIntent) {
@@ -1315,6 +1799,7 @@
     // 5. 拍数耗尽 → 败北
     if (battle.shotsLeft <= 0) {
       battle.ended = true;
+      setBattleTutorialStep(0);
       updateBattleHUD();
       const pct = sim.getProgressPct();
       const lossInfo = World.recordBattleLoss(state, battle.nodeId, pct);
@@ -1328,7 +1813,7 @@
     triggerComebackIfNeeded();
   }
 
-  /* ==================== 弹层 2：极简胜利彩池抉择 ==================== */
+  /* ==================== 弹层 2：胜利彩池抉择 ==================== */
   function openWinPotOverlay(cfg, winInfo, potRes) {
     const unlocks = [];
     if (winInfo.newlyUnlockedStyles && winInfo.newlyUnlockedStyles.length) {
@@ -1344,6 +1829,9 @@
     }
     if (winInfo.act2JustUnlocked) {
       unlocks.push('解锁第二幕<b>「青藤街区」</b> · 伪标解禁二阶 UR');
+    }
+    if (winInfo.crowdDelta > 0) {
+      unlocks.push(`围观暴涨 <b>+${winInfo.crowdDelta} 人</b>（当前 ${winInfo.crowdCount} 人）`);
     }
     const readyNow = (winInfo.resonanceUpdates || []).filter((u) => u.justBecameReady);
     if (readyNow.length) {
@@ -1401,7 +1889,7 @@
       SFX.clack(true, 0.55);
       openDraftOverlay(() => {
         closeOverlay();
-        if (winInfo.act2JustUnlocked) {
+        if (winInfo.act2JustUnlocked || (World.getPendingDispatch && World.getPendingDispatch(state)) || (World.getPendingChapter && World.getPendingChapter(state))) {
           switchView('map');
         } else {
           openPreBattleOverlay(nextNode.id, false);
@@ -1410,7 +1898,7 @@
     });
   }
 
-  /* ==================== 弹层 3：极简三选一构筑（贯通叠卡升星） ==================== */
+  /* ==================== 弹层 3：三选一构筑（贯通叠卡升星） ==================== */
   function openDraftOverlay(onDone) {
     const choices = World.rollDraftChoices(state);
 
@@ -1509,7 +1997,7 @@
     });
   }
 
-  /* ==================== 弹层 4：极简败北弹层（1秒重拍） ==================== */
+  /* ==================== 弹层 4：败北弹层（1秒重拍） ==================== */
   function openLossOverlay(cfg, lossInfo, remainCount) {
     const prog = lossInfo.progress;
     const busted = lossInfo.busted;
@@ -1611,13 +2099,7 @@
     });
   }
 
-  /* ==================== 沈婆婆小卖部（3 档上限明示 + 拆包叠星播报） ==================== */
-  const PACK_CAPS_SHORT = {
-    cheap5: { tab: '最高 SR', strip: '五毛包上限 SR · 0阶伪标 · 绝无越级' },
-    foil10: { tab: '最高 HR', strip: '一元包保底 NR+ · 上限 HR · 0阶伪标' },
-    street20: { tab: '最高 UR·SP', strip: '秘藏包保底 SR+ · 上限 UR·SP · SSR归国运战' }
-  };
-
+  /* ==================== 沈婆婆巷口小卖部（真实两态柜台 + 沈婆婆迎客 + 铁皮改卡盒） ==================== */
   function syncPityUI() {
     const p = state.pityCount || 0;
     const max = Packs.PITY_THRESHOLD || 5;
@@ -1630,95 +2112,208 @@
     });
   }
 
-  function renderPackTierTabs() {
-    const wrap = $('packTierTabs');
-    if (!wrap) return;
-    wrap.innerHTML = Packs.PACK_TYPES.map((pk, idx) => {
+  function refreshAuntShenBar(ctx = 'enter', opts = {}) {
+    ui.auntContext = ctx;
+    const isIntro = World.isShopIntroNeeded && World.isShopIntroNeeded(state);
+    const effectiveCtx = (ctx === 'enter' && isIntro) ? 'shop_intro' : ctx;
+    const curText = ($('auntSpeechText')?.textContent || '').trim();
+
+    // 传入 cycle + excludeText，确保每次点击沈婆婆 100% 切换新台词
+    const prevRumor = state.rumorIdx || 0;
+    if (opts.cycle) {
+      ui.auntTalkSeed += 1;
+      state.rumorIdx = prevRumor + ui.auntTalkSeed;
+    }
+    const reqArg = opts.cycle
+      ? { context: effectiveCtx, type: effectiveCtx, cycle: true, excludeText: curText }
+      : effectiveCtx;
+    let lineObj = Story?.getAuntShenLine
+      ? Story.getAuntShenLine(state, reqArg)
+      : { tag: '老江湖奶奶', text: '放学啦？五毛平装码齐了，一毛筐刚倒进沉手老货，随便挑！' };
+    if (opts.cycle && lineObj?.text === curText && Story?.getAuntShenLine) {
+      state.rumorIdx = prevRumor + ui.auntTalkSeed + 1;
+      lineObj = Story.getAuntShenLine(state, { context: 'default', type: 'default', cycle: true, excludeText: curText });
+    }
+    if (opts.cycle) {
+      state.rumorIdx = prevRumor;
+    }
+
+    $('auntSpeechText').textContent = lineObj.text || '';
+    $('auntMoodTag').textContent = isIntro ? '开张指引' : (lineObj.tag || '巷口老江湖');
+
+    const bubble = $('auntBubble');
+    if (bubble) {
+      bubble.classList.toggle('intro-hot', !!isIntro);
+      if (opts.shake) {
+        bubble.classList.remove('shake-pop');
+        void bubble.offsetWidth;
+        bubble.classList.add('shake-pop');
+      }
+    }
+  }
+
+  function markShopIntroDoneIfNeeded() {
+    if (World.isShopIntroNeeded && World.isShopIntroNeeded(state)) {
+      World.completeShopIntro(state);
+      refreshAuntShenBar('enter');
+      renderShopView();
+    }
+  }
+
+  function renderShopView() {
+    const isBrowse = ui.shopMode === 'browse';
+    const shopEl = $('view-shop');
+    if (shopEl) shopEl.classList.toggle('shop-tearing', !isBrowse);
+    $('shopBrowseStage').classList.toggle('hidden', !isBrowse);
+    $('shopTearStage').classList.toggle('hidden', isBrowse);
+
+    const isIntro = World.isShopIntroNeeded && World.isShopIntroNeeded(state);
+    $('openBinBtn').classList.toggle('intro-spot', !!isIntro);
+
+    if (isBrowse) {
+      renderCounterPacks();
+    } else {
+      renderTearHeaderAndCta();
+    }
+    syncPityUI();
+  }
+
+  function renderCounterPacks() {
+    const row = $('counterPacksRow');
+    if (!row) return;
+    const isIntro = World.isShopIntroNeeded && World.isShopIntroNeeded(state);
+
+    row.innerHTML = Packs.PACK_TYPES.map((pk, idx) => {
       const unlocked = (state.act || 1) >= (pk.unlockAct || 1);
-      const cap = PACK_CAPS_SHORT[pk.id]?.tab || (pk.jackpotGrades || []).join('·');
-      return `<button type="button" class="pack-tier-btn ${idx === ui.packIdx ? 'active' : ''} ${!unlocked ? 'locked' : ''}" data-pack-idx="${idx}">
-        <b>${escapeHtml(pk.priceText)}包</b>
-        <small>${unlocked ? escapeHtml(cap) : '二幕解锁'}</small>
+      const cap = PACK_CAPS_SHORT[pk.id] || { stamp: '高阶卡', sub: `${pk.count}张` };
+      const art = PACK_ART_SRC[pk.id] || PACK_ART_SRC.cheap5;
+      const showFree = pk.id === 'cheap5' && (state.freePacks || 0) > 0;
+      const spotCls = isIntro && pk.id === 'cheap5' ? 'intro-spot' : '';
+
+      return `<button type="button" class="counter-pack-btn ${!unlocked ? 'locked' : ''} ${spotCls}" data-buy-pack="${idx}" aria-label="${escapeHtml(pk.name)}">
+        <div class="pack-art-wrap">
+          <span class="pack-price-tag">${escapeHtml(pk.priceText.replace(/\s+/g, ''))}</span>
+          ${showFree ? `<span class="pack-free-sticker">免拆!</span>` : ''}
+          <img src="${art}" alt="${escapeHtml(pk.name)}" draggable="false">
+          <span class="pack-grade-stamp">${escapeHtml(cap.stamp)}</span>
+          ${!unlocked ? `<span class="pack-kraft-seal">称霸梧桐解锁</span>` : ''}
+        </div>
+        <b class="counter-pack-name">${escapeHtml(pk.name)}</b>
+        <small class="counter-pack-sub">${escapeHtml(cap.sub)}</small>
       </button>`;
     }).join('');
 
-    wrap.querySelectorAll('[data-pack-idx]').forEach((btn) => {
+    row.querySelectorAll('[data-buy-pack]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        if (packExp && packExp.phase !== 'preview') return;
-        ui.packIdx = Number(btn.dataset.packIdx) || 0;
-        SFX.clack(false, 0.3);
-        renderShopShelf();
-        if (packExp) packExp.showShelfPreview(Packs.PACK_TYPES[ui.packIdx], { pityCount: state.pityCount || 0 });
+        const idx = Number(btn.dataset.buyPack) || 0;
+        markShopIntroDoneIfNeeded();
+        buyAndTearPackByIdx(idx);
       });
     });
   }
 
-  function renderShopShelf() {
-    renderPackTierTabs();
-    const pk = Packs.PACK_TYPES[ui.packIdx];
-    const unlocked = (state.act || 1) >= (pk.unlockAct || 1);
-    const capMeta = PACK_CAPS_SHORT[pk.id];
-    $('packSeriesSub').textContent = pk.sub;
+  function renderTearHeaderAndCta() {
+    const pk = Packs.PACK_TYPES[ui.packIdx] || Packs.PACK_TYPES[0];
+    const cap = PACK_CAPS_SHORT[pk.id];
     $('packTitleH1').textContent = pk.name;
-    $('packCapStrip').textContent = capMeta ? capMeta.strip : (pk.guarantee || pk.note);
-    $('packEventText').textContent = `${pk.guarantee || pk.note} · 同名自动叠星`;
-    $('packLockChip').classList.toggle('hidden', unlocked);
+    $('packCapStrip').textContent = cap ? cap.strip : (pk.guarantee || '');
 
-    const btn = $('packActionBtn');
-    btn.classList.remove('hidden');
-    if (!unlocked) {
-      btn.textContent = '进青藤街区解锁';
-      btn.disabled = true;
-      btn.className = 'simple-btn';
-    } else if (state.freePacks > 0) {
-      btn.disabled = false;
-      btn.textContent = `免费拆一包（赠券 ×${state.freePacks}）`;
-      btn.className = 'simple-btn sun';
-    } else {
-      btn.disabled = false;
-      btn.textContent = `花 ${pk.priceText} 拆一包`;
-      btn.className = 'simple-btn sun';
+    const isDone = ui.shopMode === 'tear_done';
+    $('packActiveCta').classList.toggle('hidden', isDone);
+    $('packDoneCta').classList.toggle('hidden', !isDone);
+    $('packDoneStrip').classList.toggle('hidden', !isDone);
+
+    if (isDone) {
+      $('fakePulseTag').classList.add('hidden');
+      $('packStarUpBanner').classList.add('hidden');
+      const canUseFree = pk.id === 'cheap5' && state.freePacks > 0;
+      $('packAgainBtn').textContent = canUseFree
+        ? `免费再撕一包 (×${state.freePacks})`
+        : `再撕一包 (${pk.priceText.replace(/\s+/g, '')})`;
+      $('packEventText').textContent = '本包已收进书包！点小卡可看详情与叠星涨幅';
+      renderPackDoneStrip();
     }
-
-    $('packPeelShortcut').classList.add('hidden');
-    $('fakePulseTag').classList.add('hidden');
-    $('packStarUpBanner').classList.add('hidden');
-    syncPityUI();
   }
 
-  function buyAndTearCurrentPack() {
-    const pk = Packs.PACK_TYPES[ui.packIdx];
+  function renderPackDoneStrip() {
+    const strip = $('packDoneStrip');
+    if (!strip) return;
+    strip.innerHTML = '';
+    (ui.lastPackCards || []).forEach((item) => {
+      if (!item || !item.card) return;
+      const def = item.card;
+      const entry = getEntry(def.id);
+      const out = formatShardOutcome(item.shardResult, def);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pack-done-mini' + (out.isStarUp ? ' is-starup' : '');
+      const cv = document.createElement('canvas');
+      Cards.paintPreview(cv, def, {
+        peelStage: entry?.peelStage || 0,
+        stars: entry?.stars || 1,
+        modId: entry?.modId || null,
+        showAnomaly: true
+      });
+      const lbl = document.createElement('span');
+      lbl.textContent = out.tag;
+      btn.appendChild(cv);
+      btn.appendChild(lbl);
+      btn.addEventListener('click', () => openCardDetail(def.id));
+      strip.appendChild(btn);
+    });
+  }
+
+  function buyAndTearPackByIdx(idx) {
+    const pk = Packs.PACK_TYPES[idx] || Packs.PACK_TYPES[0];
     const unlocked = (state.act || 1) >= (pk.unlockAct || 1);
     if (!unlocked) {
       SFX.telegraphWarn();
-      toast('打赢夏燃进青藤街区即可拆秘藏包！');
+      refreshAuntShenBar('after_lid', { shake: true });
+      toast('先在篮球场打赢夏燃，称霸梧桐即可解锁秘藏包！');
       return;
     }
 
+    ui.packIdx = idx;
     let usedFree = false;
-    if (state.freePacks > 0) {
+    if (pk.id === 'cheap5' && state.freePacks > 0) {
       state.freePacks -= 1;
       usedFree = true;
-    } else {
-      if (state.moneyMao < pk.price) {
-        SFX.telegraphWarn();
-        toast(`零花钱不足 ${pk.priceText}，去拍卡赢钱或揣兜彩池！`);
-        return;
-      }
+    } else if (state.moneyMao >= pk.price) {
       state.moneyMao -= pk.price;
+    } else if (state.freePacks > 0) {
+      SFX.telegraphWarn();
+      toast(`零花钱不足 ${pk.priceText}，你有五毛免拆券，先点五毛包白撕！`, 2600);
+      return;
+    } else {
+      SFX.telegraphWarn();
+      refreshAuntShenBar('broke', { shake: true });
+      toast(`零花钱不足 ${pk.priceText}，去井盖拍卡赢钱或揣兜彩池！`);
+      return;
     }
 
     ui.lastFoundFakeId = null;
-    const rolled = packExp.startPack(pk, state.pityCount || 0, state.collection);
-    state.pityCount = rolled.nextPity;
-    World.saveState(state);
-    syncGlobalUI();
-    if (usedFree) toast('已用 1 张免费赠包券！', 1600);
+    ui.lastPackCards = [];
+    ui.shopMode = 'tear';
+    renderShopView();
+
+    requestAnimationFrame(() => {
+      if (packExp) packExp.resize();
+      const rolled = packExp.startPack(pk, state.pityCount || 0, state.collection);
+      state.pityCount = rolled.nextPity;
+      World.saveState(state);
+      syncGlobalUI();
+      if (usedFree) toast('已用 1 张免费五毛赠包券！', 1600);
+    });
   }
 
   function onPackStateChange(snap) {
     if (snap.phase === 'preview') {
-      renderShopShelf();
+      if (ui.shopMode === 'tear_done') {
+        renderShopView();
+      } else if (ui.shopMode !== 'browse') {
+        ui.shopMode = 'browse';
+        renderShopView();
+      }
       return;
     }
     $('packActionBtn').disabled = false;
@@ -1758,12 +2353,14 @@
         if (outcome.isStarUp) {
           starBanner.textContent = outcome.headline;
           starBanner.classList.remove('hidden');
+          refreshAuntShenBar('star_up', { shake: true });
         } else {
           starBanner.classList.add('hidden');
         }
 
         if (def.isFake) {
           ui.lastFoundFakeId = def.id;
+          refreshAuntShenBar('bin_fake', { shake: true });
           const canPeelNow = World.canPeelFake(state, def.id).allowed;
           pulseEl.textContent = `${outcome.tag} · ${def.fakeName}`;
           pulseEl.classList.remove('hidden');
@@ -1785,6 +2382,133 @@
     }
   }
 
+  /* ==================== 铁皮改卡盒快捷改装弹窗（4件手工改卡即时装卸） ==================== */
+  function openModToolboxOverlay(selectedCardId) {
+    const owned = (state.collection || []).slice().sort((a, b) => {
+      const ha = state.handIds.includes(a.cardId) ? 1 : 0;
+      const hb = state.handIds.includes(b.cardId) ? 1 : 0;
+      if (ha !== hb) return hb - ha;
+      return getCardRealStats(b.cardId, b).atk - getCardRealStats(a.cardId, a).atk;
+    });
+    const activeId = (selectedCardId && getEntry(selectedCardId))
+      ? selectedCardId
+      : (state.handIds[state.activeSlot] || owned[0]?.cardId);
+    const entry = getEntry(activeId) || owned[0];
+    if (!entry) return;
+    const def = Cards.CARD_MAP[entry.cardId];
+    if (!def) return;
+
+    const peelStage = def.isFake ? (entry.peelStage || 0) : 0;
+    const stars = entry.stars || 1;
+    const curStats = getCardRealStats(entry.cardId, entry);
+    const baseNoMod = Cards.getCardStats(def, { peelStage, stars, modId: null, bonusPower: entry.bonusPower || 0 });
+    const unlockedSet = new Set(state.unlockedMods || []);
+    const info = Cards.displayInfo(def, peelStage, { stars, modId: entry.modId });
+
+    const modGridHtml = (Cards.MODS || []).map((m) => {
+      const isEquipped = entry.modId === m.id;
+      const isUnlocked = unlockedSet.has(m.id) || isEquipped;
+      const withMod = Cards.getCardStats(def, { peelStage, stars, modId: m.id, bonusPower: entry.bonusPower || 0 });
+      const delta = withMod.atk - baseNoMod.atk;
+      const modSch = Cards.SCHOOLS[m.school] || Cards.SCHOOLS.wind;
+      return `<button type="button" class="mod-card-btn ${isEquipped ? 'active' : ''} ${!isUnlocked ? 'locked' : ''}"
+        data-tb-mod="${m.id}" data-unlocked="${isUnlocked ? '1' : '0'}" style="--mod-c:${m.color}">
+        <div class="mod-card-top">
+          <span class="mod-card-name"><i class="mod-dot" style="--mod-c:${m.color}"></i>${escapeHtml(m.name)}</span>
+          <span class="mod-gain">+${delta}</span>
+        </div>
+        <span class="mod-card-sub">${isEquipped ? '已装 · 点此卸下' : isUnlocked ? `${modSch.key}系 · 点此装上` : '三选一/赢雨桐解锁'}</span>
+      </button>`;
+    }).join('');
+
+    $('overlay').innerHTML = `<div class="layer"><section class="panel">
+      <h1>铁皮改卡盒</h1>
+      <button type="button" class="dismiss" id="ovClose"><svg><use href="#close"></use></svg></button>
+      <p class="card-desc">选 1 张书包卡，装卸 4 件童年手工改装，力道实时飙升！</p>
+      <div class="toolbox-cards" id="toolboxCardRow"></div>
+      <div class="formula-card">
+        <div class="formula-left">
+          <div class="formula-label">当前选中 · ${escapeHtml(info.title)} (${stars}★)</div>
+          <div class="formula-eq">${entry.modId ? `已装 <strong>${escapeHtml(curStats.modName || '')} +${curStats.modBonus}</strong>` : '尚未装配手工改卡'}</div>
+        </div>
+        <div class="formula-total">
+          <small>实时力道</small>
+          <b>${curStats.atk}</b>
+        </div>
+      </div>
+      <div class="detail-section-title">
+        <span>4 件手工改装（单槽任切）</span>
+        ${entry.modId ? `<button type="button" id="tbUnequipBtn">卸下改卡</button>` : `<small style="color:#8fd8cf">${unlockedSet.size}/4 已解锁</small>`}
+      </div>
+      <div class="mod-grid-4">${modGridHtml}</div>
+      <button type="button" class="simple-btn sun wide" id="tbDoneBtn">改好了，收进书包</button>
+    </section></div>`;
+
+    const row = $('toolboxCardRow');
+    owned.forEach((e) => {
+      const cDef = Cards.CARD_MAP[e.cardId];
+      if (!cDef) return;
+      const st = getCardRealStats(e.cardId, e);
+      const cInfo = Cards.displayInfo(cDef, e.peelStage || 0, { stars: e.stars || 1 });
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'toolbox-card-btn' + (e.cardId === entry.cardId ? ' active' : '');
+      const cv = document.createElement('canvas');
+      Cards.paintPreview(cv, cDef, { peelStage: e.peelStage || 0, stars: e.stars || 1, modId: e.modId, showAnomaly: true });
+      const nm = document.createElement('b');
+      nm.textContent = cInfo.title;
+      const sm = document.createElement('small');
+      sm.textContent = `力 ${st.atk}`;
+      b.appendChild(cv);
+      b.appendChild(nm);
+      b.appendChild(sm);
+      b.addEventListener('click', () => {
+        SFX.clack(false, 0.35);
+        openModToolboxOverlay(e.cardId);
+      });
+      row.appendChild(b);
+    });
+
+    $('ovClose').addEventListener('click', closeOverlay);
+    $('tbDoneBtn').addEventListener('click', closeOverlay);
+
+    if ($('tbUnequipBtn')) {
+      $('tbUnequipBtn').addEventListener('click', () => {
+        entry.modId = null;
+        World.saveState(state);
+        SFX.clack(false, 0.35);
+        toast('已卸下改卡', 1400);
+        openModToolboxOverlay(entry.cardId);
+      });
+    }
+
+    $('overlay').querySelectorAll('[data-tb-mod]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mid = btn.dataset.tbMod;
+        const unlocked = btn.dataset.unlocked === '1';
+        const m = World.getModById(mid);
+        if (!unlocked) {
+          SFX.telegraphWarn();
+          toast(`战后三选一或赢下巷口雨地解锁「${m ? m.name : mid}」`, 2200);
+          return;
+        }
+        if (entry.modId === mid) {
+          entry.modId = null;
+          World.saveState(state);
+          SFX.clack(false, 0.35);
+          toast(`已卸下「${m ? m.name : mid}」`, 1400);
+        } else {
+          World.applyModToCard(state, entry.cardId, mid);
+          SFX.clack(true, 0.48);
+          const nextSt = getCardRealStats(entry.cardId, entry);
+          toast(`「${info.title}」装上「${m ? m.name : mid}」· 力道 → ${nextSt.atk}`, 1800);
+        }
+        syncGlobalUI();
+        openModToolboxOverlay(entry.cardId);
+      });
+    });
+  }
+
   /* ==================== 书包卡册（全部 + 4 流派 + 伪标筛选） ==================== */
   function setAlbumFilter(filterKey) {
     ui.albumFilter = filterKey || 'all';
@@ -1798,7 +2522,6 @@
   }
 
   function renderAlbum() {
-    // 1. 法宝栏
     const relics = (state.relics || []).map((id) => World.getRelicById(id)).filter(Boolean);
     $('albumRelicCount').textContent = `${relics.length}/${World.getRelicList().length}`;
     const strip = $('albumRelicStrip');
@@ -1819,7 +2542,6 @@
       strip.innerHTML = `<div class="relic-empty">赢局后三选一可得街区法宝</div>`;
     }
 
-    // 2. 筛选 + 排序
     const bar = $('albumFilterBar');
     if (bar) {
       bar.querySelectorAll('.flt-tab').forEach((btn) => {
@@ -1880,7 +2602,6 @@
         artWrap.appendChild(cv);
         btn.appendChild(artWrap);
 
-        // 卡槽底部精简条：仅流派色顶边 + 星级 + 实时力道大数字 + 厚/膜材质角标（纸卡无角标）
         const foot = document.createElement('div');
         foot.className = 'album-card-foot';
         foot.innerHTML = `
@@ -1912,7 +2633,6 @@
       });
     }
 
-    // 3. 底部首发缩略图
     const crew = $('tinyCrew');
     crew.innerHTML = '';
     state.handIds.forEach((id, idx) => {
@@ -1935,7 +2655,7 @@
     });
   }
 
-  /* ==================== 弹层 5：卡详「透明变强工作台」 ==================== */
+  /* ==================== 弹层 5：卡详「透明变强工作台」（100% 保留 v4.3 公式与防 SSR 偷跑锁） ==================== */
   function openCardDetail(cardId) {
     const entry = getEntry(cardId);
     if (!entry) return;
@@ -1952,7 +2672,6 @@
     const mat = Cards.MATERIALS[Cards.normalizeMaterial(def.mat)] || Cards.MATERIALS.thin;
     const curSlot = state.handIds.indexOf(cardId);
 
-    // 1. 顶部透明战力拆解公式
     const eqParts = [];
     if (def.isFake) {
       eqParts.push(`底劲 ${stats.baseAtk}`);
@@ -1974,7 +2693,6 @@
       </div>
     </div>`;
 
-    // 2. 1★ → 2★ → 3★ 叠卡升星区
     const need = World.getStarNeed(stars);
     const isMaxStar = stars >= World.STAR_MAX;
     const shardPct = isMaxStar ? 100 : Math.min(100, Math.round((shards / Math.max(1, need)) * 100));
@@ -2005,7 +2723,6 @@
       <div class="star-tip-note">拆包 / 三选一得同名卡自动升星</div>
     </div>`;
 
-    // 3. 精简 4 种手工改卡单槽区（实时显示绿色力道涨幅并一键装卸）
     const unlockedSet = new Set(state.unlockedMods || []);
     const baseNoMod = Cards.getCardStats(def, { peelStage, stars, modId: null, bonusPower: entry.bonusPower || 0 });
     const modGridHtml = (Cards.MODS || []).map((m) => {
@@ -2032,7 +2749,6 @@
       <div class="mod-grid-4">${modGridHtml}</div>
     `;
 
-    // 4. 伪标残卡「4 阶分幕进化图」+ 严格锁定的擦漆控制（绝无试擦/偷跑 SSR 后门！）
     let fakeSectionHtml = '';
     if (def.isFake) {
       const stageMetaLabels = ['初始', '梧桐小区', '青藤街区', '天外擂·锁'];
@@ -2062,7 +2778,6 @@
       let peelBtnHtml = '';
 
       if (peelStage >= 2 || unlockRule.lockedBy === 'nation_war') {
-        // 3 阶 SSR 永久严格锁定
         peelBtnHtml = `
           <button type="button" class="simple-btn locked-ssr wide" id="detailPeel" disabled>
             <svg><use href="#lock"></use></svg>
@@ -2199,7 +2914,7 @@
     }
   }
 
-  /* ==================== 一毛散卡筐（统一 addCardOrShard · 严禁跳过共鸣直接擦漆） ==================== */
+  /* ==================== 一毛散卡筐（统一 addCardOrShard · 沈婆婆互动） ==================== */
   function openScatterBin() {
     ui.binCards = Packs.generateScatterBin(state.collection);
     ui.binSelected = -1;
@@ -2252,6 +2967,7 @@
       if (!sel) return;
       if (state.moneyMao < 1) {
         SFX.telegraphWarn();
+        refreshAuntShenBar('broke', { shake: true });
         toast('零花钱不足 1 毛');
         return;
       }
@@ -2264,12 +2980,15 @@
       const out = formatShardOutcome(shardRes, sel.card);
       if (out.isStarUp) {
         SFX.awaken();
+        refreshAuntShenBar('star_up', { shake: true });
         toast(out.headline, 3200);
       } else if (sel.isFake) {
         SFX.pulseFake();
+        refreshAuntShenBar('bin_fake', { shake: true });
         toast(`${out.headline} · 带卡出战攒满 60 共鸣可破壳 SR！`, 3000);
       } else {
         SFX.clack(false, 0.5);
+        refreshAuntShenBar('bin_normal');
         toast(out.headline, 2000);
       }
       ui.binSelected = -1;
@@ -2284,7 +3003,6 @@
     const def = Cards.CARD_MAP[cardId];
     if (!def || !def.isFake) return false;
 
-    // 铁律：双重校验分幕与共鸣规则，彻底封死未满共鸣试擦与 SSR 偷跑！
     const peelCheck = World.canPeelFake(state, cardId);
     const fromSt = entry.peelStage || 0;
     const toSt = fromSt + 1;
@@ -2395,6 +3113,7 @@
       state = World.resetSave();
       ensureExtendedFields();
       ui.packIdx = 0;
+      ui.shopMode = 'browse';
       ui.albumFilter = 'all';
       if (mapRenderer) {
         mapRenderer.setState(state);
@@ -2427,7 +3146,7 @@
         sim.step(dt);
         sim.draw(now);
       }
-      if (ui.view === 'shop' && packExp) {
+      if (ui.view === 'shop' && ui.shopMode !== 'browse' && packExp) {
         packExp.step(dt);
         packExp.draw(now);
       }
@@ -2446,12 +3165,12 @@
     $('homeStartBtn').addEventListener('click', () => {
       SFX.clack(false, 0.45);
       World.saveState(state);
-      switchView('map');
       if (mapRenderer) {
         const initAct = (state.act || 1) >= 2 ? 2 : 1;
         mapRenderer.setActZoom(initAct, { immediate: true });
         syncZoomTabs(initAct >= 2 ? 'world' : 'act1');
       }
+      switchView('map');
     });
     $('homeResetBtn').addEventListener('click', openResetConfirmOverlay);
 
@@ -2496,6 +3215,7 @@
 
     // Battle events
     $('battleRivalBtn').addEventListener('click', openBattleIntelOverlay);
+    $('battleHelpBtn').addEventListener('click', openMoveGuideOverlay);
     $('battleIntelBtn').addEventListener('click', openBattleIntelOverlay);
     $('battleRetryBtn').addEventListener('click', () => {
       if (sim.simulating || battle.cutsceneActive) return;
@@ -2552,30 +3272,48 @@
         syncGlobalUI();
       }
       SFX.clack(false, 0.35);
+      if (ui.shopMode !== 'browse') {
+        ui.shopMode = 'browse';
+        renderShopView();
+        return;
+      }
       switchView(ui.returnFromShop || 'map');
     });
+
+    $('auntShenBar').addEventListener('click', () => {
+      SFX.clack(false, 0.3);
+      refreshAuntShenBar('enter', { cycle: true, shake: true });
+    });
+
     $('openBinBtn').addEventListener('click', () => {
       SFX.clack(false, 0.4);
+      markShopIntroDoneIfNeeded();
       openScatterBin();
     });
-    $('prevPackBtn').addEventListener('click', () => {
-      if (packExp.phase !== 'preview') return;
-      ui.packIdx = (ui.packIdx + Packs.PACK_TYPES.length - 1) % Packs.PACK_TYPES.length;
-      SFX.clack(false, 0.3);
-      renderShopShelf();
-      packExp.showShelfPreview(Packs.PACK_TYPES[ui.packIdx], { pityCount: state.pityCount || 0 });
+
+    $('openModBoxBtn').addEventListener('click', () => {
+      SFX.clack(false, 0.4);
+      markShopIntroDoneIfNeeded();
+      openModToolboxOverlay();
     });
-    $('nextPackBtn').addEventListener('click', () => {
-      if (packExp.phase !== 'preview') return;
-      ui.packIdx = (ui.packIdx + 1) % Packs.PACK_TYPES.length;
-      SFX.clack(false, 0.3);
-      renderShopShelf();
-      packExp.showShelfPreview(Packs.PACK_TYPES[ui.packIdx], { pityCount: state.pityCount || 0 });
-    });
+
     $('packActionBtn').addEventListener('click', () => {
-      if (packExp.phase === 'preview') buyAndTearCurrentPack();
-      else packExp.quickAction();
+      if (packExp && packExp.phase !== 'preview') {
+        packExp.quickAction();
+      }
     });
+
+    $('packAgainBtn').addEventListener('click', () => {
+      buyAndTearPackByIdx(ui.packIdx);
+    });
+
+    $('packReturnCounterBtn').addEventListener('click', () => {
+      SFX.clack(false, 0.35);
+      ui.shopMode = 'browse';
+      refreshAuntShenBar('enter');
+      renderShopView();
+    });
+
     $('packPeelShortcut').addEventListener('click', () => {
       if (!ui.lastFoundFakeId) return;
       if (World.canPeelFake(state, ui.lastFoundFakeId).allowed) {
@@ -2631,7 +3369,7 @@
 
     packExp = new Packs.PackExperience($('packCanvas'), {
       onStateChange: onPackStateChange,
-      onRequestBuy: buyAndTearCurrentPack,
+      onRequestBuy: () => buyAndTearPackByIdx(ui.packIdx),
       onCardRevealed: (item) => {
         if (item && item.card && !item._settled) {
           item._settled = true;
@@ -2652,12 +3390,15 @@
               it.shardResult = World.addCardOrShard(state, it.card.id, 1);
             }
           }
+          ui.lastPackCards = items.slice();
         }
         if (meta && typeof meta.nextPity === 'number') {
           state.pityCount = meta.nextPity;
         }
+        ui.shopMode = 'tear_done';
         World.saveState(state);
         syncGlobalUI();
+        renderShopView();
       }
     });
 
@@ -2678,8 +3419,16 @@
       setAlbumFilter,
       playComicScene,
       openCrownOverlay,
+      openRankUpOverlay,
+      openDispatchOverlay,
+      openChapterInterludeOverlay,
+      checkMapStoryIntercepts,
       openPreBattleOverlay,
       startBattle,
+      setBattleTutorialStep,
+      spawnCrowdCheer,
+      openMoveGuideOverlay,
+      openModToolboxOverlay,
       openWinPotOverlay,
       openDraftOverlay,
       openLossOverlay,

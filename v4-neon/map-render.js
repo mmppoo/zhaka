@@ -1,6 +1,7 @@
-/* 《这卡我炸定了》v4.2.0 · 电影级暖夕阳全景可交互缩放地图 Canvas 渲染器
+/* 《这卡我炸定了》v4.4.0 · 浓墨漫画硬核质感 × 踢馆战书印章 × 围观热浪大地图 Canvas 渲染器
  * - 优先铺满 9:16 高清手绘暖夕阳全景图 `assets/world-map.webp`（1080×1920）
- * - 零 Emoji：全部使用原版金属斜切几何标牌、发小原画头像（rivals.webp）、矢量金星与铁锁
+ * - 零 Emoji：2.5px 浓墨描边 + 硬质实心偏移投影（告别软糊网页影）、发小原画头像（rivals.webp）、红金漫画事件印章
+ * - 动态联动踢馆/战书/叫阵/请柬印章与随 crowdCount/通关数暴涨的围观热浪及荣耀星芒
  * - 支持两幕电影级平滑 Zoom-Out（第一幕聚焦梧桐小区 ↔ 第二幕拉远展露青藤街区与远方江城/天外擂）
  * - 支持拖拽平移、滚轮/双指缩放、一键切换视角、精准屏幕空间 hitTest、飘落金黄银杏叶与暖灯微光
  */
@@ -38,6 +39,19 @@
     { x: 0.86, y: 0.15, rx: 0.24, ry: 0.055, speed: 0.004,  phase: 4.3, layer: 'far'  }
   ];
 
+  // 对战节点「踢馆/战书/叫阵/请柬」事件印章兜底映射（优先读取 node.triggerTag）
+  const NODE_EVENT_TAGS = {
+    lid: '热身',
+    shade: '踢馆!',
+    slide: '战书!',
+    rain: '邀战',
+    court: '叫阵!',
+    school: '踢馆!',
+    alley: '鉴卡',
+    bridge: '悬赏!',
+    palace: '请柬!'
+  };
+
   function drawSkewPlate(g, x, y, w, h, skew, fill, stroke, lw = 1.2) {
     const s = skew || 5;
     g.beginPath();
@@ -48,6 +62,179 @@
     g.closePath();
     if (fill) { g.fillStyle = fill; g.fill(); }
     if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); }
+  }
+
+  // 浓墨漫画硬核质感斜切标牌：硬质实心偏移投影 + 2.5px 浓墨外框 + 金属内嵌高亮边
+  function drawMangaPlate(g, x, y, w, h, skew, fill, innerStroke, opts = {}) {
+    const s = skew || 5;
+    const sx = opts.shadowX ?? 3;
+    const sy = opts.shadowY ?? 3.5;
+    const inkWidth = opts.inkWidth ?? 2.5;
+    const inkColor = opts.inkColor || '#110a0d';
+
+    // 1. 硬质实心偏移投影（告别软糊 shadowBlur）
+    g.beginPath();
+    g.moveTo(x + s + sx, y + sy);
+    g.lineTo(x + w + sx, y + sy);
+    g.lineTo(x + w - s + sx, y + h + sy);
+    g.lineTo(x + sx, y + h + sy);
+    g.closePath();
+    g.fillStyle = 'rgba(10, 6, 11, 0.88)';
+    g.fill();
+
+    // 2. 主体底色
+    g.beginPath();
+    g.moveTo(x + s, y);
+    g.lineTo(x + w, y);
+    g.lineTo(x + w - s, y + h);
+    g.lineTo(x, y + h);
+    g.closePath();
+    if (fill) {
+      g.fillStyle = fill;
+      g.fill();
+    }
+
+    // 3. 2.5px 浓墨外描边
+    g.lineJoin = 'round';
+    g.strokeStyle = inkColor;
+    g.lineWidth = inkWidth;
+    g.stroke();
+
+    // 4. 金属/荧光内嵌锐边
+    if (innerStroke) {
+      const ins = 1.6;
+      g.beginPath();
+      g.moveTo(x + s + ins * 0.6, y + ins);
+      g.lineTo(x + w - ins * 1.1, y + ins);
+      g.lineTo(x + w - s - ins * 0.6, y + h - ins);
+      g.lineTo(x + ins * 1.1, y + h - ins);
+      g.closePath();
+      g.strokeStyle = innerStroke;
+      g.lineWidth = opts.innerWidth || 1.25;
+      g.stroke();
+    }
+  }
+
+  // 漫画锯齿/斜切红金事件印章（用于「踢馆!」「战书!」「叫阵!」「悬赏!」「请柬!」等动态事件标签）
+  function drawMangaEventStamp(g, cx, bottomY, text, stageW, opts = {}) {
+    const isUrgent = !!opts.isUrgent;
+    const isRecommended = !!opts.isRecommended;
+    const isBoss = !!opts.isBoss;
+    const now = opts.now || 0;
+    const seed = opts.seed || 0;
+
+    const pulse = (isUrgent || isRecommended)
+      ? 1 + 0.055 * Math.sin(now * 0.0068 + seed)
+      : 1;
+    const tilt = isUrgent ? -0.055 : isRecommended ? -0.035 : 0;
+
+    g.save();
+    g.font = `1000 ${isBoss || isUrgent ? 10.5 : 10}px ${fonts}`;
+    const textW = g.measureText ? g.measureText(text).width : text.length * 10;
+    const pw = Math.max(40, Math.ceil(textW) + (isUrgent ? 20 : 16));
+    const ph = isBoss || isUrgent ? 18.5 : 17;
+    const safeCx = (cx >= -20 && cx <= stageW + 20) ? clamp(cx, pw * 0.5 + 8, stageW - pw * 0.5 - 8) : cx;
+    const midY = bottomY - ph * 0.5;
+
+    g.translate(safeCx, midY);
+    g.rotate(tilt);
+    g.scale(pulse, pulse);
+
+    const hw = pw * 0.5;
+    const hh = ph * 0.5;
+    const sk = 4.2;
+
+    const traceBadge = (ox, oy) => {
+      g.beginPath();
+      if (isUrgent || isBoss) {
+        // 漫画锯齿斜切爆裂印章轮廓
+        g.moveTo(-hw + sk + ox, -hh + oy);
+        g.lineTo(0 + ox, -hh - 2.2 + oy);
+        g.lineTo(hw + ox, -hh + oy);
+        g.lineTo(hw + 3.2 + ox, -1.5 + oy);
+        g.lineTo(hw - sk + ox, hh + oy);
+        g.lineTo(0 + ox, hh + 2.0 + oy);
+        g.lineTo(-hw + ox, hh + oy);
+        g.lineTo(-hw - 3.2 + ox, 1.5 + oy);
+      } else {
+        g.moveTo(-hw + sk + ox, -hh + oy);
+        g.lineTo(hw + ox, -hh + oy);
+        g.lineTo(hw - sk + ox, hh + oy);
+        g.lineTo(-hw + ox, hh + oy);
+      }
+      g.closePath();
+    };
+
+    // 硬质实心投影
+    traceBadge(2.6, 3.2);
+    g.fillStyle = 'rgba(10, 5, 10, 0.90)';
+    g.fill();
+
+    // 高对比红金 / 炽金渐变填充
+    const grad = g.createLinearGradient(0, -hh, 0, hh);
+    if (isBoss || isUrgent) {
+      grad.addColorStop(0, '#ff8838');
+      grad.addColorStop(0.45, '#e8291a');
+      grad.addColorStop(1, '#9e1010');
+    } else if (isRecommended) {
+      grad.addColorStop(0, '#fff29c');
+      grad.addColorStop(0.55, '#ffae2b');
+      grad.addColorStop(1, '#d96914');
+    } else {
+      grad.addColorStop(0, '#ffea94');
+      grad.addColorStop(1, '#e69422');
+    }
+    traceBadge(0, 0);
+    g.fillStyle = grad;
+    g.fill();
+
+    // 2.5px 浓墨漫画外描边 + 亮金内嵌装饰线
+    g.lineJoin = 'round';
+    g.strokeStyle = '#12090d';
+    g.lineWidth = 2.5;
+    g.stroke();
+
+    if (isUrgent || isBoss || isRecommended) {
+      g.beginPath();
+      g.moveTo(-hw + sk + 2.5, -hh + 2.2);
+      g.lineTo(hw - 3, -hh + 2.2);
+      g.strokeStyle = isUrgent || isBoss ? 'rgba(255, 232, 138, 0.85)' : 'rgba(255, 250, 214, 0.85)';
+      g.lineWidth = 1.25;
+      g.stroke();
+    }
+
+    // 印章大字（红底金白字带黑墨边 / 金底深墨字）
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    if (isBoss || isUrgent) {
+      g.lineWidth = 2.6;
+      g.strokeStyle = '#1a0808';
+      g.strokeText(text, 0, 0.6);
+      g.fillStyle = '#fff3b8';
+      g.fillText(text, 0, 0.3);
+    } else {
+      g.fillStyle = '#240f06';
+      g.fillText(text, 0, 0.5);
+    }
+    g.restore();
+  }
+
+  // 四角漫画荣耀星芒（用于已打穿据点周围与高热度擂台）
+  function drawFourPointSpark(g, x, y, r, fill, ink = '#12090d') {
+    g.beginPath();
+    g.moveTo(x, y - r);
+    g.quadraticCurveTo(x + r * 0.22, y - r * 0.22, x + r, y);
+    g.quadraticCurveTo(x + r * 0.22, y + r * 0.22, x, y + r);
+    g.quadraticCurveTo(x - r * 0.22, y + r * 0.22, x - r, y);
+    g.quadraticCurveTo(x - r * 0.22, y - r * 0.22, x, y - r);
+    g.closePath();
+    g.fillStyle = fill;
+    g.fill();
+    if (ink) {
+      g.strokeStyle = ink;
+      g.lineWidth = 1.1;
+      g.stroke();
+    }
   }
 
   function drawStar(g, cx, cy, outerR, innerR, fill, stroke) {
@@ -1019,13 +1206,23 @@
         g.arc(pos.x, pos.y, ringR * 2.1, 0, TAU);
         g.fill();
 
-        // 徽章本体
+        // 徽章本体（2.5px 浓墨漫画框 + 硬质实心投影）
+        g.beginPath();
+        g.arc(pos.x + 2.5, pos.y + 3, ringR, 0, TAU);
+        g.fillStyle = 'rgba(10, 6, 12, 0.82)';
+        g.fill();
+
         g.beginPath();
         g.arc(pos.x, pos.y, ringR, 0, TAU);
-        g.fillStyle = isHeaven ? 'rgba(54,28,12,0.82)' : 'rgba(13,24,38,0.80)';
+        g.fillStyle = isHeaven ? 'rgba(54,28,12,0.88)' : 'rgba(13,24,38,0.86)';
         g.fill();
-        g.strokeStyle = isHeaven ? '#ffdf7e' : hovered ? '#7eeada' : 'rgba(232,189,117,0.75)';
-        g.lineWidth = hovered ? 2.2 : 1.5;
+        g.strokeStyle = '#110a0d';
+        g.lineWidth = 2.6;
+        g.stroke();
+        g.beginPath();
+        g.arc(pos.x, pos.y, ringR - 1.5, 0, TAU);
+        g.strokeStyle = isHeaven ? '#ffdf7e' : hovered ? '#7eeada' : 'rgba(232,189,117,0.82)';
+        g.lineWidth = hovered ? 2.0 : 1.4;
         g.stroke();
 
         if (isHeaven) {
@@ -1034,7 +1231,7 @@
           drawPadlock(g, pos.x, pos.y + 0.5, 0.85, '#e8d4a6', '#101824');
         }
 
-        // 斜切远景铭牌（屏幕左右贴边自动内收防裁切）
+        // 斜切远景铭牌（屏幕左右贴边自动内收防裁切，浓墨漫画质地）
         const label = isHeaven ? '天外擂台 · SSR' : lm.name;
         g.font = `900 10.5px ${fonts}`;
         const tw = g.measureText(label).width;
@@ -1043,11 +1240,11 @@
         const px = (pos.x >= 0 && pos.x <= this.W) ? clamp(pos.x - pw * 0.5, 6, this.W - pw - 6) : (pos.x - pw * 0.5);
         const py = pos.y + ringR + 4;
 
-        drawSkewPlate(
+        drawMangaPlate(
           g, px, py, pw, ph, 4.5,
-          isHeaven ? 'rgba(48,22,8,0.88)' : 'rgba(11,19,30,0.84)',
-          isHeaven ? '#ffcf62' : 'rgba(232,189,117,0.68)',
-          1.1
+          isHeaven ? 'rgba(48,22,8,0.92)' : 'rgba(11,19,30,0.90)',
+          isHeaven ? '#ffcf62' : 'rgba(232,189,117,0.72)',
+          { shadowX: 2.5, shadowY: 3, inkWidth: 2.4 }
         );
         g.fillStyle = isHeaven ? '#ffea9e' : '#f2dfc0';
         g.textAlign = 'center';
@@ -1078,6 +1275,14 @@
       const rivalsImg = this._getRivalsImage();
       const readyFakes = world.getReadyFakes ? world.getReadyFakes(state) : [];
 
+      // 围观热浪与晋升声势：联动 state.crowdCount 与已打穿据点数
+      const clearedCount = Array.isArray(state.clearedNodes) ? state.clearedNodes.length : 0;
+      const rawCrowd = Number(state.crowdCount);
+      const effectiveCrowd = (Number.isFinite(rawCrowd) && rawCrowd > 0)
+        ? rawCrowd
+        : (clearedCount * 24 + Math.round((state.reputation || 0) * 0.4));
+      const crowdHeat = clamp(effectiveCrowd / 180, 0, 1.5);
+
       // 按屏幕 Y 从上到下排序绘制，确保近景节点永远压在远景节点上方
       const ordered = world.NODES.slice().sort((a, b) => a.y - b.y);
 
@@ -1094,11 +1299,16 @@
         const isShop = node.type === 'shop';
         const isBoss = !!node.isBoss;
         const isHybrid = node.type === 'hybrid';
+        const eventTag = !isShop ? (node.triggerTag || NODE_EVENT_TAGS[node.id] || '') : '';
+        const isUrgentEvent = !isShop && st.unlocked && !st.cleared && (
+          /[!！]$/.test(eventTag) ||
+          ['ambush', 'letter', 'arena_call', 'bounty', 'grand_letter'].includes(node.triggerType)
+        );
 
         // 在全景 zoom=1.0 时略微收紧一点半径防止视觉拥挤，近景时饱满大气
         const zoomScale = lerp(0.90, 1.06, clamp((this.zoom - 1.0) / 0.5, 0, 1));
         const medR = Math.round((isBoss ? 25 : isShop ? 22 : 21) * zoomScale);
-        const bob = st.isRecommended ? Math.sin(now * 0.0042) * 2.6 : 0;
+        const bob = (st.isRecommended || isUrgentEvent) ? Math.sin(now * 0.0044 + node.x * 7) * 2.4 : 0;
         const cx = pos.x;
         const cy = pos.y - medR * 0.52 + bob;
 
@@ -1107,26 +1317,37 @@
 
         // 1. 地面底座光圈与定位三角针（严丝合缝钉在原画建筑正上方）
         const footGrad = g.createRadialGradient(pos.x, pos.y + 2, 1, pos.x, pos.y + 2, medR * 0.95);
-        footGrad.addColorStop(0, isShop ? 'rgba(255,196,86,0.58)' : isBoss ? 'rgba(250,84,48,0.48)' : 'rgba(9,16,28,0.68)');
+        footGrad.addColorStop(0, isShop ? 'rgba(255,196,86,0.58)' : isBoss ? 'rgba(250,84,48,0.52)' : st.cleared ? 'rgba(255,190,82,0.44)' : 'rgba(9,16,28,0.68)');
         footGrad.addColorStop(1, 'rgba(9,16,28,0)');
         g.fillStyle = footGrad;
         g.beginPath();
         g.ellipse(pos.x, pos.y + 2, medR * 0.95, medR * 0.42, 0, 0, TAU);
         g.fill();
 
-        // 底部金色短指针
+        // 1B. 已打穿据点周围：细微金红荣耀星芒（随晋升进度亮出一路战绩！）
+        if (st.cleared && !isShop) {
+          this._drawClearedGlory(g, cx, cy, medR, now, node, st, clearedCount);
+        }
+
+        // 1C. 当前激战 / 叫阵 / 踢馆擂台周围：随围观热度增长的温暖流动漫画欢呼光点
+        if (!isShop && st.unlocked && !st.cleared && (st.isRecommended || isUrgentEvent || isBoss)) {
+          this._drawCrowdHeatAura(g, cx, cy, medR, now, node, crowdHeat, st.isRecommended || isBoss);
+        }
+
+        // 底部金色短指针（2.5px 浓墨边）
         g.beginPath();
-        g.moveTo(cx - 5, cy + medR - 3);
-        g.lineTo(cx + 5, cy + medR - 3);
+        g.moveTo(cx - 5.5, cy + medR - 3);
+        g.lineTo(cx + 5.5, cy + medR - 3);
         g.lineTo(pos.x, pos.y + 2);
         g.closePath();
         g.fillStyle = st.unlocked ? (isBoss ? '#fa5430' : '#ffce62') : '#5d6a7a';
         g.fill();
-        g.strokeStyle = '#121923';
-        g.lineWidth = 1.2;
+        g.strokeStyle = '#110a0d';
+        g.lineWidth = 2.2;
+        g.lineJoin = 'round';
         g.stroke();
 
-        // 2. 当前推荐目标：双层呼吸金环扩散！
+        // 2. 当前推荐/叫阵目标：双层呼吸金红环扩散！
         if (st.isRecommended) {
           const p1 = (now * 0.00095) % 1;
           const p2 = (now * 0.00095 + 0.5) % 1;
@@ -1134,10 +1355,10 @@
             const rr = medR + 3 + p * 18;
             g.beginPath();
             g.arc(cx, cy, rr, 0, TAU);
-            g.strokeStyle = isBoss
-              ? `rgba(255,120,70,${(1 - p) * 0.85})`
-              : `rgba(255,212,102,${(1 - p) * 0.88})`;
-            g.lineWidth = 2.4 * (1 - p * 0.55);
+            g.strokeStyle = (isBoss || isUrgentEvent)
+              ? `rgba(255,104,58,${(1 - p) * 0.90})`
+              : `rgba(255,212,102,${(1 - p) * 0.90})`;
+            g.lineWidth = 2.6 * (1 - p * 0.5);
             g.stroke();
           }
         }
@@ -1145,9 +1366,9 @@
         // 3. 选中态青金光环 / 小卖部常驻暖灯晕
         if (isSelected || isHovered) {
           g.beginPath();
-          g.arc(cx, cy, medR + 4.5, 0, TAU);
-          g.strokeStyle = isSelected ? '#7eeada' : 'rgba(255,224,142,0.85)';
-          g.lineWidth = isSelected ? 2.4 : 1.8;
+          g.arc(cx, cy, medR + 4.8, 0, TAU);
+          g.strokeStyle = isSelected ? '#7eeada' : 'rgba(255,224,142,0.88)';
+          g.lineWidth = isSelected ? 2.6 : 2.0;
           g.stroke();
         }
         if (isShop) {
@@ -1161,12 +1382,23 @@
           g.fill();
         }
 
-        // 4. Boss 两侧赤金双翼角饰
+        // 4. Boss 两侧赤金双翼角饰（浓墨硬核描边 + 硬质投影）
         if (isBoss && st.unlocked) {
           for (const side of [-1, 1]) {
             g.save();
             g.translate(cx, cy);
             g.scale(side, 1);
+            // 硬质投影
+            g.beginPath();
+            g.moveTo(medR - 2 + side * 2, -6 + 3);
+            g.lineTo(medR + 9 + side * 2, -11 + 3);
+            g.lineTo(medR + 6 + side * 2, 0 + 3);
+            g.lineTo(medR + 10 + side * 2, 6 + 3);
+            g.lineTo(medR - 2 + side * 2, 7 + 3);
+            g.closePath();
+            g.fillStyle = 'rgba(10,6,11,0.82)';
+            g.fill();
+
             g.beginPath();
             g.moveTo(medR - 2, -6);
             g.lineTo(medR + 9, -11);
@@ -1175,28 +1407,29 @@
             g.lineTo(medR - 2, 7);
             g.closePath();
             g.fillStyle = '#ffbe4d';
-            g.strokeStyle = '#3b1208';
-            g.lineWidth = 1.4;
+            g.strokeStyle = '#140a0c';
+            g.lineWidth = 2.4;
+            g.lineJoin = 'round';
             g.fill();
             g.stroke();
             g.restore();
           }
         }
 
-        // 5. 徽章底圆 + 发小原画头像 / 小卖部雨棚灯徽
-        g.save();
-        g.shadowColor = 'rgba(0,0,0,0.62)';
-        g.shadowBlur = 9;
-        g.shadowOffsetY = 3;
+        // 5. 徽章底圆（硬质实心偏移投影，告别软糊 shadowBlur）+ 发小原画头像 / 小卖部雨棚灯徽
+        g.beginPath();
+        g.arc(cx + 3.2, cy + 4.0, medR + 0.6, 0, TAU);
+        g.fillStyle = 'rgba(10, 6, 12, 0.88)';
+        g.fill();
+
         g.beginPath();
         g.arc(cx, cy, medR, 0, TAU);
         g.fillStyle = '#121b28';
         g.fill();
-        g.restore();
 
         g.save();
         g.beginPath();
-        g.arc(cx, cy, medR - 2.2, 0, TAU);
+        g.arc(cx, cy, medR - 2.4, 0, TAU);
         g.clip();
         if (isShop) {
           const shopBg = g.createLinearGradient(cx, cy - medR, cx, cy + medR);
@@ -1226,7 +1459,7 @@
         }
         g.restore();
 
-        // 双层金属外框（完全对齐原版 .portrait & 卡框金边）
+        // 浓墨漫画硬核双层外框（2.5px 浓墨外圈 + 金属高光内圈 + 细墨内分界）
         const rimGrad = g.createLinearGradient(cx - medR, cy - medR, cx + medR, cy + medR);
         if (!st.unlocked) {
           rimGrad.addColorStop(0, '#8a96a6');
@@ -1246,14 +1479,19 @@
           rimGrad.addColorStop(1, '#7c4c1c');
         }
         g.beginPath();
-        g.arc(cx, cy, medR, 0, TAU);
-        g.strokeStyle = '#120d0e';
-        g.lineWidth = 4.2;
+        g.arc(cx, cy, medR - 1.4, 0, TAU);
+        g.strokeStyle = rimGrad;
+        g.lineWidth = 2.8;
         g.stroke();
         g.beginPath();
-        g.arc(cx, cy, medR - 0.8, 0, TAU);
-        g.strokeStyle = rimGrad;
-        g.lineWidth = 2.4;
+        g.arc(cx, cy, medR + 0.6, 0, TAU);
+        g.strokeStyle = '#110a0d';
+        g.lineWidth = 2.6;
+        g.stroke();
+        g.beginPath();
+        g.arc(cx, cy, medR - 3.0, 0, TAU);
+        g.strokeStyle = 'rgba(14, 9, 13, 0.85)';
+        g.lineWidth = 1.2;
         g.stroke();
 
         // 6. 锁定灰锁图标 / 已通关金星 / 豪赌双星 / 文具街鉴卡角标 / 小卖部提示红点
@@ -1263,22 +1501,31 @@
           const sx = cx + medR * 0.72;
           const sy = cy - medR * 0.72;
           g.beginPath();
-          g.arc(sx, sy, 8.5, 0, TAU);
-          g.fillStyle = st.riskyCleared ? '#a82214' : '#1a2330';
+          g.arc(sx + 1.8, sy + 2.2, 8.8, 0, TAU);
+          g.fillStyle = 'rgba(10,6,11,0.85)';
           g.fill();
+          g.beginPath();
+          g.arc(sx, sy, 8.8, 0, TAU);
+          g.fillStyle = st.riskyCleared ? '#b82012' : '#1a2330';
+          g.fill();
+          g.strokeStyle = '#110a0d';
+          g.lineWidth = 2.4;
+          g.stroke();
+          g.beginPath();
+          g.arc(sx, sy, 7.4, 0, TAU);
           g.strokeStyle = '#ffdf78';
           g.lineWidth = 1.3;
           g.stroke();
           drawStar(g, sx, sy, 6.2, 2.8, '#ffe26a', '#592906');
           if (st.riskyCleared) {
-            drawStar(g, sx - 9.5, sy - 4.5, 4.4, 2.0, '#ff8e47', '#3b1008');
+            drawStar(g, sx - 9.5, sy - 4.5, 4.6, 2.1, '#ff8e47', '#260a06');
           }
         }
 
         if (isHybrid && st.unlocked) {
           const tx = cx - medR * 0.76;
           const ty = cy - medR * 0.72;
-          drawSkewPlate(g, tx - 10, ty - 7.5, 20, 15, 3, '#103940', '#7eeada', 1.2);
+          drawMangaPlate(g, tx - 10, ty - 7.5, 20, 15, 3, '#103940', '#7eeada', { shadowX: 2, shadowY: 2.2, inkWidth: 2.2 });
           g.fillStyle = '#d6fff8';
           g.font = `1000 9.5px ${fonts}`;
           g.textAlign = 'center';
@@ -1291,66 +1538,75 @@
           const by = cy - medR * 0.74;
           const dotPulse = 1 + 0.16 * Math.sin(now * 0.007);
           g.beginPath();
-          g.arc(bx, by, 6.2 * dotPulse, 0, TAU);
+          g.arc(bx + 1.5, by + 2, 6.4 * dotPulse, 0, TAU);
+          g.fillStyle = 'rgba(10,6,11,0.82)';
+          g.fill();
+          g.beginPath();
+          g.arc(bx, by, 6.4 * dotPulse, 0, TAU);
           g.fillStyle = readyFakes.length > 0 ? '#fa5430' : '#ffce62';
           g.fill();
-          g.strokeStyle = '#140c0a';
-          g.lineWidth = 1.4;
+          g.strokeStyle = '#110a0d';
+          g.lineWidth = 2.4;
           g.stroke();
         }
 
-        // 7. 推荐目标顶部凌厉斜切悬浮标签
-        if (st.isRecommended) {
-          const tagText = isBoss ? '首领战' : '推荐';
-          const tw = isBoss ? 44 : 36;
-          const th = 16;
-          const tx = cx - tw * 0.5;
-          const ty = cy - medR - th - 5;
-          const tagGrad = g.createLinearGradient(tx, ty, tx, ty + th);
-          if (isBoss) {
-            tagGrad.addColorStop(0, '#ff844b');
-            tagGrad.addColorStop(1, '#d9331c');
-          } else {
-            tagGrad.addColorStop(0, '#fff0a6');
-            tagGrad.addColorStop(1, '#f5a62a');
-          }
-          drawSkewPlate(g, tx, ty, tw, th, 4, tagGrad, '#2b1206', 1.2);
-          g.fillStyle = isBoss ? '#fff7e0' : '#301608';
-          g.font = `1000 10px ${fonts}`;
-          g.textAlign = 'center';
-          g.textBaseline = 'middle';
-          g.fillText(tagText, cx, ty + th * 0.53);
+        // 7. 动态对手事件漫画印章（「踢馆!」「战书!」「叫阵!」「悬赏!」「请柬!」等，替代纯「推荐」）
+        if (!isShop && st.unlocked && !st.cleared && eventTag) {
+          drawMangaEventStamp(g, cx, cy - medR - 6, eventTag, this.W, {
+            isUrgent: isUrgentEvent,
+            isRecommended: st.isRecommended,
+            isBoss,
+            now,
+            seed: node.x * 13 + node.y * 7
+          });
+        } else if (st.isRecommended) {
+          drawMangaEventStamp(g, cx, cy - medR - 6, isBoss ? '首领战' : '推荐', this.W, {
+            isUrgent: isBoss,
+            isRecommended: true,
+            isBoss,
+            now,
+            seed: node.x * 13
+          });
         }
 
-        // 8. 节点下方原版深藏青斜切名牌（精炼完整短地名、动态自适应标牌宽、绝不截字）
+        // 8. 节点下方浓墨漫画硬核名牌（保留 shortName 防截字与自适应宽，2.5px 浓墨描边 + 硬质投影）
         const shortPlace = node.shortName || node.name;
         const titleText = isShop ? shortPlace : `${node.kid} · ${shortPlace}`;
         g.font = `900 ${isBoss ? 11.5 : 10.5}px ${fonts}`;
         const measured = g.measureText(titleText).width;
         const pw = Math.max(70, Math.ceil(measured) + 20);
-        const ph = isBoss ? 21 : 19;
+        const ph = isBoss ? 22 : 20;
         const px = (cx >= -20 && cx <= this.W + 20) ? clamp(cx - pw * 0.5, 6, this.W - pw - 6) : (cx - pw * 0.5);
         const py = pos.y + 4;
 
         const plateBg = !st.unlocked
-          ? 'rgba(13,20,30,0.82)'
+          ? 'rgba(13,20,30,0.88)'
           : isBoss
-            ? 'rgba(42,16,14,0.92)'
+            ? 'rgba(46,15,13,0.96)'
             : isShop
-              ? 'rgba(38,23,14,0.92)'
-              : 'rgba(11,19,30,0.90)';
+              ? 'rgba(44,25,13,0.96)'
+              : 'rgba(13,21,34,0.94)';
         const plateBorder = !st.unlocked
-          ? 'rgba(132,148,168,0.52)'
+          ? 'rgba(132,148,168,0.55)'
           : isSelected
             ? '#7eeada'
             : isBoss
               ? '#ff7d47'
-              : '#e8bd75cc';
+              : '#f0c474';
 
-        drawSkewPlate(g, px, py, pw, ph, 5, plateBg, plateBorder, isSelected ? 1.6 : 1.15);
-        g.fillStyle = !st.unlocked ? '#9aa9ba' : isBoss ? '#ffe7a6' : isShop ? '#ffd884' : '#fff3db';
+        drawMangaPlate(g, px, py, pw, ph, 5, plateBg, plateBorder, {
+          shadowX: 3,
+          shadowY: 3.5,
+          inkWidth: 2.5,
+          innerWidth: isSelected ? 1.55 : 1.15
+        });
         g.textAlign = 'center';
         g.textBaseline = 'middle';
+        g.lineJoin = 'round';
+        g.lineWidth = 2.2;
+        g.strokeStyle = '#0e090d';
+        g.strokeText(titleText, px + pw * 0.5, py + ph * 0.53);
+        g.fillStyle = !st.unlocked ? '#a5b3c4' : isBoss ? '#ffeaab' : isShop ? '#ffdc8a' : '#fff5de';
         g.fillText(titleText, px + pw * 0.5, py + ph * 0.53);
 
         g.restore();
@@ -1370,6 +1626,82 @@
           priority: isBoss ? 2 : 1
         });
       }
+    }
+
+    _drawClearedGlory(g, cx, cy, medR, now, node, st, clearedCount) {
+      const seed = node.x * 19 + node.y * 11;
+      const boost = clamp(0.75 + clearedCount * 0.08, 0.75, 1.35);
+
+      g.save();
+      // 金红暖辉底晕
+      const auraR = medR * 1.62;
+      const aura = g.createRadialGradient(cx, cy, medR * 0.55, cx, cy, auraR);
+      aura.addColorStop(0, st.riskyCleared ? 'rgba(255, 118, 62, 0.34)' : 'rgba(255, 212, 102, 0.28)');
+      aura.addColorStop(0.6, 'rgba(255, 130, 58, 0.14)');
+      aura.addColorStop(1, 'rgba(255, 130, 58, 0)');
+      g.fillStyle = aura;
+      g.beginPath();
+      g.arc(cx, cy, auraR, 0, TAU);
+      g.fill();
+
+      // 细微旋转金红荣耀星芒（四角漫画星）
+      const sparkCount = st.riskyCleared ? 5 : 4;
+      for (let i = 0; i < sparkCount; i++) {
+        const ang = (i / sparkCount) * TAU + now * 0.00055 + seed;
+        const distR = medR + 7.5 + (i % 2) * 4.5 + Math.sin(now * 0.003 + i * 2 + seed) * 1.6;
+        const sx = cx + Math.cos(ang) * distR;
+        const sy = cy + Math.sin(ang) * distR;
+        const tw = 0.55 + 0.45 * Math.sin(now * 0.0048 + i * 1.7 + seed);
+        const r = (3.4 + (i % 2) * 1.4) * boost * (0.72 + 0.28 * tw);
+        g.globalAlpha = 0.55 + 0.42 * tw;
+        drawFourPointSpark(g, sx, sy, r, i % 2 === 0 ? '#ffe57a' : '#ff7b47', '#180a08');
+      }
+      g.restore();
+    }
+
+    _drawCrowdHeatAura(g, cx, cy, medR, now, node, crowdHeat, isPrimary) {
+      const seed = node.x * 23 + node.y * 17;
+      // 围观欢呼光点数随 crowdCount / 通关数自然增多（5 ~ 15 颗）
+      const count = Math.round(clamp((isPrimary ? 6 : 4) + crowdHeat * (isPrimary ? 7 : 4), 4, 15));
+
+      g.save();
+      // 温暖围观热浪扩散光晕
+      const heatR = medR * (1.75 + crowdHeat * 0.35);
+      const pulse = 0.72 + 0.28 * Math.sin(now * 0.0042 + seed);
+      const hg = g.createRadialGradient(cx, cy, medR * 0.4, cx, cy, heatR);
+      hg.addColorStop(0, `rgba(255, 168, 72, ${(0.20 + crowdHeat * 0.14) * pulse})`);
+      hg.addColorStop(0.55, `rgba(255, 96, 48, ${(0.12 + crowdHeat * 0.09) * pulse})`);
+      hg.addColorStop(1, 'rgba(255, 96, 48, 0)');
+      g.fillStyle = hg;
+      g.beginPath();
+      g.arc(cx, cy, heatR, 0, TAU);
+      g.fill();
+
+      // 温暖流动漫画欢呼光点（绕擂台上升涌动）
+      for (let i = 0; i < count; i++) {
+        const phase = ((now * 0.00058 + i / count + (seed % 1)) % 1);
+        const arcA = -PI * 0.85 + ((i * 1.618) % 1) * TAU + Math.sin(now * 0.002 + i) * 0.22;
+        const radial = medR + 6 + phase * (18 + crowdHeat * 8);
+        const px = cx + Math.cos(arcA) * radial;
+        const py = cy + Math.sin(arcA) * radial * 0.78 - phase * 11;
+        const alpha = Math.sin(phase * PI) * (0.62 + crowdHeat * 0.25);
+        const sz = (1.8 + (i % 3) * 0.85) * (0.75 + Math.sin(phase * PI) * 0.4);
+
+        g.globalAlpha = clamp(alpha, 0, 0.92);
+        const col = i % 3 === 0 ? '#ffeb8a' : i % 3 === 1 ? '#ff9642' : '#ff5e3a';
+        if (i % 4 === 0 && isPrimary) {
+          drawFourPointSpark(g, px, py, sz * 1.55, col, '#180a08');
+        } else {
+          g.beginPath();
+          g.arc(px, py, sz, 0, TAU);
+          g.fillStyle = col;
+          g.fill();
+          g.strokeStyle = 'rgba(18, 9, 12, 0.72)';
+          g.lineWidth = 0.9;
+          g.stroke();
+        }
+      }
+      g.restore();
     }
 
     _drawLeavesAndMotes(g, now) {
@@ -1442,6 +1774,7 @@
   // 兼容 `new V4MapRenderer(canvas, opts)`、`new V4MapRenderer.MapRenderer(...)` 与 `V4MapRenderer.create(...)`
   V4MapRenderer.MapRenderer = V4MapRenderer;
   V4MapRenderer.create = (canvas, opts) => new V4MapRenderer(canvas, opts);
+  V4MapRenderer.NODE_EVENT_TAGS = NODE_EVENT_TAGS;
 
   host.V4MapRenderer = V4MapRenderer;
 })(globalThis);

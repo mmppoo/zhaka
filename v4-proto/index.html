@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <title>这卡我炸定了 · v4.0 手感原型</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="bg-backdrop"></div>
+  <main id="app" class="phone-shell" aria-label="这卡我炸定了 v4.0 核心手感原型">
+    <!-- 顶部栏：极简生活化导航 -->
+    <header class="top-bar">
+      <div class="brand">
+        <strong>梧桐小区 · v4 手感台</strong>
+        <span class="wallet-pill" id="walletPill">🪙 零花钱 3元5毛</span>
+      </div>
+      <div class="top-actions">
+        <button type="button" id="sfxBtn" class="icon-pill" title="开关拟声音效">🔊 有声</button>
+      </div>
+    </header>
+
+    <!-- 三大原型体验区切换 -->
+    <nav class="mode-tabs" role="tablist">
+      <button type="button" class="mode-tab active" data-tab="table">🕳️ 旧井盖实拍</button>
+      <button type="button" class="mode-tab" data-tab="shop">🏪 沈婆婆小卖部</button>
+      <button type="button" class="mode-tab" data-tab="bag">🎒 书包卡册 <em id="fakeBadge" class="badge-dot">1</em></button>
+    </nav>
+
+    <!-- ==================== 视图 1：旧井盖 2.5D 物理拍卡台 ==================== -->
+    <section id="view-table" class="view active">
+      <!-- 物理靶场体验局选择 -->
+      <div class="level-strip" id="levelStrip"></div>
+
+      <!-- 小区发小活人气泡区 -->
+      <div class="kid-bar">
+        <div class="kid-avatar" id="kidAvatar"></div>
+        <div class="kid-speech">
+          <div class="kid-meta">
+            <strong id="kidName">阿满</strong>
+            <span id="stageGoal">剩 3 张</span>
+          </div>
+          <p id="kidBubble">“放学别走！我摆了几张边角微翘的卡，看你能不能一掌吹翻！”</p>
+        </div>
+        <button type="button" id="resetStageBtn" class="mini-btn">重摆</button>
+      </div>
+
+      <!-- 2.5D 真物理井盖画布 -->
+      <div class="table-wrap">
+        <canvas id="tableCanvas"></canvas>
+        <div class="aim-banner" id="aimBanner">按住井盖往后拉 · 拍在翘起边外侧可触发风口暴击！</div>
+        <div class="win-banner hidden" id="winBanner">
+          <h3 id="winTitle">这一把炸穿了！</h3>
+          <p id="winSub">阿满服气了，塞给你 5 毛零花钱！</p>
+          <div class="win-btns">
+            <button type="button" id="winNextBtn" class="primary-btn">下一把体验</button>
+            <button type="button" id="winShopBtn" class="ghost-btn">去小卖部拆包</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 种真实物理手法切换 -->
+      <div class="style-row" id="styleRow"></div>
+
+      <!-- 出战手牌（支持带入小卖部拆出与揭漆觉醒的卡！） -->
+      <div class="hand-bar">
+        <div class="hand-cards" id="handCards"></div>
+        <div class="hand-side">
+          <div class="hand-perk" id="handPerk">选择出战卡</div>
+          <button type="button" id="goBagPickBtn" class="mini-btn wide">换卡上场</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 视图 2：沈婆婆小卖部（拆包 & 一毛淘货） ==================== -->
+    <section id="view-shop" class="view">
+      <div class="shop-hero">
+        <div class="shop-quote">
+          <strong>沈婆婆的小卖部</strong>
+          <p>“放学啦？五毛包刚拆新箱，旁边纸箱里还有一毛钱一张的旧散卡，自己翻吧。”</p>
+        </div>
+        <button type="button" id="refillCoinBtn" class="mini-btn">+补2元试玩</button>
+      </div>
+
+      <div class="pack-shelf" id="packShelf"></div>
+
+      <div class="grade-legend">
+        <h4>10 级实体卡金字塔（SSR 绝不进普通卡池！）</h4>
+        <div class="grade-pills" id="gradePills"></div>
+        <p class="legend-note">提示：只有用主角直觉在卡包或一毛散卡筐里发现<strong>「N? 伪标残卡」</strong>，并亲手擦漆逐阶破壳，才能觉醒传说中的 <strong>国运 SSR</strong>！</p>
+      </div>
+    </section>
+
+    <!-- ==================== 视图 3：书包卡册（装配出战 & 亲手擦漆揭伪标） ==================== -->
+    <section id="view-bag" class="view">
+      <div class="bag-head">
+        <div>
+          <strong>我的书包卡册</strong>
+          <small id="bagCount">共 5 张 · 点击装配上井盖，点伪标卡可亲手擦漆破壳</small>
+        </div>
+      </div>
+      <div class="bag-grid" id="bagGrid"></div>
+    </section>
+
+    <!-- ==================== 弹层 1：撕铝箔袋 + 慢搓卡角 ==================== -->
+    <div id="packModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-card pack-modal-card">
+        <header class="modal-head">
+          <div>
+            <strong id="packModalTitle">五毛平装包</strong>
+            <small id="packModalSub">沿锯齿虚线向右撕开</small>
+          </div>
+          <button type="button" id="closePackBtn" class="close-btn">✕</button>
+        </header>
+        <div class="pack-stage-wrap">
+          <canvas id="packCanvas"></canvas>
+          <div id="fakeAlertBanner" class="fake-alert hidden">💓 主角直觉：等等……这张标 N 的破卡沉得反常，边缝里透出暗金裂纹！</div>
+        </div>
+        <div class="pack-footer">
+          <p id="packCardDesc" class="pack-desc">用手指按住封口向右划，感受撕开铝箔袋的手感！</p>
+          <div class="pack-btns">
+            <button type="button" id="packQuickBtn" class="primary-btn">一键撕开</button>
+            <button type="button" id="packPeelNowBtn" class="gold-btn hidden">✨ 立刻亲手擦漆检验！</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 弹层 2：一毛散卡筐淘货 ==================== -->
+    <div id="binModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-card bin-modal-card">
+        <header class="modal-head">
+          <div>
+            <strong>一毛散卡筐 · 主角直觉淘货</strong>
+            <small>拨开旧纸卡，点卡片掂掂重量、细看边角，揪出伪标真神卡！</small>
+          </div>
+          <button type="button" id="closeBinBtn" class="close-btn">✕</button>
+        </header>
+        <div class="bin-box" id="binBox"></div>
+        <div class="bin-inspect" id="binInspect">
+          <div class="inspect-info">
+            <strong id="inspectTitle">点筐里的旧卡掂一下</strong>
+            <p id="inspectDesc">普通纸卡轻飘飘大约 3 克；伪标神卡被误印成 N 废卡，却会重得反常、边缘隐隐发烫！</p>
+          </div>
+          <div class="inspect-actions">
+            <button type="button" id="buyBinCardBtn" class="primary-btn" disabled>花 1 毛淘走</button>
+            <button type="button" id="shuffleBinBtn" class="ghost-btn">换一筐</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 弹层 3：亲手搓拭揭漆觉醒仪式 ==================== -->
+    <div id="peelModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-card peel-modal-card">
+        <header class="modal-head">
+          <div>
+            <strong id="peelTitle">亲手搓拭揭漆</strong>
+            <small id="peelSub">用手指在卡面上来回擦拭，剥掉假印刷涂层！</small>
+          </div>
+          <button type="button" id="closePeelBtn" class="close-btn">✕</button>
+        </header>
+        <div class="peel-stage">
+          <canvas id="peelCanvas"></canvas>
+        </div>
+        <div class="peel-progress-bar"><i id="peelBarFill"></i></div>
+        <div class="peel-footer">
+          <p id="peelDesc">擦除超过 52% 假漆即可彻底破壳晋升！</p>
+          <div class="peel-btns">
+            <button type="button" id="peelAutoBtn" class="ghost-btn">快速擦净</button>
+            <button type="button" id="peelNextStageBtn" class="gold-btn hidden">继续体验下一阶觉醒 »</button>
+            <button type="button" id="peelUseBtn" class="primary-btn hidden">带去井盖实拍！</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 轻提示气泡 -->
+    <div id="toast" class="toast"></div>
+  </main>
+
+  <script src="sfx.js"></script>
+  <script src="cards-v4.js"></script>
+  <script src="physics-v4.js"></script>
+  <script src="pack-v4.js"></script>
+  <script src="app-v4.js"></script>
+</body>
+</html>

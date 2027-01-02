@@ -116,9 +116,9 @@
         if (this.animating) return;
         const p = this._toLocal(e);
 
-        // 10秒猎人狂拍时刻：直接点哪张敌卡就猛拍哪张！
+        // 10秒猎人狂拍时刻：点牌桌任意区域即自动命中最近未翻敌卡，绝不落空！
         if (this.hunterMode) {
-          const hit = this._findNearestTarget(p.x, p.y, 95);
+          const hit = this._findNearestTarget(p.x, p.y, 9999);
           if (hit && this.cb.onHunterSlap) {
             this.cb.onHunterSlap(hit);
           }

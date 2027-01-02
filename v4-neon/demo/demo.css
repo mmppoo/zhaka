@@ -541,8 +541,8 @@ body::before {
 .zk-hunter-btn[hidden] { display: none; }
 
 @keyframes zkPulse {
-  from { transform: scale(1); box-shadow: 0 0 8px rgba(250, 204, 21, 0.45); }
-  to { transform: scale(1.05); box-shadow: 0 0 18px rgba(250, 204, 21, 0.95); }
+  from { box-shadow: 0 0 6px rgba(250, 204, 21, 0.45), inset 0 0 4px rgba(255, 255, 255, 0.2); }
+  to { box-shadow: 0 0 20px rgba(250, 204, 21, 0.98), inset 0 0 10px rgba(254, 240, 138, 0.55); }
 }
 
 /* ==================== 3. 中央 2.5D 物理靶阵牌桌舞台 ==================== */

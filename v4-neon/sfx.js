@@ -402,30 +402,36 @@
     });
   }
 
-  // 连招升级：1~5 阶逐级升调
+  // 连招升级：支持 1~24+ 连逐半音无上限飙升音阶（适配常态连招与 10 秒猎人狂飙）
   function comboUp(level = 1) {
     if (!enabled) return;
     const c = ensureCtx();
     if (!c) return;
-    const lv = Math.max(1, Math.min(5, Math.round(level || 1)));
+    const rawLv = Math.max(1, Math.round(Number(level) || 1));
+    const semi = Math.min(24, rawLv - 1);
     const now = c.currentTime;
-    const scale = [523.25, 587.33, 659.25, 783.99, 1046.5];
-    const base = scale[lv - 1];
-    playSample('chain', 0.94 + lv * 0.1, 0.36 + lv * 0.05);
+    const base = 523.25 * Math.pow(2, semi / 12);
+    playSample('chain', Math.min(1.85, 0.96 + semi * 0.045), Math.min(0.85, 0.36 + semi * 0.025));
 
-    const chord = lv >= 4 ? [base, base * 1.25, base * 1.5] : [base, base * 1.5];
+    const chord = rawLv >= 8
+      ? [base, base * 1.2599, base * 1.4983, base * 2.0]
+      : rawLv >= 4
+        ? [base, base * 1.2599, base * 1.4983]
+        : [base, base * 1.4983];
     chord.forEach((freq, i) => {
       const osc = c.createOscillator();
       const g = c.createGain();
-      osc.type = i === 0 ? 'triangle' : 'sine';
-      const t0 = now + i * 0.042;
-      osc.frequency.setValueAtTime(freq, t0);
-      g.gain.setValueAtTime(0.11 + lv * 0.012, t0);
-      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.24 + lv * 0.03);
+      osc.type = i === 0 ? 'triangle' : (i === 3 ? 'sawtooth' : 'sine');
+      const t0 = now + i * 0.028;
+      osc.frequency.setValueAtTime(Math.min(7040, freq), t0);
+      const peak = Math.min(0.20, (0.105 + Math.min(10, rawLv) * 0.008) * (i === 3 ? 0.45 : 1));
+      const dur = 0.20 + Math.min(8, rawLv) * 0.018;
+      g.gain.setValueAtTime(peak, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
       osc.connect(g);
       g.connect(c.destination);
       osc.start(t0);
-      osc.stop(t0 + 0.28 + lv * 0.03);
+      osc.stop(t0 + dur + 0.02);
     });
   }
 
@@ -1190,6 +1196,379 @@
     });
   }
 
+  /* ==================== v6.0 国运真名觉醒 × 10秒猎人时刻 × 旧物跳表拟声（纯 WebAudio 零请求合成） ==================== */
+
+  // 8. 真名觉醒金石炸裂音：古剑蓄鸣 -> 假标纸石崩碎 -> 洪钟大吕五声金石绽放
+  function trueNameAwaken(gradeId = 'HR') {
+    if (!enabled) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime;
+    const isSSR = gradeId === 'SSR' || gradeId === 8;
+
+    // 阶段一 (0~190ms)：古青铜剑鸣蓄势攀升
+    [220, 330].forEach((f0, idx) => {
+      const osc = c.createOscillator();
+      const bp = c.createBiquadFilter();
+      const g = c.createGain();
+      osc.type = idx === 0 ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(f0, now);
+      osc.frequency.exponentialRampToValueAtTime(f0 * 5.2, now + 0.19);
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(680, now);
+      bp.frequency.exponentialRampToValueAtTime(4200, now + 0.19);
+      bp.Q.value = 3.8;
+      g.gain.setValueAtTime(0.01, now);
+      g.gain.linearRampToValueAtTime(idx === 0 ? 0.20 : 0.14, now + 0.17);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.connect(bp);
+      bp.connect(g);
+      g.connect(c.destination);
+      osc.start(now);
+      osc.stop(now + 0.23);
+    });
+
+    // 阶段二 (185~290ms)：假 N/R 封标金石炸裂（清脆三叠金属碎裂 + 撕纸爆响）
+    const tShatter = now + 0.185;
+    [
+      { dt: 0,     f: 2480, dur: 0.065, vol: 0.22 },
+      { dt: 0.024, f: 3720, dur: 0.072, vol: 0.19 },
+      { dt: 0.048, f: 5280, dur: 0.085, vol: 0.16 }
+    ].forEach((hit) => {
+      const t0 = tShatter + hit.dt;
+      const osc = c.createOscillator();
+      const hi = c.createOscillator();
+      const g = c.createGain();
+      osc.type = 'triangle';
+      hi.type = 'sine';
+      osc.frequency.setValueAtTime(hit.f, t0);
+      osc.frequency.exponentialRampToValueAtTime(hit.f * 0.54, t0 + hit.dur);
+      hi.frequency.setValueAtTime(hit.f * 1.414, t0);
+      g.gain.setValueAtTime(hit.vol, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + hit.dur);
+      osc.connect(g);
+      hi.connect(g);
+      g.connect(c.destination);
+      osc.start(t0);
+      hi.start(t0);
+      osc.stop(t0 + hit.dur + 0.01);
+      hi.stop(t0 + hit.dur + 0.01);
+    });
+
+    if (noiseBuf) {
+      const burst = c.createBufferSource();
+      const bf = c.createBiquadFilter();
+      const bg = c.createGain();
+      burst.buffer = noiseBuf;
+      bf.type = 'bandpass';
+      bf.Q.value = 1.5;
+      bf.frequency.setValueAtTime(3400, tShatter);
+      bf.frequency.exponentialRampToValueAtTime(920, tShatter + 0.14);
+      bg.gain.setValueAtTime(0.38, tShatter);
+      bg.gain.exponentialRampToValueAtTime(0.001, tShatter + 0.15);
+      burst.connect(bf);
+      bf.connect(bg);
+      bg.connect(c.destination);
+      burst.start(tShatter, Math.random() * 0.4, 0.16);
+    }
+
+    // 阶段三 (235~1150ms)：青铜洪钟重锤低音 + 华夏宫商角徵羽金石大吕和弦 (D4-A4-D5-E5-A5-D6)
+    const tBell = now + 0.235;
+    const sub = c.createOscillator();
+    const subG = c.createGain();
+    sub.type = 'sine';
+    sub.frequency.setValueAtTime(146.83, tBell);
+    sub.frequency.exponentialRampToValueAtTime(48.99, tBell + 0.55);
+    subG.gain.setValueAtTime(isSSR ? 0.56 : 0.46, tBell);
+    subG.gain.exponentialRampToValueAtTime(0.001, tBell + 0.60);
+    sub.connect(subG);
+    subG.connect(c.destination);
+    sub.start(tBell);
+    sub.stop(tBell + 0.62);
+
+    const bronzeNotes = [
+      { dt: 0,     freq: 293.66, type: 'triangle', vol: 0.17, dur: 0.72 },
+      { dt: 0.018, freq: 440.00, type: 'triangle', vol: 0.15, dur: 0.70 },
+      { dt: 0.036, freq: 587.33, type: 'sawtooth', vol: 0.10, dur: 0.66 },
+      { dt: 0.056, freq: 659.25, type: 'sine',     vol: 0.13, dur: 0.64 },
+      { dt: 0.078, freq: 880.00, type: 'triangle', vol: 0.14, dur: 0.68 },
+      { dt: 0.102, freq: 1174.66, type: 'sine',    vol: 0.12, dur: 0.72 }
+    ];
+    if (isSSR) {
+      bronzeNotes.push(
+        { dt: 0.130, freq: 1760.00, type: 'sine', vol: 0.10, dur: 0.78 },
+        { dt: 0.158, freq: 2349.32, type: 'sine', vol: 0.08, dur: 0.82 }
+      );
+    }
+    bronzeNotes.forEach((n) => {
+      const t0 = tBell + n.dt;
+      const osc = c.createOscillator();
+      const f = c.createBiquadFilter();
+      const g = c.createGain();
+      osc.type = n.type;
+      osc.frequency.setValueAtTime(n.freq * 1.006, t0);
+      osc.frequency.exponentialRampToValueAtTime(n.freq, t0 + 0.07);
+      f.type = 'lowpass';
+      f.frequency.setValueAtTime(n.type === 'sawtooth' ? 2800 : 5600, t0);
+      g.gain.setValueAtTime(0.005, t0);
+      g.gain.linearRampToValueAtTime(n.vol, t0 + 0.018);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + n.dur);
+      osc.connect(f);
+      f.connect(g);
+      g.connect(c.destination);
+      osc.start(t0);
+      osc.stop(t0 + n.dur + 0.02);
+    });
+
+    vibrate(isSSR ? [35, 30, 60] : [25, 25, 42]);
+  }
+
+  // 9. 10秒猎人时刻拔栓觉醒：双连重锤心跳 + 金属拔栓脆响 + 紧凑战鼓铜管点火
+  function hunterStart() {
+    if (!enabled) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime;
+
+    // 双连胸腔重锤心跳（咚-咚！）
+    [0, 0.125].forEach((off, idx) => {
+      const t0 = now + off;
+      const heart = c.createOscillator();
+      const hg = c.createGain();
+      heart.type = 'sine';
+      heart.frequency.setValueAtTime(idx === 0 ? 104 : 124, t0);
+      heart.frequency.exponentialRampToValueAtTime(36, t0 + 0.11);
+      hg.gain.setValueAtTime(idx === 0 ? 0.44 : 0.52, t0);
+      hg.gain.exponentialRampToValueAtTime(0.001, t0 + 0.12);
+      heart.connect(hg);
+      hg.connect(c.destination);
+      heart.start(t0);
+      heart.stop(t0 + 0.13);
+    });
+
+    // 175ms 金属保险栓弹开脆响（咔-嚓！）
+    [
+      { dt: 0.175, f1: 1680, f2: 2940, vol: 0.20 },
+      { dt: 0.210, f1: 2350, f2: 4120, vol: 0.24 }
+    ].forEach((pin) => {
+      const t0 = now + pin.dt;
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(pin.f1, t0);
+      osc.frequency.exponentialRampToValueAtTime(pin.f2, t0 + 0.028);
+      g.gain.setValueAtTime(pin.vol * 0.6, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.036);
+      osc.connect(g);
+      g.connect(c.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.04);
+
+      if (noiseBuf) {
+        const n = c.createBufferSource();
+        const hp = c.createBiquadFilter();
+        const ng = c.createGain();
+        n.buffer = noiseBuf;
+        hp.type = 'highpass';
+        hp.frequency.setValueAtTime(3400, t0);
+        ng.gain.setValueAtTime(pin.vol, t0);
+        ng.gain.exponentialRampToValueAtTime(0.001, t0 + 0.032);
+        n.connect(hp);
+        hp.connect(ng);
+        ng.connect(c.destination);
+        n.start(t0, Math.random() * 0.6, 0.036);
+      }
+    });
+
+    // 255ms 战鼓重拍点火 + 猎人疾走号角 (E5 + B5 + E6)
+    const tDrop = now + 0.255;
+    const kick = c.createOscillator();
+    const kg = c.createGain();
+    kick.type = 'triangle';
+    kick.frequency.setValueAtTime(190, tDrop);
+    kick.frequency.exponentialRampToValueAtTime(42, tDrop + 0.16);
+    kg.gain.setValueAtTime(0.50, tDrop);
+    kg.gain.exponentialRampToValueAtTime(0.001, tDrop + 0.18);
+    kick.connect(kg);
+    kg.connect(c.destination);
+    kick.start(tDrop);
+    kick.stop(tDrop + 0.19);
+
+    [659.25, 987.77, 1318.51].forEach((freq, i) => {
+      const osc = c.createOscillator();
+      const lp = c.createBiquadFilter();
+      const g = c.createGain();
+      osc.type = i < 2 ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(freq * 0.98, tDrop);
+      osc.frequency.exponentialRampToValueAtTime(freq, tDrop + 0.03);
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(3400, tDrop);
+      lp.frequency.exponentialRampToValueAtTime(1600, tDrop + 0.28);
+      g.gain.setValueAtTime(i === 0 ? 0.15 : 0.11, tDrop);
+      g.gain.exponentialRampToValueAtTime(0.001, tDrop + 0.30);
+      osc.connect(lp);
+      lp.connect(g);
+      g.connect(c.destination);
+      osc.start(tDrop);
+      osc.stop(tDrop + 0.32);
+    });
+
+    vibrate([30, 20, 45]);
+  }
+
+  // 10. 10秒猎人紧凑鼓点节拍与末 3 秒倒计时警报心跳
+  function hunterBeat(stepIdx = 0) {
+    if (!enabled) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime;
+    const isSnare = (stepIdx % 2) === 1;
+
+    const kick = c.createOscillator();
+    const kg = c.createGain();
+    kick.type = 'sine';
+    kick.frequency.setValueAtTime(isSnare ? 168 : 132, now);
+    kick.frequency.exponentialRampToValueAtTime(44, now + 0.075);
+    kg.gain.setValueAtTime(isSnare ? 0.18 : 0.26, now);
+    kg.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+    kick.connect(kg);
+    kg.connect(c.destination);
+    kick.start(now);
+    kick.stop(now + 0.09);
+
+    if (noiseBuf) {
+      const hat = c.createBufferSource();
+      const hf = c.createBiquadFilter();
+      const hg = c.createGain();
+      hat.buffer = noiseBuf;
+      hf.type = isSnare ? 'bandpass' : 'highpass';
+      hf.frequency.setValueAtTime(isSnare ? 2400 : 5200, now);
+      hf.Q.value = 1.6;
+      hg.gain.setValueAtTime(isSnare ? 0.14 : 0.08, now);
+      hg.gain.exponentialRampToValueAtTime(0.001, now + (isSnare ? 0.065 : 0.032));
+      hat.connect(hf);
+      hf.connect(hg);
+      hg.connect(c.destination);
+      hat.start(now, Math.random() * 0.7, 0.07);
+    }
+  }
+
+  function hunterWarnTick(remainSec = 3.0) {
+    if (!enabled) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime;
+    const rem = Math.max(0.1, Math.min(3.5, Number(remainSec) || 3.0));
+    const urgency = 1 - Math.min(1, (rem - 0.3) / 2.7);
+
+    // 紧迫重锤心跳
+    const beat = c.createOscillator();
+    const bg = c.createGain();
+    beat.type = 'triangle';
+    beat.frequency.setValueAtTime(125 + urgency * 38, now);
+    beat.frequency.exponentialRampToValueAtTime(42, now + 0.095);
+    bg.gain.setValueAtTime(0.32 + urgency * 0.14, now);
+    bg.gain.exponentialRampToValueAtTime(0.001, now + 0.105);
+    beat.connect(bg);
+    bg.connect(c.destination);
+    beat.start(now);
+    beat.stop(now + 0.115);
+
+    // 红白频闪高频急促双音警报滴答
+    const basePing = 1567.98 + urgency * 525;
+    [0, 0.055].forEach((dt, idx) => {
+      const t0 = now + dt;
+      const ping = c.createOscillator();
+      const pg = c.createGain();
+      ping.type = idx === 0 ? 'triangle' : 'sine';
+      ping.frequency.setValueAtTime(basePing * (idx === 1 ? 1.25 : 1.0), t0);
+      pg.gain.setValueAtTime(0.13 + urgency * 0.05, t0);
+      pg.gain.exponentialRampToValueAtTime(0.001, t0 + 0.052);
+      ping.connect(pg);
+      pg.connect(c.destination);
+      ping.start(t0);
+      ping.stop(t0 + 0.06);
+    });
+  }
+
+  // 11. 压桌旧物逐槽跳表叮当升调音（左加清脆玉算珠，右乘璀璨高八度金铃）
+  function relicPing(idx = 0, isXMult = false) {
+    if (!enabled) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime;
+    const slot = Math.max(0, Math.min(8, Math.round(Number(idx) || 0)));
+    const scale = [1046.50, 1174.66, 1318.51, 1567.98, 1760.00, 2093.00, 2349.32, 2637.02, 3135.96];
+    const freq = scale[slot];
+
+    // 玉石/铜算珠清脆敲击瞬态
+    const body = c.createOscillator();
+    const bg = c.createGain();
+    body.type = 'triangle';
+    body.frequency.setValueAtTime(freq, now);
+    body.frequency.exponentialRampToValueAtTime(freq * 1.012, now + 0.14);
+    bg.gain.setValueAtTime(isXMult ? 0.19 : 0.15, now);
+    bg.gain.exponentialRampToValueAtTime(0.001, now + (isXMult ? 0.28 : 0.18));
+    body.connect(bg);
+    bg.connect(c.destination);
+    body.start(now);
+    body.stop(now + 0.30);
+
+    // 泛音金鸣（右排 xMult 旧物叠加纯五度 + 高八度璀璨双泛音）
+    const overtones = isXMult ? [freq * 1.4983, freq * 2.0] : [freq * 1.4983];
+    overtones.forEach((ofreq, i) => {
+      const hi = c.createOscillator();
+      const hg = c.createGain();
+      hi.type = i === 1 ? 'triangle' : 'sine';
+      const t0 = now + i * 0.018;
+      hi.frequency.setValueAtTime(Math.min(7500, ofreq), t0);
+      hg.gain.setValueAtTime(isXMult ? 0.12 : 0.08, t0);
+      hg.gain.exponentialRampToValueAtTime(0.001, t0 + (isXMult ? 0.26 : 0.15));
+      hi.connect(hg);
+      hg.connect(c.destination);
+      hi.start(t0);
+      hi.stop(t0 + 0.28);
+    });
+  }
+
+  // 12. 首败浮动彩池碎裂音效（纯 WebAudio 兜底）
+  function potShatter() {
+    if (!enabled) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime;
+    if (noiseBuf) {
+      const n = c.createBufferSource();
+      const bp = c.createBiquadFilter();
+      const g = c.createGain();
+      n.buffer = noiseBuf;
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(3200, now);
+      bp.frequency.exponentialRampToValueAtTime(750, now + 0.26);
+      bp.Q.value = 1.4;
+      g.gain.setValueAtTime(0.32, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      n.connect(bp);
+      bp.connect(g);
+      g.connect(c.destination);
+      n.start(now, Math.random() * 0.5, 0.3);
+    }
+    [2860, 2140, 1620, 1180].forEach((f, i) => {
+      const osc = c.createOscillator();
+      const g = c.createGain();
+      osc.type = 'triangle';
+      const t0 = now + i * 0.038;
+      osc.frequency.setValueAtTime(f, t0);
+      osc.frequency.exponentialRampToValueAtTime(f * 0.55, t0 + 0.09);
+      g.gain.setValueAtTime(0.14, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.10);
+      osc.connect(g);
+      g.connect(c.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.11);
+    });
+  }
+
   function vibrate(ms) {
     if (enabled && host.GameDevice?.pulse) {
       host.GameDevice.pulse(Math.min(60, Array.isArray(ms) ? ms[0] : ms));
@@ -1224,6 +1603,12 @@
     p5AllOut,
     p5Tick,
     p5Awaken,
+    trueNameAwaken,
+    hunterStart,
+    hunterBeat,
+    hunterWarnTick,
+    relicPing,
+    potShatter,
     vibrate
   };
 })(globalThis);

@@ -192,25 +192,32 @@
       '.p5-allout-title .p5-r-ch{border-width:3px;padding:0.06em 0.16em;}',
       '.p5-allout-sub{display:inline-flex;align-items:center;gap:8px;padding:6px 16px 6px 14px;background:#0B0B0F;color:#FAF6EE;border:2.5px solid #FAF6EE;border-left:8px solid #FFD43B;box-shadow:5px 5px 0 #0B0B0F;font-size:13px;font-weight:1000;font-style:italic;letter-spacing:1.4px;transform:skewX(-12deg) rotate(-5deg);will-change:transform,opacity;}',
       '.p5-allout-loser{position:absolute;right:16px;bottom:48px;max-width:236px;z-index:6;padding:8px 14px;background:#0B0B0F;color:#FAF6EE;border:2.5px solid #FAF6EE;border-right:6px solid #E60012;box-shadow:4px 4px 0 rgba(11,11,15,0.85);font-size:13px;font-weight:900;font-style:italic;line-height:1.35;transform:rotate(-2.5deg) skewX(-6deg);will-change:transform,opacity;}',
-      /* 撕裂假面 AWAKENING DOM 层 */
+      /* 撕裂假面 AWAKENING / 真名觉醒撕假标 DOM 层 */
       '.p5-awaken-root{position:absolute;inset:0;overflow:hidden;overflow:clip;display:flex;flex-direction:column;align-items:center;justify-content:center;will-change:opacity;}',
-      '.p5-awaken-ghost{position:absolute;top:44%;left:50%;transform:translate(-50%,-50%) rotate(-5deg);padding:6px 18px;background:#0B0B0F;color:#3CE8D5;border:2.5px solid #3CE8D5;box-shadow:4px 4px 0 #0B0B0F;font-size:20px;font-weight:1000;font-style:italic;letter-spacing:2px;white-space:nowrap;z-index:3;will-change:transform,opacity;}',
-      '.p5-awaken-ribbon{position:absolute;left:-46px;right:-46px;height:36px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:1000;font-style:italic;letter-spacing:2.4px;white-space:nowrap;z-index:7;will-change:transform,opacity;}',
-      '.p5-awaken-ribbon.r1{top:calc(50% - 274px);background:#E60012;color:#FAF6EE;border-top:3px solid #0B0B0F;border-bottom:3px solid #FAF6EE;box-shadow:0 5px 0 #0B0B0F;}',
-      '.p5-awaken-ribbon.r2{bottom:calc(50% - 284px);background:#0B0B0F;color:#FFD43B;border-top:3px solid #3CE8D5;border-bottom:3px solid #FFD43B;box-shadow:0 5px 0 rgba(11,11,15,0.85);}',
-      '.p5-awaken-card-stage{position:relative;z-index:5;width:168px;height:234px;border-radius:6px;background:#0B0B0F;border:3.5px solid #FAF6EE;box-shadow:0 0 0 3px #0B0B0F,0 0 28px rgba(60,232,213,0.72),8px 10px 0 #0B0B0F;overflow:hidden;will-change:transform,opacity;margin-bottom:18px;}',
+      '.p5-awaken-ghost{position:absolute;top:43%;left:50%;transform:translate(-50%,-50%) rotate(-6deg);display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 20px;background:#1d1b18;color:#b8b0a0;border:2.5px dashed #8c8270;box-shadow:5px 5px 0 #0B0B0F;z-index:4;will-change:transform,opacity;}',
+      '.p5-awaken-ghost-tag{padding:2px 8px;background:#3a352f;color:#d6cec0;border:1.5px solid #0B0B0F;font-size:11px;font-weight:1000;letter-spacing:1.5px;transform:rotate(4deg);}',
+      '.p5-awaken-ghost-name{font-size:21px;font-weight:1000;font-style:italic;letter-spacing:2px;color:#e6dfd3;white-space:nowrap;}',
+      '.p5-awaken-ghost-seal{font-size:11px;font-weight:1000;color:#d9483b;border:1.5px solid #d9483b;padding:1px 7px;transform:rotate(-8deg);letter-spacing:2px;}',
+      '.p5-awaken-quote{position:absolute;top:64px;left:12px;right:12px;z-index:8;padding:8px 13px;background:#0B0B0F;color:#FAF6EE;border:2.5px solid #FAF6EE;border-left:7px solid #E60012;box-shadow:4px 4px 0 #E60012,7px 7px 0 #0B0B0F;font-size:13.5px;font-weight:1000;font-style:italic;line-height:1.38;text-align:center;transform:skewX(-6deg);will-change:transform,opacity;}',
+      '.p5-awaken-quote b{color:#FFD43B;}',
+      '.p5-awaken-ribbon{position:absolute;left:-46px;right:-46px;height:34px;display:flex;align-items:center;justify-content:center;font-size:13.5px;font-weight:1000;font-style:italic;letter-spacing:2.2px;white-space:nowrap;z-index:7;will-change:transform,opacity;}',
+      '.p5-awaken-ribbon.r1{top:calc(50% - 252px);background:#E60012;color:#FAF6EE;border-top:3px solid #0B0B0F;border-bottom:3px solid #FAF6EE;box-shadow:0 5px 0 #0B0B0F;}',
+      '.p5-awaken-ribbon.r2{bottom:calc(50% - 282px);background:#0B0B0F;color:#FFD43B;border-top:3px solid #FFD43B;border-bottom:3px solid #E60012;box-shadow:0 5px 0 rgba(11,11,15,0.85);}',
+      '.p5-awaken-card-stage{position:relative;z-index:5;width:168px;height:235px;border-radius:4px;background:#0B0B0F;border:3.5px solid #FFD43B;box-shadow:0 0 0 3px #0B0B0F,0 0 32px rgba(255,212,59,0.78),8px 10px 0 #0B0B0F;overflow:hidden;will-change:transform,opacity;margin-top:26px;margin-bottom:14px;}',
+      '.p5-awaken-card-stage.is-ssr{border-color:#FF2436;box-shadow:0 0 0 3px #FFD43B,0 0 42px rgba(230,0,18,0.92),8px 10px 0 #0B0B0F;}',
       '.p5-awaken-card-img{width:100%;height:100%;display:block;object-fit:cover;object-position:center 20%;}',
       '.p5-awaken-card-img.fit-contain{object-fit:contain;object-position:center center;background:#0B0B0F;}',
-      '.p5-awaken-card-fallback{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(circle at 50% 40%,#1d3c47 0%,#0B0B0F 80%);color:#FFD43B;font-size:26px;font-weight:1000;font-style:italic;}',
-      '.p5-awaken-grade{position:absolute;top:8px;left:8px;z-index:4;padding:3px 9px;background:#E60012;color:#FFD43B;border:2.5px solid #0B0B0F;box-shadow:3px 3px 0 #0B0B0F;font-size:15px;font-weight:1000;font-style:italic;transform:skewX(-10deg);letter-spacing:1px;}',
-      '.p5-awaken-meta{position:relative;z-index:6;display:flex;flex-direction:column;align-items:center;gap:10px;padding:0 16px;text-align:center;will-change:transform,opacity;}',
-      '.p5-awaken-old{font-size:12px;font-weight:900;color:#FAF6EE;opacity:0.82;text-decoration:line-through;background:#0B0B0F;padding:2px 10px;border:1.5px solid #3CE8D5;transform:skewX(-8deg);}',
-      '.p5-awaken-new{font-size:29px;filter:drop-shadow(4px 4px 0 #0B0B0F);}',
-      '.p5-awaken-atk{display:inline-flex;align-items:center;gap:8px;padding:6px 16px;background:#0B0B0F;border:2.5px solid #FFD43B;box-shadow:4px 4px 0 #E60012;transform:skewX(-10deg);font-family:"Avenir Next Condensed",Impact,sans-serif;}',
-      '.p5-awaken-atk .lbl{font-size:11px;color:#3CE8D5;font-weight:1000;letter-spacing:1.2px;}',
-      '.p5-awaken-atk .old-n{font-size:19px;color:#9ea8b8;font-weight:900;}',
+      '.p5-awaken-card-canvas{width:100%;height:100%;display:block;}',
+      '.p5-awaken-card-fallback{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(circle at 50% 40%,#4a1219 0%,#0B0B0F 82%);color:#FFD43B;font-size:24px;font-weight:1000;font-style:italic;padding:8px;text-align:center;}',
+      '.p5-awaken-grade{position:absolute;top:7px;left:7px;z-index:4;padding:3px 9px;background:#E60012;color:#FFD43B;border:2.5px solid #0B0B0F;box-shadow:3px 3px 0 #0B0B0F;font-size:13.5px;font-weight:1000;font-style:italic;transform:skewX(-10deg);letter-spacing:1px;}',
+      '.p5-awaken-meta{position:relative;z-index:6;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 16px;text-align:center;will-change:transform,opacity;}',
+      '.p5-awaken-old{font-size:12px;font-weight:900;color:#FAF6EE;opacity:0.88;text-decoration:line-through;background:#0B0B0F;padding:2px 10px;border:1.5px solid #E60012;transform:skewX(-8deg);}',
+      '.p5-awaken-new{font-size:27px;filter:drop-shadow(4px 4px 0 #0B0B0F);}',
+      '.p5-awaken-atk{display:inline-flex;align-items:center;gap:8px;padding:5px 15px;background:#0B0B0F;border:2.5px solid #FFD43B;box-shadow:4px 4px 0 #E60012;transform:skewX(-10deg);font-family:"Avenir Next Condensed",Impact,sans-serif;}',
+      '.p5-awaken-atk .lbl{font-size:11px;color:#3CE8D5;font-weight:1000;letter-spacing:1px;}',
+      '.p5-awaken-atk .old-n{font-size:18px;color:#9ea8b8;font-weight:900;}',
       '.p5-awaken-atk .arr{display:inline-flex;align-items:center;color:#E60012;width:18px;height:14px;}',
-      '.p5-awaken-atk .new-n{font-size:30px;color:#FFD43B;font-weight:1000;min-width:2.1ch;text-align:right;text-shadow:2px 2px 0 #0B0B0F;}',
+      '.p5-awaken-atk .new-n{font-size:29px;color:#FFD43B;font-weight:1000;min-width:2.1ch;text-align:right;text-shadow:2px 2px 0 #0B0B0F;}',
       '.p5-awaken-atk .delta{font-size:13px;color:#FAF6EE;background:#E60012;padding:1px 6px;font-weight:1000;}',
       /* 预告信 3D 飞旋拍桌与震屏 */
       '@keyframes p5CardSlam3D{0%{opacity:0;transform:perspective(900px) translate3d(96px,-180px,140px) rotateX(46deg) rotateY(-24deg) rotateZ(-30deg) scale(1.42);}62%{opacity:1;transform:perspective(900px) translate3d(-4px,8px,0) rotateX(-6deg) rotateY(4deg) rotateZ(2.5deg) scale(0.95);}80%{opacity:1;transform:perspective(900px) translate3d(2px,-3px,0) rotateX(2deg) rotateY(-1deg) rotateZ(-1.2deg) scale(1.02);}100%{opacity:1;transform:perspective(900px) translate3d(0,0,0) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1);}}',
@@ -1492,57 +1499,61 @@
     });
   }
 
-  /* ==================== API 5: 伪标破壳 / 大奖揭面「撕裂假面 AWAKENING」(900ms) ==================== */
+  /* ==================== API 5: 真名觉醒撕假标「不呼真名不显圣 · AWAKENING」(1080ms) ==================== */
 
   function awakeningMaskRip(opts) {
     const options = opts && typeof opts === 'object' ? opts : {};
-    const duration = Math.max(520, Number(options.duration) || 900);
-    const scaleT = duration / 900;
-    const tCrackEnd = Math.round(300 * scaleT);
-    const tFlashEnd = Math.round(370 * scaleT);
-    const tExitStart = Math.round(835 * scaleT);
+    const duration = Math.max(560, Number(options.duration) || 1080);
+    const scaleT = duration / 1080;
+    const tCrackEnd = Math.round(330 * scaleT);
+    const tFlashEnd = Math.round(410 * scaleT);
+    const tExitStart = Math.round(990 * scaleT);
 
-    const oldTitle = String(options.oldTitle || '灰壳残麟');
-    const newTitle = String(options.newTitle || '赤焰幼麟');
-    const grade = String(options.grade || 'SR');
-    const oldAtk = Number(options.oldAtk != null ? options.oldAtk : 36) || 0;
-    const newAtk = Number(options.newAtk != null ? options.newAtk : 88) || 0;
+    const oldTitle = String(options.oldTitle || '摇扇村夫');
+    const newTitle = String(options.newTitle || '卧龙·诸葛亮');
+    const grade = String(options.grade || '⑤HR');
+    const fakeGradeTag = String(options.fakeGradeTag || '①N · 世俗错标');
+    const trueCallQuote = String(options.trueCallQuote || '').trim();
+    const isSSR = /SSR/i.test(grade);
+    const oldAtk = Number(options.oldAtk != null ? options.oldAtk : 20) || 0;
+    const newAtk = Number(options.newAtk != null ? options.newAtk : 135) || 0;
     const deltaAtk = newAtk - oldAtk;
-    const tag = String(options.tag || 'AWAKENING // 破壳觉醒');
+    const tag = String(options.tag || (isSSR ? 'DESTINY SSR // 国运真神降世' : 'TRUE NAME // 真名破标显圣'));
 
-    // cardImg 支持字符串 URL/dataURL 或 HTMLCanvasElement
+    // 优先直接挂载外部绘制好的 Canvas（零 toDataURL 脏画布跨域风险！）
+    const directCanvas = (options.cardCanvas && typeof options.cardCanvas.getContext === 'function')
+      ? options.cardCanvas
+      : ((options.cardImg && typeof options.cardImg.getContext === 'function') ? options.cardImg : null);
+
     let resolvedImgSrc = '';
     let useContain = false;
-    if (typeof options.cardImg === 'string') {
+    if (!directCanvas && typeof options.cardImg === 'string') {
       resolvedImgSrc = safeImgSrc(options.cardImg);
       useContain = /^data:image\//i.test(resolvedImgSrc);
-    } else if (options.cardImg && typeof options.cardImg.toDataURL === 'function') {
-      try {
-        resolvedImgSrc = options.cardImg.toDataURL();
-        useContain = true;
-      } catch (_) {
-        resolvedImgSrc = '';
-      }
     }
     if (options.cardFit === 'contain') useContain = true;
     else if (options.cardFit === 'cover') useContain = false;
 
-    // 预生成 24 颗爆发火花星屑
+    // 预生成 26 颗爆发火花星屑与撕碎的假标贴纸残片
     const sparks = [];
-    for (let i = 0; i < 24; i++) {
-      const ang = (i / 24) * Math.PI * 2 + (seededNoise(i * 19.3) - 0.5) * 0.25;
-      const spd = 160 + seededNoise(i * 31.7 + 3) * 280;
+    for (let i = 0; i < 26; i++) {
+      const ang = (i / 26) * Math.PI * 2 + (seededNoise(i * 19.3) - 0.5) * 0.25;
+      const spd = 175 + seededNoise(i * 31.7 + 3) * 310;
       sparks.push({
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd,
-        size: 5 + seededNoise(i * 47.1 + 7) * 9,
+        size: 5.5 + seededNoise(i * 47.1 + 7) * 10,
         rot0: seededNoise(i * 61.9) * Math.PI * 2,
-        color: i % 3 === 0 ? PALETTE.cyan : (i % 3 === 1 ? PALETTE.gold : PALETTE.white)
+        isPaperShard: i % 4 === 0,
+        color: isSSR
+          ? (i % 2 === 0 ? PALETTE.gold : PALETTE.redBright)
+          : (i % 3 === 0 ? PALETTE.gold : (i % 3 === 1 ? PALETTE.redBright : PALETTE.white))
       });
     }
 
     let rootEl = null;
     let ghostEl = null;
+    let quoteEl = null;
     let r1El = null;
     let r2El = null;
     let cardEl = null;
@@ -1558,35 +1569,48 @@
       onDone: options.onDone,
       layerMode: 'active',
       setup() {
-        sfx('p5Awaken');
+        if (host.V4SFX && typeof host.V4SFX.trueNameAwaken === 'function') {
+          sfx('trueNameAwaken');
+        } else {
+          sfx('p5Awaken');
+        }
         if (!layerEl) return;
 
         const imgClass = useContain ? 'p5-awaken-card-img fit-contain' : 'p5-awaken-card-img';
-        const imgHtml = resolvedImgSrc
+        const imgHtml = (!directCanvas && resolvedImgSrc)
           ? '<img class="' + imgClass + '" data-role="card-img" src="' + escapeHtml(resolvedImgSrc) + '" alt="">'
           : '';
-        const fbDisplay = resolvedImgSrc ? 'none' : 'flex';
+        const fbDisplay = (directCanvas || resolvedImgSrc) ? 'none' : 'flex';
         const deltaHtml = deltaAtk > 0 ? '<span class="delta">+' + deltaAtk + '</span>' : '';
-        const oldTitleHtml = oldTitle ? '<div class="p5-awaken-old">' + escapeHtml(oldTitle) + '</div>' : '';
+        const oldTitleHtml = oldTitle ? '<div class="p5-awaken-old">撕碎伪标：' + escapeHtml(fakeGradeTag) + ' · ' + escapeHtml(oldTitle) + '</div>' : '';
+        const quoteHtml = trueCallQuote
+          ? '<div class="p5-awaken-quote" data-role="quote">' + escapeHtml(trueCallQuote) + '</div>'
+          : '';
         const arrowSvg = '<svg viewBox="0 0 20 14" aria-hidden="true"><path d="M1 7h12M9 2l6 5-6 5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/></svg>';
 
         layerEl.innerHTML =
           '<div class="p5-awaken-root" data-role="root">' +
-            '<div class="p5-awaken-ghost" data-role="ghost">' + escapeHtml(oldTitle || newTitle) + '</div>' +
+            quoteHtml +
+            '<div class="p5-awaken-ghost" data-role="ghost">' +
+              '<span class="p5-awaken-ghost-tag">' + escapeHtml(fakeGradeTag) + '</span>' +
+              '<span class="p5-awaken-ghost-name">' + escapeHtml(oldTitle || newTitle) + '</span>' +
+              '<span class="p5-awaken-ghost-seal">无灵废画</span>' +
+            '</div>' +
             '<div class="p5-awaken-ribbon r1" data-role="r1">' + escapeHtml(tag) + '</div>' +
             '<div class="p5-awaken-ribbon r2" data-role="r2">' + escapeHtml(grade) + ' // ' + escapeHtml(newTitle) + '</div>' +
-            '<div class="p5-awaken-card-stage" data-role="card">' +
-              '<span class="p5-awaken-grade">' + escapeHtml(grade) + '</span>' +
+            '<div class="p5-awaken-card-stage' + (isSSR ? ' is-ssr' : '') + '" data-role="card">' +
+              (directCanvas ? '' : '<span class="p5-awaken-grade">' + escapeHtml(grade) + '</span>') +
               imgHtml +
               '<div class="p5-awaken-card-fallback" data-role="card-fb" style="display:' + fbDisplay + '">' +
                 '<span>' + escapeHtml(grade) + '</span>' +
+                '<small style="font-size:15px;color:#FAF6EE">' + escapeHtml(newTitle) + '</small>' +
               '</div>' +
             '</div>' +
             '<div class="p5-awaken-meta" data-role="meta">' +
               oldTitleHtml +
               '<div class="p5-awaken-new">' + toRansomHTML(newTitle, 0) + '</div>' +
               '<div class="p5-awaken-atk">' +
-                '<span class="lbl">ATK</span>' +
+                '<span class="lbl">底劲</span>' +
                 '<span class="old-n">' + oldAtk + '</span>' +
                 '<span class="arr">' + arrowSvg + '</span>' +
                 '<span class="new-n" data-role="atk-num">' + oldAtk + '</span>' +
@@ -1598,33 +1622,38 @@
         if (typeof layerEl.querySelector === 'function') {
           rootEl = layerEl.querySelector('[data-role="root"]');
           ghostEl = layerEl.querySelector('[data-role="ghost"]');
+          quoteEl = layerEl.querySelector('[data-role="quote"]');
           r1El = layerEl.querySelector('[data-role="r1"]');
           r2El = layerEl.querySelector('[data-role="r2"]');
           cardEl = layerEl.querySelector('[data-role="card"]');
           metaEl = layerEl.querySelector('[data-role="meta"]');
           atkNumEl = layerEl.querySelector('[data-role="atk-num"]');
-          bindImgFallback(
-            layerEl.querySelector('[data-role="card-img"]'),
-            '',
-            layerEl.querySelector('[data-role="card-fb"]')
-          );
+          if (directCanvas && cardEl) {
+            directCanvas.className = 'p5-awaken-card-canvas';
+            cardEl.insertBefore(directCanvas, cardEl.firstChild);
+          } else {
+            bindImgFallback(
+              layerEl.querySelector('[data-role="card-img"]'),
+              '',
+              layerEl.querySelector('[data-role="card-fb"]')
+            );
+          }
         }
       },
       render(t) {
         const cx = W * 0.5;
-        const cy = H * 0.44;
+        const cy = H * 0.46;
         const diag = Math.hypot(W, H);
 
         if (t >= tCrackEnd && !vibratedRip) {
           vibratedRip = true;
-          sfx('vibrate', 36);
+          sfx('vibrate', 40);
         }
 
         const exitAlpha = t >= tExitStart
           ? clamp(1 - (t - tExitStart) / Math.max(1, duration - tExitStart), 0, 1)
           : 1;
 
-        // 1. Canvas 层：3 道炽蓝/鎏金锯齿裂纹电弧 -> 蓝白 2 帧反色闪电 -> 360° 锋芒放射
         if (ctx) {
           clearCanvas();
           ctx.globalAlpha = exitAlpha;
@@ -1634,33 +1663,29 @@
             const tickIdx = Math.floor(t / 22);
 
             ctx.fillStyle = PALETTE.black;
-            ctx.globalAlpha = lerp(0.55, 0.94, easeOutCubic(p));
+            ctx.globalAlpha = lerp(0.62, 0.95, easeOutCubic(p));
             ctx.fillRect(0, 0, W, H);
             ctx.globalAlpha = 1;
 
-            // 中心蓄压脉动星核
-            const coreR = lerp(10, 62, p) + Math.sin(t * 0.08) * 6;
-            drawStar(ctx, cx, cy, 6, coreR, coreR * 0.34, t * 0.008, PALETTE.cyan, PALETTE.gold, 2);
+            const coreR = lerp(12, 68, p) + Math.sin(t * 0.08) * 6;
+            drawStar(ctx, cx, cy, 6, coreR, coreR * 0.34, t * 0.008, isSSR ? PALETTE.red : PALETTE.gold, PALETTE.white, 2);
 
-            // 3 道炽蓝 #3CE8D5 / 鎏金 #FFD43B 锯齿裂纹电弧撕裂全屏
-            drawJaggedArc(ctx, cx, cy, -24, cy - 290, 7, clamp(p * 1.15, 0, 1), tickIdx, PALETTE.cyan, PALETTE.pureWhite, 7.5);
-            drawJaggedArc(ctx, cx, cy, W + 28, cy - 120, 19, clamp((p - 0.14) / 0.86, 0, 1), tickIdx + 2, PALETTE.gold, PALETTE.pureWhite, 7.0);
-            drawJaggedArc(ctx, cx, cy, cx + 48, H + 30, 31, clamp((p - 0.26) / 0.74, 0, 1), tickIdx + 5, PALETTE.cyan, PALETTE.pureWhite, 7.8);
+            drawJaggedArc(ctx, cx, cy, -24, cy - 290, 7, clamp(p * 1.15, 0, 1), tickIdx, PALETTE.gold, PALETTE.pureWhite, 7.8);
+            drawJaggedArc(ctx, cx, cy, W + 28, cy - 120, 19, clamp((p - 0.14) / 0.86, 0, 1), tickIdx + 2, PALETTE.redBright, PALETTE.pureWhite, 7.2);
+            drawJaggedArc(ctx, cx, cy, cx + 48, H + 30, 31, clamp((p - 0.26) / 0.74, 0, 1), tickIdx + 5, PALETTE.gold, PALETTE.pureWhite, 8.0);
           } else if (t < tFlashEnd) {
-            // 300~370ms: 全屏蓝白 2 帧高反差反色闪电
             const flashMid = (tCrackEnd + tFlashEnd) * 0.5;
             if (t < flashMid) {
-              ctx.fillStyle = PALETTE.cyanFlash;
+              ctx.fillStyle = isSSR ? PALETTE.red : PALETTE.gold;
               ctx.fillRect(0, 0, W, H);
-              drawStar(ctx, cx, cy, 12, diag * 0.82, diag * 0.18, 0.22, PALETTE.black);
-              drawStar(ctx, cx, cy, 12, diag * 0.45, diag * 0.12, -0.1, PALETTE.gold);
+              drawStar(ctx, cx, cy, 12, diag * 0.84, diag * 0.18, 0.22, PALETTE.black);
+              drawStar(ctx, cx, cy, 12, diag * 0.45, diag * 0.12, -0.1, PALETTE.pureWhite);
             } else {
               ctx.fillStyle = PALETTE.pureWhite;
               ctx.fillRect(0, 0, W, H);
-              drawStar(ctx, cx, cy, 16, diag * 0.9, diag * 0.14, 0.35, PALETTE.cyan);
+              drawStar(ctx, cx, cy, 16, diag * 0.9, diag * 0.14, 0.35, PALETTE.red);
             }
           } else {
-            // 370~900ms: 360° 锋芒放射 + 电光星屑迸溅
             const rt = t - tFlashEnd;
             const rp = clamp(rt / Math.max(1, duration - tFlashEnd), 0, 1);
             const sec = rt / 1000;
@@ -1668,56 +1693,76 @@
             ctx.fillStyle = PALETTE.black;
             ctx.fillRect(0, 0, W, H);
 
-            // 360° 炽蓝 / 鎏金 / 象牙白锐角锋芒交替放射
             const rayCount = 18;
             const baseRot = sec * 0.72;
             ctx.save();
             ctx.translate(cx, cy);
             for (let i = 0; i < rayCount; i++) {
               const a = baseRot + (i / rayCount) * Math.PI * 2;
-              const spread = (i % 2 === 0) ? 0.085 : 0.048;
+              const spread = (i % 2 === 0) ? 0.088 : 0.048;
               ctx.beginPath();
               ctx.moveTo(0, 0);
               ctx.lineTo(Math.cos(a - spread) * diag, Math.sin(a - spread) * diag);
               ctx.lineTo(Math.cos(a + spread) * diag, Math.sin(a + spread) * diag);
               ctx.closePath();
-              ctx.fillStyle = (i % 4 === 0) ? PALETTE.cyan : (i % 4 === 2 ? PALETTE.gold : (i % 4 === 1 ? PALETTE.red : PALETTE.white));
-              ctx.globalAlpha = exitAlpha * ((i % 2 === 0) ? 0.34 : 0.2);
+              ctx.fillStyle = (i % 3 === 0) ? PALETTE.gold : (i % 3 === 1 ? PALETTE.red : PALETTE.white);
+              ctx.globalAlpha = exitAlpha * ((i % 2 === 0) ? 0.36 : 0.22);
               ctx.fill();
             }
             ctx.restore();
             ctx.globalAlpha = exitAlpha;
 
-            // 中心高对比双层锐星背板
             const burstPop = easeOutBack(clamp(rt / 160, 0, 1), 1.3);
-            drawStar(ctx, cx, cy, 12, lerp(60, 215, burstPop), lerp(24, 96, burstPop), -baseRot * 0.5, PALETTE.ink, PALETTE.cyan, 2.5);
+            drawStar(ctx, cx, cy, 12, lerp(65, 224, burstPop), lerp(26, 98, burstPop), -baseRot * 0.5, PALETTE.ink, PALETTE.gold, 2.5);
 
-            // 24 颗爆发火花星粒
             const drag = 1 - Math.exp(-3.0 * sec);
             for (let i = 0; i < sparks.length; i++) {
               const sp = sparks[i];
               const px = cx + (sp.vx / 3.0) * drag;
-              const py = cy + (sp.vy / 3.0) * drag;
-              const sz = sp.size * (1 - rp * 0.55);
+              const py = cy + (sp.vy / 3.0) * drag + (sp.isPaperShard ? 240 * sec * sec : 0);
+              const sz = sp.size * (1 - rp * 0.52);
               if (sz > 0.6) {
-                drawStar(ctx, px, py, 4, sz, sz * 0.24, sp.rot0 + sec * 5, sp.color, PALETTE.black, 1.2);
+                if (sp.isPaperShard) {
+                  // 炸碎飞散的灰白假标纸片
+                  ctx.save();
+                  ctx.translate(px, py);
+                  ctx.rotate(sp.rot0 + sec * 7);
+                  ctx.fillStyle = '#c8c0b0';
+                  ctx.strokeStyle = '#0B0B0F';
+                  ctx.lineWidth = 1.4;
+                  ctx.beginPath();
+                  ctx.moveTo(-sz, -sz * 0.6);
+                  ctx.lineTo(sz * 0.8, -sz * 0.4);
+                  ctx.lineTo(sz * 0.5, sz * 0.7);
+                  ctx.lineTo(-sz * 0.7, sz * 0.5);
+                  ctx.closePath();
+                  ctx.fill();
+                  ctx.stroke();
+                  ctx.restore();
+                } else {
+                  drawStar(ctx, px, py, 4, sz, sz * 0.24, sp.rot0 + sec * 5, sp.color, PALETTE.black, 1.2);
+                }
               }
             }
           }
           ctx.globalAlpha = 1;
         }
 
-        // 2. DOM GPU 层：假面震颤 -> 真身卡面弹性砸落 + 交叉斜带 + 力道数字跳表
         if (rootEl) {
           rootEl.style.opacity = exitAlpha.toFixed(3);
+          if (quoteEl) {
+            const qp = easeOutQuart(clamp(t / 120, 0, 1));
+            quoteEl.style.opacity = clamp(t / 60, 0, 1).toFixed(3);
+            quoteEl.style.transform = 'translate3d(' + lerp(-60, 0, qp).toFixed(1) + 'px,0,0) skewX(-6deg)';
+          }
 
           if (t < tCrackEnd) {
             const p = t / Math.max(1, tCrackEnd);
-            const jx = (seededNoise(Math.floor(t / 20) * 13.3) - 0.5) * 14 * p;
-            const jy = (seededNoise(Math.floor(t / 20) * 29.1) - 0.5) * 10 * p;
+            const jx = (seededNoise(Math.floor(t / 18) * 13.3) - 0.5) * 18 * p;
+            const jy = (seededNoise(Math.floor(t / 18) * 29.1) - 0.5) * 12 * p;
             if (ghostEl) {
               ghostEl.style.opacity = '1';
-              ghostEl.style.transform = 'translate(-50%,-50%) translate3d(' + jx.toFixed(1) + 'px,' + jy.toFixed(1) + 'px,0) rotate(-5deg) scale(' + (1 + p * 0.14).toFixed(3) + ')';
+              ghostEl.style.transform = 'translate(-50%,-50%) translate3d(' + jx.toFixed(1) + 'px,' + jy.toFixed(1) + 'px,0) rotate(' + (-6 + jx * 0.4).toFixed(1) + 'deg) scale(' + (1 + p * 0.16).toFixed(3) + ')';
             }
             if (r1El) r1El.style.opacity = '0';
             if (r2El) r2El.style.opacity = '0';
@@ -1733,11 +1778,10 @@
             const rt = t - tFlashEnd;
             if (ghostEl) ghostEl.style.opacity = '0';
 
-            // 触发力道暴飙数字跳表 (36 -> 88)
             if (!countStarted) {
               countStarted = true;
               if (atkNumEl) {
-                animateCount(atkNumEl, oldAtk, newAtk, Math.round(360 * scaleT), null, { _internal: true, sound: true });
+                animateCount(atkNumEl, oldAtk, newAtk, Math.round(380 * scaleT), null, { _internal: true, sound: true });
               }
             }
 

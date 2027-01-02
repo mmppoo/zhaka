@@ -1,91 +1,217 @@
-/* 《这卡我炸定了》v5.0 · 《炽灵纪元》透明阶梯卡池、实体拆包慢搓悬念、散卡筐淘货 & 锁态防误擦揭漆仪式
- * 透明画布直接浮在原版满屏木桌与旋转圣光之上，严格保持实体手工拆包爽感。
- * 铁律：
- * 1) 3 档潮灵卡包严格分区阶梯产出，五毛最高 SR、一元最高 HR、秘藏最高 UR/SP，SSR 100% 永不进任何卡包；
- * 2) PeelRitual 保持纯 24×34 逻辑网格统计（零像素回读），并内置锁定态检测严防前端误擦第 3 阶 SSR。
+/* 《这卡我炸定了》v6.0.0 · 全流程「仅 6 包高珍惜卡包」引擎、金红慢撕仪式 & 零像素回读真名揭印
+ * 核心铁律：
+ * 1) 全流程仅 6 包（pack1_coop / pack2_yard / pack3_street / pack4_curio / pack5_prov / pack6_destiny）；
+ * 2) 每包 maxPurchases: 1，拆出卡片 100% 固定精选不重复；
+ * 3) 前 5 包 SSR 产出率严格 0.00%，唯独第 6 包【大夏国运神匣】产出 4 张 ⑧SSR 华夏神话真神！
+ * 4) 100% 零像素回读 API，纯离线 file:// 双击零跨域报错；内置黑金龙纹神匣等全矢量封绘兜底。
  */
 (function (host) {
   'use strict';
 
   const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
-  const fonts = '"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif';
+  const fonts = '"PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",sans-serif';
+  const serifFonts = '"Songti SC","STSong","Noto Serif CJK SC","SimSun",serif';
 
-  const PITY_THRESHOLD = 5;
-  const JACKPOT_GRADES = ['UR', 'SP'];
-  const PACK_JACKPOT_GRADES = {
-    cheap5: ['SR'],
-    foil10: ['HR'],
-    street20: ['UR', 'SP']
-  };
-  const SUSPENSE_DURATION = 1.5; // 大奖 / 伪标慢搓悬念升温时长（秒）
+  const PITY_THRESHOLD = 1; // v6 每包皆为唯一限购高珍惜精选包，张张必出核心真灵
+  const JACKPOT_GRADES = ['HR', 'UR', 'MR', 'SSR'];
+  const SUSPENSE_DURATION = 1.25; // 高阶真灵慢搓/翻牌心跳升温时长（秒）
 
+  /* ==================== 1. 全流程「仅 6 包高珍惜卡包」契约定义 ==================== */
   const PACK_TYPES = [
     {
-      id: 'cheap5',
-      sub: '梧桐老院子  /  《炽灵纪元》平装款',
-      name: '五毛平装潮灵包',
-      price: 5,
-      priceText: '5 毛',
-      count: 3,
+      id: 'pack1_coop',
+      sub: '第一幕 · 沈婆婆小卖部 / 开局合买启蒙包',
+      name: '合买灵砂包',
+      price: 0,
+      priceText: '合买剧情',
+      count: 4,
       unlockAct: 1,
+      maxPurchases: 1,
+      shopVisible: false,
+      sourceType: 'story_coop',
+      isDestinyPack: false,
+      ssrExcluded: true,
+      ssrRate: 0,
+      fixedCardIds: ['b01_sparrow', 'b02_turtle', 'b03_frog', 'h13_zhuge'],
       art: 'assets/pack-v5-basic.webp',
       artSrc: 'assets/pack-v5-basic.webp',
       fallbackArt: 'pack',
-      allowedGrades: ['N', 'R', 'NR', 'SR'],
-      jackpotGrades: ['SR'],
-      guarantee: '主打 N / R / NR 潮灵 · 保底 SR 或错版残卡',
-      note: '放学五毛潮灵包 · 主打 N / R / NR，保底概率出 SR 银紫烫与 0 阶伪标残卡（绝不出越级卡）',
+      theme: { bg0: '#3b2416', bg1: '#17100c', trim: '#e8b86d', seal: '#c93b2b', badge: '启蒙灵砂' },
+      allowedGrades: ['N', 'HR'],
+      jackpotGrades: ['HR'],
+      guarantee: '限拆 1/1 · 3张启蒙兽卡 + 1张蒙尘古画（0% SSR）',
+      note: '与发小阿满凑零花钱买下的第 1 包灵砂盲包 · 世人嫌弃的古画暗藏卧龙真名',
       rates: [
-        { label: 'N / R / NR 潮灵主力', pct: '70%' },
-        { label: 'SR 银紫烫（大奖）', pct: '18%' },
-        { label: '0 阶伪标潮灵残卡', pct: '12%' }
+        { label: '①N 启蒙凡俗兽卡 ×3', pct: '75%' },
+        { label: '蒙尘华夏名将古画 ×1', pct: '25%' },
+        { label: '⑧SSR 神话真神', pct: '0.00%' }
       ]
     },
     {
-      id: 'foil10',
-      sub: '老院子进阶  /  《炽灵纪元》闪膜款',
-      name: '一元闪膜进化包',
-      price: 10,
-      priceText: '1 块',
-      count: 4,
+      id: 'pack2_yard',
+      sub: '第一幕 · 梧桐老小区小卖部 / 限购 1/1',
+      name: '老院珍藏包',
+      price: 15,
+      priceText: '1元5毛',
+      count: 3,
       unlockAct: 1,
+      maxPurchases: 1,
+      shopVisible: true,
+      sourceType: 'shop',
+      isDestinyPack: false,
+      ssrExcluded: true,
+      ssrRate: 0,
+      fixedCardIds: ['b05_fox', 'h14_guanyu', 'h15_huo'],
+      art: 'assets/pack-v5-basic.webp',
+      artSrc: 'assets/pack-v5-basic.webp',
+      fallbackArt: 'packsky',
+      theme: { bg0: '#2d1c42', bg1: '#110b1c', trim: '#e2b45a', seal: '#9c5cff', badge: '老院珍藏' },
+      allowedGrades: ['R', 'HR'],
+      jackpotGrades: ['HR'],
+      guarantee: '限购 1/1 · 必出 2 位蒙尘历史名将（0% SSR）',
+      note: '沈婆婆柜台压箱底的老院珍藏包 · 一次性补齐关羽、霍去病双名将',
+      rates: [
+        { label: '②R 赤尾火狐 ×1', pct: '33.3%' },
+        { label: '⑤HR 蒙尘历史名将 ×2', pct: '66.7%' },
+        { label: '⑧SSR 神话真神', pct: '0.00%' }
+      ]
+    },
+    {
+      id: 'pack3_street',
+      sub: '第二幕 · 青藤老街区 / 限购 1/1',
+      name: '街区火漆包',
+      price: 30,
+      priceText: '3 元',
+      count: 3,
+      unlockAct: 2,
+      maxPurchases: 1,
+      shopVisible: true,
+      sourceType: 'shop',
+      isDestinyPack: false,
+      ssrExcluded: true,
+      ssrRate: 0,
+      fixedCardIds: ['b08_ape', 'h16_hanxin', 'h17_xiangyu'],
       art: 'assets/pack-v5-foil.webp',
       artSrc: 'assets/pack-v5-foil.webp',
-      fallbackArt: 'packsky',
-      allowedGrades: ['R', 'NR', 'SR', 'HR'],
-      jackpotGrades: ['HR'],
-      guarantee: '保底 NR+ 闪膜 · 大奖 HR 浮雕或错版残卡',
-      note: '保底 NR+ 闪膜进化 · 主打 R / NR / SR，大奖出 HR 浮雕稀或未拥有伪标残卡',
+      fallbackArt: 'packtime',
+      theme: { bg0: '#4a1812', bg1: '#180908', trim: '#ffbf36', seal: '#e60012', badge: '火漆秘封' },
+      allowedGrades: ['SR', 'UR'],
+      jackpotGrades: ['UR'],
+      guarantee: '限购 1/1 · 必出 2 位 ⑥UR 千古无双统帅（0% SSR）',
+      note: '文具街火漆封缄的高阶盲包 · 兵仙韩信与西楚霸王项羽横空出世',
       rates: [
-        { label: 'R / NR / SR 进化主力', pct: '68%' },
-        { label: 'HR 浮雕稀（大奖）', pct: '18%' },
-        { label: '0 阶伪标潮灵残卡', pct: '14%' }
+        { label: '③SR 熔岩暴猿 ×1', pct: '33.3%' },
+        { label: '⑥UR 蒙尘千古无双 ×2', pct: '66.7%' },
+        { label: '⑧SSR 神话真神', pct: '0.00%' }
       ]
     },
     {
-      id: 'street20',
-      sub: '第二幕青藤街区  /  《炽灵纪元》秘藏款',
-      name: '文具街秘藏机甲包',
-      price: 20,
-      priceText: '2 块',
-      count: 4,
+      id: 'pack4_curio',
+      sub: '第二幕庆功 · 少年宫馆主陆峥唯一赠礼',
+      name: '馆主奇物匣',
+      price: 0,
+      priceText: '馆主赠礼',
+      count: 3,
       unlockAct: 2,
+      maxPurchases: 1,
+      shopVisible: false,
+      sourceType: 'boss_gift',
+      unlockBossId: 'n2_luzheng',
+      isDestinyPack: false,
+      ssrExcluded: true,
+      ssrRate: 0,
+      fixedCardIds: ['h18_lvbu', 'h19_chitu', 'h20_bajiao'],
+      art: 'assets/pack-v5-foil.webp',
+      artSrc: 'assets/pack-v5-foil.webp',
+      fallbackArt: 'packlake',
+      theme: { bg0: '#0b3d36', bg1: '#071717', trim: '#32e6c5', seal: '#eab84b', badge: '馆主奇物' },
+      allowedGrades: ['UR', 'MR'],
+      jackpotGrades: ['UR', 'MR'],
+      guarantee: '唯一庆功木匣 · 必出飞将吕布与 2 件 ⑦MR 传世灵宝（0% SSR）',
+      note: '击败少年宫馆主陆峥获赠的古董奇物匣 · 开启名将+名器独立乘区共鸣',
+      rates: [
+        { label: '⑥UR 飞将·吕布 ×1', pct: '33.3%' },
+        { label: '⑦MR 传世灵宝 ×2', pct: '66.7%' },
+        { label: '⑧SSR 神话真神', pct: '0.00%' }
+      ]
+    },
+    {
+      id: 'pack5_prov',
+      sub: '第三幕 · 江城省市赛馆 / 限购 1/1',
+      name: '省赛黑金包',
+      price: 60,
+      priceText: '6 元',
+      count: 3,
+      unlockAct: 3,
+      maxPurchases: 1,
+      shopVisible: true,
+      sourceType: 'shop',
+      isDestinyPack: false,
+      ssrExcluded: true,
+      ssrRate: 0,
+      fixedCardIds: ['b12_goldlion', 'h21_fenghuo', 'h22_bagua'],
       art: 'assets/pack-v5-mecha.webp',
       artSrc: 'assets/pack-v5-mecha.webp',
       fallbackArt: 'packtime',
-      allowedGrades: ['SR', 'HR', 'PR', 'UR', 'SP'],
-      jackpotGrades: ['UR', 'SP'],
-      guarantee: '保底 SR+ 机甲 · 大奖 UR / SP 或错版残卡',
-      note: '青藤街区解锁 · 保底 SR+，主打 SR / HR / PR，大奖出 UR / SP 或 0 阶伪标残卡（SSR 永不进包）',
+      theme: { bg0: '#241f18', bg1: '#0b0a09', trim: '#ffd24c', seal: '#d98a1c', badge: '省赛黑金' },
+      allowedGrades: ['PR', 'MR'],
+      jackpotGrades: ['MR'],
+      guarantee: '限购 1/1 · 必出世家黄金战狮与 2 件 ⑦MR 仙家灵宝（0% SSR）',
+      note: '省赛总决战前夜唯一特供黑金包 · 风火轮与兜率八卦炉静候真主',
       rates: [
-        { label: 'SR / HR / PR 机甲主力', pct: '63%' },
-        { label: 'UR / SP（大奖）', pct: '22%' },
-        { label: '0 阶伪标潮灵残卡', pct: '15%' }
+        { label: '④PR 黄金战狮 ×1', pct: '33.3%' },
+        { label: '⑦MR 传世仙家灵宝 ×2', pct: '66.7%' },
+        { label: '⑧SSR 神话真神', pct: '0.00%' }
+      ]
+    },
+    {
+      id: 'pack6_destiny',
+      sub: '第四幕 · 云端国运天擂 / 尘封三十年唯一开启',
+      name: '大夏国运神匣',
+      price: 0,
+      priceText: '国运敕封',
+      count: 4,
+      unlockAct: 4,
+      maxPurchases: 1,
+      shopVisible: false,
+      sourceType: 'destiny_vault',
+      unlockBossId: 'n4_yamata',
+      isDestinyPack: true,
+      ssrExcluded: false,
+      ssrRate: 1.0,
+      fixedCardIds: ['h23_wukong', 'h24_nezha', 'h25_yangjian', 'h26_xingtian'],
+      art: 'assets/pack-v6-destiny.webp',
+      artSrc: 'assets/pack-v6-destiny.webp',
+      fallbackArt: 'destiny',
+      theme: { bg0: '#2b0508', bg1: '#090507', trim: '#ffd447', seal: '#e60012', badge: '大夏国运' },
+      allowedGrades: ['SSR'],
+      jackpotGrades: ['SSR'],
+      guarantee: '全游唯一 · 必出 4 位 ⑧SSR 华夏神话真神！',
+      note: '大夏总署尘封三十载无人能唤响的终极神匣 · 唯穿越者唤出真名镇压诸神！',
+      rates: [
+        { label: '⑧SSR 华夏神话真神 ×4', pct: '100%' }
       ]
     }
   ];
 
   const PACK_MAP = Object.fromEntries(PACK_TYPES.map((p) => [p.id, p]));
+  // 旧存档/旧调用非枚举兼容映射（全部指向 0% SSR 的人间卡包，严防偷跑）
+  const LEGACY_PACK_ALIASES = {
+    cheap5: 'pack2_yard',
+    foil10: 'pack3_street',
+    street20: 'pack5_prov'
+  };
+  for (const [alias, target] of Object.entries(LEGACY_PACK_ALIASES)) {
+    Object.defineProperty(PACK_MAP, alias, {
+      value: PACK_MAP[target],
+      enumerable: false,
+      configurable: true
+    });
+  }
+
+  const PACK_JACKPOT_GRADES = Object.fromEntries(PACK_TYPES.map((p) => [p.id, p.jackpotGrades.slice()]));
+
+  /* ==================== 2. 卡包图片预加载与黑金龙纹神匣矢量兜底 ==================== */
   const packArtCache = new Map();
   const packImages = {};
 
@@ -118,6 +244,14 @@
     }
   }
 
+  function resolvePack(packOrId) {
+    if (typeof packOrId === 'string') return PACK_MAP[packOrId] || PACK_TYPES[0];
+    if (packOrId && typeof packOrId === 'object' && packOrId.id) {
+      return PACK_MAP[packOrId.id] || packOrId;
+    }
+    return PACK_TYPES[0];
+  }
+
   function getPackImage(packType) {
     const pk = resolvePack(packType);
     const src = pk.artSrc || (pk.art && pk.art.includes('/') ? pk.art : '');
@@ -129,9 +263,11 @@
         return rec.img;
       }
     }
+    if (pk.isDestinyPack) return null; // 国运神匣无专门图时优先走专属黑金龙纹矢量神匣
     const imgs = host.V4Cards && host.V4Cards.images;
     if (!imgs) return null;
-    return imgs[pk.fallbackArt || pk.art] || imgs.pack || null;
+    const fallback = imgs[pk.fallbackArt || pk.art] || imgs.pack || null;
+    return isPackImgReady(fallback) ? fallback : null;
   }
 
   preloadPackArts();
@@ -141,29 +277,34 @@
     return {
       packId: pk.id,
       name: pk.name,
+      price: pk.price,
+      priceText: pk.priceText,
+      count: pk.count,
+      maxPurchases: pk.maxPurchases,
       unlockAct: pk.unlockAct,
-      allowedGrades: (pk.allowedGrades || []).slice(),
-      jackpotGrades: (pk.jackpotGrades || []).slice(),
+      shopVisible: pk.shopVisible,
+      fixedCardIds: pk.fixedCardIds.slice(),
+      allowedGrades: pk.allowedGrades.slice(),
+      jackpotGrades: pk.jackpotGrades.slice(),
       guarantee: pk.guarantee || '',
-      ssrExcluded: true,
+      ssrExcluded: !pk.isDestinyPack,
+      ssrRate: pk.ssrRate,
       rates: (pk.rates || []).map((r) => ({ ...r }))
     };
   }
 
-  function pickRandom(list) {
-    if (!list || !list.length) return null;
-    return list[Math.floor(Math.random() * list.length)];
+  function getShopPacks(maxAct = 4) {
+    return PACK_TYPES.filter((p) => p.shopVisible && p.unlockAct <= maxAct);
   }
 
-  function shuffle(list) {
-    const arr = list.slice();
-    for (let i = arr.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      const t = arr[i];
-      arr[i] = arr[j];
-      arr[j] = t;
-    }
-    return arr;
+  function canOpenPack(packOrId, purchasedRecord = {}) {
+    const pk = resolvePack(packOrId);
+    if (!purchasedRecord) return true;
+    const map = purchasedRecord.packsBought || purchasedRecord.openedPacks || purchasedRecord;
+    const used = Array.isArray(map)
+      ? (map.includes(pk.id) ? 1 : 0)
+      : Math.max(0, Number(map[pk.id]) || 0);
+    return used < (pk.maxPurchases || 1);
   }
 
   function normalizeOwnedSet(ownedIds) {
@@ -183,27 +324,10 @@
     return set;
   }
 
-  function normalizePity(pityCount) {
-    if (typeof pityCount === 'object' && pityCount !== null) {
-      const raw = pityCount.count ?? pityCount.pityCount ?? pityCount.pity ?? 0;
-      return Math.max(0, Math.floor(Number(raw) || 0));
-    }
-    return Math.max(0, Math.floor(Number(pityCount) || 0));
-  }
-
-  function resolvePack(packOrId) {
-    if (typeof packOrId === 'string') return PACK_MAP[packOrId] || PACK_TYPES[0];
-    if (packOrId && typeof packOrId === 'object' && packOrId.id) {
-      return PACK_MAP[packOrId.id] || packOrId;
-    }
-    return PACK_TYPES[0];
-  }
-
   function safeSFX() {
     return host.V4SFX || null;
   }
 
-  // 原版星芒同源四芒星绘制，拒绝粗糙圆点
   function drawStar4(g, x, y, r, color, rot = 0) {
     g.save();
     g.translate(x, y);
@@ -224,311 +348,257 @@
     g.restore();
   }
 
-  function isJackpotCard(card, isNew, packId = 'street20') {
-    if (!card) return false;
-    if (card.grade === 'SSR') return false;
-    const tierJackpots = PACK_JACKPOT_GRADES[packId] || JACKPOT_GRADES;
-    if (!card.isFake && tierJackpots.includes(card.grade)) return true;
-    if (card.isFake && isNew) return true;
-    return false;
+  function fillRoundRect(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
   }
 
-  /**
-   * 透明阶梯卡池 + 5 包保底抽卡（严防低阶区越级出卡，SSR 100% 永不进池）
-   * @param {string|object} packId
-   * @param {number|object} pityCount 当前已累计未出大奖包数（0~4，第 5 包必出本档大奖）
-   * @param {Array|Set} ownedIds 玩家已拥有卡牌 ID 列表
-   * @returns {{ items: Array, isJackpot: boolean, nextPity: number, pityMax: number, wasPityGuaranteed: boolean, packId: string }}
-   */
+  /* ==================== 3. 100% 固定精选不重复拆包 + 前5包 0.00% SSR 硬件铁闸 ==================== */
   function rollPackCards(packId, pityCount = 0, ownedIds = []) {
     const packDef = resolvePack(packId);
     const id = packDef.id;
-    const curPity = normalizePity(pityCount);
+    const isDestiny = id === 'pack6_destiny';
     const ownedSet = normalizeOwnedSet(ownedIds);
-    const forcedJackpot = curPity + 1 >= PITY_THRESHOLD;
-    const allowedSet = new Set(packDef.allowedGrades || ['N', 'R', 'NR', 'SR']);
-    const tierJackpotGrades = packDef.jackpotGrades || PACK_JACKPOT_GRADES[id] || ['SR'];
-
-    // 铁律 1：SSR 100% 永不进任何卡包；铁律 2：本档包只允许本档允许的稀有度 + 0 阶伪标残卡
-    const all = (host.V4Cards && Array.isArray(host.V4Cards.CARDS)) ? host.V4Cards.CARDS : [];
-    const pullableRegular = all.filter((c) => c && !c.isFake && c.grade !== 'SSR' && allowedSet.has(c.grade));
-    const byGrades = (gs) => pullableRegular.filter((c) => gs.includes(c.grade));
-    const fakes = all.filter((c) => c && c.isFake && c.grade !== 'SSR');
-    const unownedFakes = fakes.filter((c) => !ownedSet.has(c.id));
-    const tierJackpotPool = byGrades(tierJackpotGrades);
+    const cardMap = (host.V4Cards && host.V4Cards.CARD_MAP) || {};
+    const allCards = (host.V4Cards && Array.isArray(host.V4Cards.CARDS)) ? host.V4Cards.CARDS : [];
 
     const pickedIds = new Set();
-    const pickUnique = (pool, preferUnowned = false) => {
-      let safe = (pool && pool.length ? pool : pullableRegular).filter((c) => c && c.grade !== 'SSR');
-      if (!safe.length) safe = pullableRegular;
-      const notDup = safe.filter((c) => !pickedIds.has(c.id));
-      const base = notDup.length ? notDup : safe;
-      if (preferUnowned) {
-        const fresh = base.filter((c) => !ownedSet.has(c.id));
-        if (fresh.length) {
-          const picked = pickRandom(fresh);
-          pickedIds.add(picked.id);
-          return picked;
-        }
-      }
-      const picked = pickRandom(base);
-      if (picked) pickedIds.add(picked.id);
-      return picked;
-    };
-
-    const pickFakeCard = (requireUnowned = false) => {
-      const freshUnowned = unownedFakes.filter((c) => !pickedIds.has(c.id));
-      if (requireUnowned) {
-        if (freshUnowned.length) {
-          const c = pickRandom(freshUnowned);
-          pickedIds.add(c.id);
-          return c;
-        }
-        return null;
-      }
-      if (freshUnowned.length && Math.random() < 0.80) {
-        const c = pickRandom(freshUnowned);
-        pickedIds.add(c.id);
-        return c;
-      }
-      return pickUnique(fakes, true);
-    };
-
-    const pickTierJackpot = () => {
-      const freshUnowned = unownedFakes.filter((c) => !pickedIds.has(c.id));
-      const fakeChance = id === 'cheap5' ? 0.55 : id === 'foil10' ? 0.48 : 0.40;
-      if (freshUnowned.length && Math.random() < fakeChance) {
-        const c = pickRandom(freshUnowned);
-        pickedIds.add(c.id);
-        return c;
-      }
-      if (tierJackpotPool.length) {
-        if (id === 'street20') {
-          const spPool = byGrades(['SP']);
-          const urPool = byGrades(['UR']);
-          if (spPool.length && Math.random() < 0.34) return pickUnique(spPool, true);
-          if (urPool.length) return pickUnique(urPool, true);
-        }
-        return pickUnique(tierJackpotPool, true);
-      }
-      return pickFakeCard(true) || pickUnique(fakes, true);
-    };
-
     const rawCards = [];
 
-    if (id === 'cheap5') {
-      // 五毛平装潮灵包（老院子，3 张）：主打 N / R / NR，保底概率出 SR 与 0 阶伪标残卡（绝不出 HR/PR/UR/SP/MR/SSR）
-      rawCards.push(Math.random() < 0.65 ? pickUnique(byGrades(['N'])) : pickUnique(byGrades(['R'])));
-      const r2 = Math.random();
-      if (r2 < 0.32) rawCards.push(pickUnique(byGrades(['N'])));
-      else if (r2 < 0.74) rawCards.push(pickUnique(byGrades(['R'])));
-      else rawCards.push(pickUnique(byGrades(['NR'])));
-
-      if (forcedJackpot) {
-        rawCards.push(pickTierJackpot());
-      } else {
-        const r3 = Math.random();
-        if (r3 < 0.12 && fakes.length) rawCards.push(pickFakeCard(false));
-        else if (r3 < 0.30) rawCards.push(pickUnique(byGrades(['SR']), true));
-        else if (r3 < 0.75) rawCards.push(pickUnique(byGrades(['NR'])));
-        else rawCards.push(pickUnique(byGrades(['R'])));
-      }
-    } else if (id === 'street20') {
-      // 文具街秘藏机甲包（第二幕青藤街区，4 张）：保底 SR+，主打 SR / HR / PR，大奖出 UR / SP 或伪标残卡
-      rawCards.push(pickUnique(byGrades(['SR']))); // 严格保底 SR+
-      rawCards.push(Math.random() < 0.55 ? pickUnique(byGrades(['SR'])) : pickUnique(byGrades(['HR'])));
-      rawCards.push(Math.random() < 0.58 ? pickUnique(byGrades(['HR'])) : pickUnique(byGrades(['PR'])));
-
-      if (forcedJackpot) {
-        rawCards.push(pickTierJackpot());
-      } else {
-        const r4 = Math.random();
-        if (r4 < 0.15 && fakes.length) rawCards.push(pickFakeCard(false));
-        else if (r4 < 0.30) rawCards.push(pickUnique(byGrades(['UR']), true));
-        else if (r4 < 0.37) rawCards.push(pickUnique(byGrades(['SP']), true));
-        else if (r4 < 0.73) rawCards.push(pickUnique(byGrades(['PR']), true));
-        else rawCards.push(pickUnique(byGrades(['HR']), true));
-      }
-    } else {
-      // 一元闪膜进化包（老院子进阶，4 张）：保底 NR+，主打 R / NR / SR，大奖出 HR 或未拥有伪标残卡（绝不出 PR/UR/SP/MR/SSR）
-      rawCards.push(Math.random() < 0.55 ? pickUnique(byGrades(['R'])) : pickUnique(byGrades(['NR'])));
-      rawCards.push(Math.random() < 0.62 ? pickUnique(byGrades(['NR'])) : pickUnique(byGrades(['SR']))); // 严格保底 NR+
-      const r3 = Math.random();
-      if (r3 < 0.32) rawCards.push(pickUnique(byGrades(['R'])));
-      else if (r3 < 0.74) rawCards.push(pickUnique(byGrades(['NR'])));
-      else rawCards.push(pickUnique(byGrades(['SR'])));
-
-      if (forcedJackpot) {
-        rawCards.push(pickTierJackpot());
-      } else {
-        const r4 = Math.random();
-        if (r4 < 0.14 && fakes.length) rawCards.push(pickFakeCard(false));
-        else if (r4 < 0.32) rawCards.push(pickUnique(byGrades(['HR']), true));
-        else if (r4 < 0.76) rawCards.push(pickUnique(byGrades(['SR']), true));
-        else rawCards.push(pickUnique(byGrades(['NR'])));
-      }
+    for (const cid of packDef.fixedCardIds) {
+      const def = cardMap[cid] || allCards.find((c) => c.id === cid);
+      if (!def || pickedIds.has(def.id)) continue;
+      // 硬件铁闸：前 5 包绝对禁止任何 SSR 混入！
+      if (!isDestiny && def.grade === 'SSR') continue;
+      pickedIds.add(def.id);
+      rawCards.push(def);
     }
 
-    const gradeMap = (host.V4Cards && host.V4Cards.GRADE_MAP) || {};
-    const items = rawCards
-      .filter((c) => c && c.grade !== 'SSR' && (c.isFake || allowedSet.has(c.grade)))
-      .map((card) => {
-        const isNew = !ownedSet.has(card.id);
-        const cardJackpot = isJackpotCard(card, isNew, id);
-        return {
-          card,
-          peelStage: 0, // 伪标残卡出包一律为 0 阶未破壳残卡
-          isNew,
-          isJackpot: cardJackpot,
-          suspense: cardJackpot || Boolean(card.isFake)
-        };
-      });
+    const items = rawCards.map((card) => {
+      const isDisguised = Boolean(card.isDisguisedCard || card.isFake);
+      const isNew = !ownedSet.has(card.id);
+      const cardJackpot = isDisguised || ['PR', 'HR', 'UR', 'MR', 'SSR'].includes(card.grade);
+      return {
+        card,
+        cardId: card.id,
+        peelStage: 0,    // 出包时一律为未唤真名表象态（待主角对话/首拍/卡册唤出真名觉醒！）
+        awakened: false,
+        isDisguised,
+        isNew,
+        isJackpot: cardJackpot,
+        suspense: cardJackpot
+      };
+    });
 
-    // 把压轴高阶卡 / 本档大奖 / 伪标残卡排在最后一张，拉满拆包递增节奏
-    const dramaRank = (it) => {
-      if (it.card.isFake) return it.isNew ? 102 : 92;
-      if (it.isJackpot) return 94 + (gradeMap[it.card.grade]?.idx || 4);
-      return gradeMap[it.card.grade]?.idx || 0;
-    };
-    items.sort((a, b) => dramaRank(a) - dramaRank(b));
-
-    const isJackpot = forcedJackpot || items.some((it) => it.isJackpot);
-    const nextPity = isJackpot ? 0 : curPity + 1;
+    const ssrCount = items.filter((it) => it.card.grade === 'SSR').length;
 
     return {
       items,
-      isJackpot,
-      nextPity,
+      cards: items.map((it) => it.card),
+      cardIds: items.map((it) => it.cardId),
+      isJackpot: items.some((it) => it.isJackpot),
+      isDestinyPack: isDestiny,
+      ssrCount,
+      maxPurchases: packDef.maxPurchases || 1,
+      nextPity: 0,
       pityMax: PITY_THRESHOLD,
-      wasPityGuaranteed: forcedJackpot,
+      wasPityGuaranteed: true,
       packId: id
     };
   }
 
-  /**
-   * 一毛散卡筐生成器
-   * 优先混入 1 张玩家尚未拥有的伪标残卡（若全齐则随机 1 张伪标残卡）与 7 张旧 N/R 纸卡
-   * 适配 .bin-tray (~316x295) 与 .bin-item (82x115) 错落堆叠交互
-   */
+  // 保留兼容函数签名（v6 小卖部已砍掉无限淘筐，仅防旧代码调用报错）
   function generateScatterBin(ownedIds = []) {
     const ownedSet = normalizeOwnedSet(ownedIds);
     const all = (host.V4Cards && Array.isArray(host.V4Cards.CARDS)) ? host.V4Cards.CARDS : [];
-    const fakes = all.filter((c) => c && c.isFake && c.grade !== 'SSR');
-    const commons = all.filter((c) => c && !c.isFake && ['N', 'R'].includes(c.grade));
-
-    const unownedFakes = fakes.filter((c) => !ownedSet.has(c.id));
-    const chosenFake = pickRandom(unownedFakes.length ? unownedFakes : fakes);
-
-    const commonPool = shuffle(commons);
-    const pickedCommons = [];
-    for (let i = 0; i < 7; i++) {
-      const c = commonPool[i % commonPool.length];
-      if (c) pickedCommons.push(c);
-    }
-
-    // 2×4 错落槽位（确保 82x115 卡片不裁边且每张均可露出点击）
-    const baseSlots = shuffle([
-      { x: 14,  y: 16,  bias: -10 },
-      { x: 82,  y: 26,  bias: 9 },
-      { x: 148, y: 14,  bias: -8 },
-      { x: 212, y: 24,  bias: 11 },
-      { x: 20,  y: 146, bias: 8 },
-      { x: 88,  y: 156, bias: -11 },
-      { x: 154, y: 142, bias: 10 },
-      { x: 210, y: 152, bias: -9 }
-    ]);
-
-    const commonFeels = [
-      '普通潮灵纸面，边角发软',
-      '薄脆五毛散卡，轻飘飘没分量',
-      '旧版平装印纸，手感平淡',
-      '压在筐底略微受潮，平平无奇'
-    ];
-
-    const fakeTactileProfiles = {
-      fake_wukong: {
-        feel: '沉得压手，灰壳裂纹缝里烫得惊人',
-        badge: '沉得反常·灰壳发烫',
-        hint: (w) => `印成 0 战力的裂纹灰壳废卡「灰壳残麟」，掂着沉得像块铁，指腹蹭过裂纹竟一阵滚烫！（克重 ${w}g，比普通潮灵卡沉了快四倍！）`
-      },
-      fake_nuwa: {
-        feel: '冰冷压手，锈斑缝下透出炙热震动',
-        badge: '沉钢压手·锈缝透金',
-        hint: (w) => `被当成次品丢进一毛筐的 0 战力「生锈铁坯」，捏着硬如实心钢块，锈缝里隐约透出熔金微光！（克重 ${w}g，绝非普通纸卡！）`
-      },
-      fake_nezha: {
-        feel: '卵壳微烫，裂口竟有青风嗖嗖钻出',
-        badge: '壳面微烫·青风回旋',
-        hint: (w) => `错印 0 战力的龟裂「残羽风卵」，捏住边角壳面微微发烫，指尖能感到青色气流顺缝打转！（克重 ${w}g，壳里藏着真灵！）`
-      },
-      fake_erlang: {
-        feel: '指腹发麻，焦黑晶面蹦出细碎紫电',
-        badge: '静电刺手·晶纹发烫',
-        hint: (w) => `像被电焦的战力 1 废卡「焦黑电片」，掂着沉得出奇，指腹一搓竟然噼啪发麻透出紫光！（克重 ${w}g，必是母版真卡！）`
-      }
-    };
-
-    const entries = [];
-    for (let i = 0; i < pickedCommons.length; i++) {
-      const card = pickedCommons[i];
-      const weightNum = Number((2.8 + Math.random() * 0.6).toFixed(1)); // ~3.1g
-      const weight = weightNum.toFixed(1);
-      const feel = commonFeels[i % commonFeels.length];
-      entries.push({
-        card,
-        cardId: card.id,
-        isFake: false,
-        isNew: !ownedSet.has(card.id),
-        weight,
-        weightNum,
-        feel,
-        intuitionTitle: `${card.name} · ${weight}g（普通潮灵卡）`,
-        intuitionHint: `平平无奇的 ${card.grade} 级旧潮灵卡，${feel}，掂着轻飘飘的没有异样。`,
-        bought: false
-      });
-    }
-
-    if (chosenFake) {
-      const fakeWeightNum = Number((11.7 + Math.random() * 1.1).toFixed(1)); // ~12.2g
-      const fakeWeight = fakeWeightNum.toFixed(1);
-      const isNewFake = !ownedSet.has(chosenFake.id);
-      const profile = fakeTactileProfiles[chosenFake.id];
-      const dispName = chosenFake.fakeName || chosenFake.name;
-      const fakeEntry = {
-        card: chosenFake,
-        cardId: chosenFake.id,
-        isFake: true,
-        isNew: isNewFake,
-        weight: fakeWeight,
-        weightNum: fakeWeightNum,
-        feel: profile ? profile.feel : '异常发沉，指腹透出滚烫微光',
-        intuitionTitle: `${dispName} · ${fakeWeight}g（${profile ? profile.badge : '沉得反常·边缘发烫'}）`,
-        intuitionHint: profile
-          ? profile.hint(fakeWeight)
-          : `${chosenFake.fakeHint || '掂在手里沉得像块铁，边缝隐约透出暗金微光。'}（克重 ${fakeWeight}g，比普通潮灵卡沉了快四倍！）`,
-        bought: false
-      };
-      // 混入堆叠中段（索引 1~6），既有翻找感又不会完全埋死
-      const insertIdx = 1 + Math.floor(Math.random() * Math.max(1, entries.length - 1));
-      entries.splice(insertIdx, 0, fakeEntry);
-    }
-
-    return entries.map((item, idx) => {
-      const slot = baseSlots[idx % baseSlots.length];
-      const x = Math.round(clamp(slot.x + (Math.random() * 16 - 8), 8, 222));
-      const y = Math.round(clamp(slot.y + (Math.random() * 18 - 9), 10, 166));
-      const rot = Number((slot.bias + (Math.random() * 12 - 6)).toFixed(1));
-      return {
-        ...item,
-        x,
-        y,
-        rot,
-        zIndex: idx + 1
-      };
-    });
+    const beasts = all.filter((c) => c && !c.isDisguisedCard && ['N', 'R'].includes(c.grade));
+    return beasts.slice(0, 6).map((card, idx) => ({
+      card,
+      cardId: card.id,
+      isFake: false,
+      isNew: !ownedSet.has(card.id),
+      weight: '3.1',
+      weightNum: 3.1,
+      feel: '普通灵砂纸卡',
+      intuitionTitle: `${card.name} · 3.1g`,
+      intuitionHint: `${card.name}，表里一致的凡俗兽卡。`,
+      bought: false,
+      x: 16 + (idx % 3) * 86,
+      y: 18 + Math.floor(idx / 3) * 136,
+      rot: (idx % 2 === 0 ? -6 : 7),
+      zIndex: idx + 1
+    }));
   }
 
-  /* ==================== 实体撕包 & 慢搓悬念交互 ==================== */
+  /* ==================== 4. 黑金龙纹【大夏国运神匣】与高珍惜卡包矢量封绘兜底 ==================== */
+  function drawProceduralPackFace(g, pk, x0, y0, pw, ph, now = 0) {
+    const th = pk.theme || { bg0: '#2b1e16', bg1: '#120d0a', trim: '#e8b86d', seal: '#c93b2b', badge: '灵砂秘包' };
+    const grad = g.createLinearGradient(x0, y0, x0 + pw, y0 + ph);
+    grad.addColorStop(0, th.bg0);
+    grad.addColorStop(0.55, th.bg1);
+    grad.addColorStop(1, '#070608');
+    g.fillStyle = grad;
+    g.fillRect(x0, y0, pw, ph);
+
+    // P5 斜切暗纹底衬
+    g.save();
+    g.globalAlpha = pk.isDestinyPack ? 0.24 : 0.16;
+    g.fillStyle = th.seal;
+    g.beginPath();
+    g.moveTo(x0 - 10, y0 + ph * 0.74);
+    g.lineTo(x0 + pw + 10, y0 + ph * 0.28);
+    g.lineTo(x0 + pw + 10, y0 + ph * 0.46);
+    g.lineTo(x0 - 10, y0 + ph * 0.92);
+    g.closePath();
+    g.fill();
+    g.restore();
+
+    // 内外金属双边框与四角包铁
+    g.strokeStyle = th.trim;
+    g.lineWidth = pk.isDestinyPack ? 3.2 : 2.2;
+    g.strokeRect(x0 + 6, y0 + 6, pw - 12, ph - 12);
+    g.lineWidth = 1.1;
+    g.globalAlpha = 0.65;
+    g.strokeRect(x0 + 11, y0 + 11, pw - 22, ph - 22);
+    g.globalAlpha = 1;
+
+    const corner = 18;
+    for (const [cx, cy, sx, sy] of [
+      [x0 + 6, y0 + 6, 1, 1],
+      [x0 + pw - 6, y0 + 6, -1, 1],
+      [x0 + 6, y0 + ph - 6, 1, -1],
+      [x0 + pw - 6, y0 + ph - 6, -1, -1]
+    ]) {
+      g.fillStyle = th.trim;
+      g.beginPath();
+      g.moveTo(cx, cy);
+      g.lineTo(cx + sx * corner, cy);
+      g.lineTo(cx, cy + sy * corner);
+      g.closePath();
+      g.fill();
+    }
+
+    const midX = x0 + pw * 0.5;
+    const midY = y0 + ph * 0.52;
+
+    if (pk.isDestinyPack) {
+      // 【大夏国运神匣】黑金盘龙神印矢量图腾
+      const pulse = 0.5 + 0.5 * Math.sin((now || 0) * 0.004);
+      const aura = g.createRadialGradient(midX, midY - 6, 8, midX, midY - 6, pw * 0.46);
+      aura.addColorStop(0, `rgba(255, 212, 71, ${(0.36 + pulse * 0.16).toFixed(3)})`);
+      aura.addColorStop(0.55, 'rgba(230, 0, 18, 0.24)');
+      aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = aura;
+      g.fillRect(x0, y0, pw, ph);
+
+      // 镇国八芒神环与盘龙S形龙脊金纹
+      g.save();
+      g.translate(midX, midY - 8);
+      g.strokeStyle = '#FFD447';
+      g.lineWidth = 2.4;
+      g.beginPath();
+      g.arc(0, 0, pw * 0.27, 0, Math.PI * 2);
+      g.stroke();
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.arc(0, 0, pw * 0.22, 0, Math.PI * 2);
+      g.stroke();
+
+      // 腾龙金纹曲线
+      g.strokeStyle = '#FFE680';
+      g.lineWidth = 4.2;
+      g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(-24, 34);
+      g.bezierCurveTo(-44, 6, 42, -4, 18, -34);
+      g.bezierCurveTo(4, -48, -18, -40, -14, -24);
+      g.stroke();
+      // 龙首金角与龙珠赤心
+      drawStar4(g, 0, -2, 16, '#E60012', 0);
+      drawStar4(g, 0, -2, 10, '#FFD447', Math.PI / 4);
+      g.restore();
+
+      // 朱红国运敕封竖章
+      g.fillStyle = '#9e000c';
+      g.strokeStyle = '#FFD447';
+      g.lineWidth = 1.6;
+      fillRoundRect(g, midX - 58, y0 + 22, 116, 22, 3);
+      g.fill();
+      g.stroke();
+      g.font = `900 11px ${serifFonts}`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillStyle = '#FFF0A8';
+      g.fillText('大夏总署 · 尘封卅载', midX, y0 + 33);
+    } else {
+      // 常规 5 包专属火漆/木匣中心徽章
+      g.save();
+      g.translate(midX, midY - 10);
+      g.fillStyle = '#0d0c10';
+      g.strokeStyle = th.trim;
+      g.lineWidth = 2.4;
+      g.beginPath();
+      g.moveTo(0, -44);
+      g.lineTo(38, 0);
+      g.lineTo(0, 44);
+      g.lineTo(-38, 0);
+      g.closePath();
+      g.fill();
+      g.stroke();
+
+      drawStar4(g, 0, 0, 22, th.seal, 0);
+      drawStar4(g, 0, 0, 13, th.trim, Math.PI / 4);
+      g.restore();
+    }
+
+    // 顶部系列签 + 底部卡包大字名牌
+    g.fillStyle = 'rgba(11, 11, 15, 0.86)';
+    g.strokeStyle = th.trim;
+    g.lineWidth = 1.5;
+    fillRoundRect(g, x0 + 16, y0 + ph - 74, pw - 32, 52, 5);
+    g.fill();
+    g.stroke();
+
+    g.font = `900 10.5px ${fonts}`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillStyle = th.trim;
+    g.fillText(`${th.badge} · 精选 ${pk.count} 张`, midX, y0 + ph - 59);
+
+    g.font = `900 ${pk.name.length >= 6 ? 17 : 19}px ${pk.isDestinyPack ? serifFonts : fonts}`;
+    g.fillStyle = '#FAF6EE';
+    g.fillText(pk.name, midX, y0 + ph - 38);
+  }
+
+  function drawPackIdentityOverlay(g, pk, x0, y0, pw, ph) {
+    const th = pk.theme || { trim: '#ffd24c', seal: '#e60012', badge: '限拆 1/1' };
+    const midX = x0 + pw * 0.5;
+    g.save();
+    g.fillStyle = 'rgba(11, 11, 15, 0.84)';
+    g.strokeStyle = th.trim;
+    g.lineWidth = 1.6;
+    fillRoundRect(g, x0 + 14, y0 + ph - 56, pw - 28, 42, 5);
+    g.fill();
+    g.stroke();
+
+    g.font = `900 ${pk.name.length >= 6 ? 15.5 : 17}px ${pk.isDestinyPack ? serifFonts : fonts}`;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillStyle = '#FFF5D6';
+    g.fillText(pk.name, midX, y0 + ph - 41);
+
+    g.font = `800 10px ${fonts}`;
+    g.fillStyle = th.trim;
+    g.fillText(`限拆 1/1 · ${pk.price > 0 ? pk.priceText : pk.badge || th.badge}`, midX, y0 + ph - 23);
+    g.restore();
+  }
+
+  /* ==================== 5. PackExperience：金红锯齿慢撕 & 搓牌/点击3D翻牌检视 ==================== */
   class PackExperience {
     constructor(canvas, callbacks = {}) {
       this.canvas = canvas;
@@ -545,17 +615,21 @@
       this.pityPreview = 0;
 
       this.tearProgress = 0;
+      this.autoTearing = false;
       this.tearFly = 0;
       this._tearTimer = null;
       this.dragging = false;
       this.dragStart = null;
       this._lastPt = null;
+      this._dragMovedDist = 0;
       this.particles = [];
       this.pulseRings = [];
 
       this.rubX = 0;
       this.rubY = 0;
       this.rubRatio = 0;
+      this.flipAnim = 0; // 点击直接 3D 翻牌进度 (0 -> 1)
+      this.flipping = false;
       this.rebounding = false;
       this.revealed = false;
       this.revealPop = 0;
@@ -603,6 +677,8 @@
       this.rubX = 0;
       this.rubY = 0;
       this.rubRatio = 0;
+      this.flipAnim = 0;
+      this.flipping = false;
       this.rebounding = false;
       this.revealed = false;
       this.revealPop = 0;
@@ -628,15 +704,14 @@
       this.packType = resolvePack(packType);
       this.phase = 'preview';
       this.tearProgress = 0;
+      this.autoTearing = false;
       this.tearFly = 0;
       this.dragging = false;
       this.particles = [];
       this.cards = [];
       this.cardIdx = 0;
       this.shake = 0;
-      if (opts && opts.pityCount !== undefined) {
-        this.pityPreview = normalizePity(opts.pityCount);
-      }
+      this.pityPreview = Number(opts?.pityCount) || 0;
       this._resetCardRubState();
       if (this.callbacks.onStateChange) this.callbacks.onStateChange(this._stateSnapshot());
     }
@@ -656,6 +731,7 @@
       this.cardIdx = 0;
       this.phase = 'tear';
       this.tearProgress = 0;
+      this.autoTearing = false;
       this.tearFly = 0;
       this.dragging = false;
       this.particles = [];
@@ -672,6 +748,7 @@
       } else if (this.phase === 'rub') {
         if (!this.revealed) {
           this.suspenseLock = false;
+          this.flipping = false;
           this._completeReveal();
         } else {
           this.nextCard();
@@ -690,6 +767,8 @@
         this.phase = 'done';
         const meta = {
           packType: this.packType,
+          packId: this.packType.id,
+          isDestinyPack: Boolean(this.packType.isDestinyPack),
           isJackpot: this.isJackpotPack,
           nextPity: this.nextPity,
           pityMax: PITY_THRESHOLD,
@@ -701,26 +780,23 @@
     }
 
     _isSuspenseCard(item) {
-      return Boolean(item && (item.suspense || item.isJackpot || item.card?.isFake));
+      return Boolean(item && (item.suspense || item.isJackpot || item.card?.isDisguisedCard || item.card?.isFake));
     }
 
     _suspensePalette(item) {
       if (!item || !item.card) {
-        return { primary: '#ffcf4d', ring: '#ffe89c', spark: '#fff5cc', tag: '潮灵大奖升温' };
+        return { primary: '#ffcf4d', ring: '#ffe89c', spark: '#fff5cc', tag: '灵砂异象升温' };
       }
-      if (item.card.isFake) {
-        return { primary: '#ffbe3d', ring: '#ffd86b', spark: '#ffea9e', tag: '错版真灵共鸣 · 烫得反常' };
+      if (this.packType.isDestinyPack || item.card.grade === 'SSR') {
+        return { primary: '#ff2b14', ring: '#ffd447', spark: '#fff4b0', tag: '大夏国运共鸣 · 神威将破' };
       }
-      if (item.card.grade === 'SR') {
-        return { primary: '#c997ff', ring: '#e4ccff', spark: '#f6ecff', tag: '银紫烫潮灵 · 光泽升温' };
+      if (item.card.isDisguisedCard || item.card.isFake) {
+        return { primary: '#ffbe3d', ring: '#ffd86b', spark: '#ffea9e', tag: '画藏华夏英魂 · 灵砂滚烫' };
       }
-      if (item.card.grade === 'HR') {
-        return { primary: '#b084ff', ring: '#d8bdff', spark: '#f4ebff', tag: '浮雕稀大奖 · 紫金汇聚' };
+      if (item.card.grade === 'PR') {
+        return { primary: '#f2ba49', ring: '#ffe499', spark: '#fff7d6', tag: '鎏金强卡 · 金芒透缝' };
       }
-      if (item.card.grade === 'SP') {
-        return { primary: '#ff8542', ring: '#ffbe70', spark: '#ffe3b3', tag: '赛事特典风龙 · 炽光汇聚' };
-      }
-      return { primary: '#ffcf4d', ring: '#fff099', spark: '#fff9cc', tag: '秘藏机甲大奖 · 金芒将破' };
+      return { primary: '#ffcf4d', ring: '#fff099', spark: '#fff9cc', tag: '高阶灵光汇聚' };
     }
 
     _stateSnapshot() {
@@ -753,22 +829,22 @@
         const v = kind === 'mote'
           ? (18 + Math.random() * 34)
           : kind === 'star'
-            ? (70 + Math.random() * 145)
+            ? (70 + Math.random() * 150)
             : kind === 'spark'
-              ? (65 + Math.random() * 180)
+              ? (65 + Math.random() * 185)
               : (55 + Math.random() * 145);
         this.particles.push({
           x,
           y,
           vx: kind === 'mote' ? (Math.random() - 0.5) * 28 : Math.cos(a) * v,
-          vy: kind === 'mote' ? (-32 - Math.random() * 48) : (Math.sin(a) * v - (kind === 'spark' ? 60 : 45)),
+          vy: kind === 'mote' ? (-32 - Math.random() * 48) : (Math.sin(a) * v - (kind === 'spark' ? 62 : 45)),
           size: kind === 'star'
-            ? (4 + Math.random() * 5)
+            ? (4.2 + Math.random() * 5)
             : kind === 'mote'
               ? (2.2 + Math.random() * 2.5)
               : kind === 'spark'
-                ? (2.2 + Math.random() * 3)
-                : (2.5 + Math.random() * 3.8),
+                ? (2.3 + Math.random() * 3)
+                : (2.6 + Math.random() * 3.8),
           color,
           kind,
           rot: Math.random() * Math.PI * 2,
@@ -801,19 +877,19 @@
       const pal = this._suspensePalette(cur);
       this.pulsedSuspense = true;
       this.suspenseActive = true;
-      if (cur.card.isFake) this.pulsedFake = true;
+      if (cur.card.isDisguisedCard || cur.card.isFake) this.pulsedFake = true;
       if (cur.isJackpot) this.pulsedJackpot = true;
       this._suspenseBeatIdx = 1;
-      this.beatFlash = 0.85;
-      this.shake = Math.max(this.shake, 6.5);
+      this.beatFlash = 0.88;
+      this.shake = Math.max(this.shake, 6.8);
 
       const sfx = safeSFX();
       sfx?.pulseFake?.();
       sfx?.vibrate?.([22, 55, 28]);
 
-      this._emitPulseRing(pal.ring, 185, 2.8);
-      this._spawnFoilBits(this.W * 0.37, this.H * 0.31, pal.spark, 10, 'spark');
-      this._spawnFoilBits(this.W * 0.37, this.H * 0.31, '#fff9d6', 3, 'star');
+      this._emitPulseRing(pal.ring, 188, 3.0);
+      this._spawnFoilBits(this.W * 0.37, this.H * 0.31, pal.spark, 12, 'spark');
+      this._spawnFoilBits(this.W * 0.37, this.H * 0.31, '#fff9d6', 4, 'star');
 
       if (this.callbacks.onStateChange) this.callbacks.onStateChange(this._stateSnapshot());
     }
@@ -825,20 +901,27 @@
       this.rebounding = false;
       this.beatFlash = 1.0;
       const pal = this._suspensePalette(cur);
-      this._emitPulseRing(pal.ring, 212, 3.4);
+      this._emitPulseRing(pal.ring, 216, 3.5);
       if (this.callbacks.onStateChange) this.callbacks.onStateChange(this._stateSnapshot());
     }
 
     _completeTear() {
       if (this.phase !== 'tear') return;
       if (this._tearTimer || this.tearFly > 0) return;
+      this.autoTearing = false;
       this.tearProgress = 1;
       this.tearFly = 0.01;
+      this.shake = Math.max(this.shake, this.packType.isDestinyPack ? 11 : 7.5);
       const sfx = safeSFX();
-      sfx?.tearFoil?.(0.45);
-      sfx?.vibrate?.(25);
-      this._spawnFoilBits(this.W * 0.5, this.H * 0.24, '#ffe89e', 26, 'foil');
-      this._spawnFoilBits(this.W * 0.5, this.H * 0.24, '#fff7cc', 12, 'spark');
+      sfx?.tearFoil?.(0.55);
+      sfx?.vibrate?.([25, 35]);
+
+      const burstY = this.H * 0.25;
+      this._spawnFoilBits(this.W * 0.5, burstY, '#ffd447', 28, 'foil');
+      this._spawnFoilBits(this.W * 0.5, burstY, '#ff4020', 16, 'spark');
+      this._spawnFoilBits(this.W * 0.5, burstY, '#fff8d6', 10, 'star');
+      this._emitPulseRing(this.packType.isDestinyPack ? '#ff3b1d' : '#ffd447', 210, 3.4);
+
       this._tearTimer = setTimeout(() => {
         this._tearTimer = null;
         if (this.phase === 'tear') {
@@ -846,14 +929,16 @@
           safeSFX()?.clack?.(false, 0.5);
           if (this.callbacks.onStateChange) this.callbacks.onStateChange(this._stateSnapshot());
         }
-      }, 320);
+      }, 300);
     }
 
-    _completeReveal() {
+    _completeReveal(fromFlip = false) {
       if (this.phase !== 'rub' || this.revealed) return;
-      this.coverFly = 0.01;
+      this.coverFly = fromFlip ? 1 : 0.01;
       this.coverFlyX = Math.max(0, this.rubX);
       this.coverFlyY = Math.max(0, this.rubY * 0.85);
+      this.flipping = false;
+      this.flipAnim = 1;
       this.revealed = true;
       this.suspenseLock = false;
       this.rebounding = false;
@@ -861,40 +946,39 @@
       this.revealPop = 0.01;
 
       const cur = this.cards[this.cardIdx];
-      const gr = host.V4Cards.GRADE_MAP[cur.card.grade] || { idx: 0, glow: '#fff3cc' };
+      const dispGrade = (cur.card.isDisguisedCard || cur.card.isFake)
+        ? (cur.card.fakeGrade || 'N')
+        : cur.card.grade;
+      const gr = (host.V4Cards && host.V4Cards.GRADE_MAP[dispGrade]) || { idx: 0, glow: '#fff3cc' };
       const sfx = safeSFX();
 
-      if (cur.card.isFake) {
+      if (cur.card.isDisguisedCard || cur.card.isFake) {
         this.pulsedFake = true;
         this.revealFlash = 0.96;
         this.beatFlash = 1.0;
-        this.shake = 10.5;
+        this.shake = this.packType.isDestinyPack ? 13 : 10.5;
         sfx?.pulseFake?.();
         sfx?.perfectHit?.();
         sfx?.vibrate?.([25, 60, 35]);
-        this._emitPulseRing('#ffd866', 238, 4.2);
-        this._emitPulseRing('#fff5cc', 182, 2.2);
-        this._spawnFoilBits(this.W * 0.5, this.H * 0.5, '#ffcf54', 24, 'foil');
-        this._spawnFoilBits(this.W * 0.5, this.H * 0.5, '#fff4b8', 22, 'spark');
-        this._spawnFoilBits(this.W * 0.5, this.H * 0.5, '#fffbe0', 10, 'star');
+        this._emitPulseRing(this.packType.isDestinyPack ? '#ff3818' : '#ffd866', 240, 4.2);
+        this._emitPulseRing('#fff5cc', 184, 2.4);
+        this._spawnFoilBits(this.W * 0.5, this.H * 0.5, '#ffcf54', 26, 'foil');
+        this._spawnFoilBits(this.W * 0.5, this.H * 0.5, '#ff4522', 16, 'spark');
+        this._spawnFoilBits(this.W * 0.5, this.H * 0.5, '#fffbe0', 12, 'star');
       } else if (cur.isJackpot) {
         this.pulsedJackpot = true;
         this.revealFlash = 1.0;
         this.beatFlash = 1.0;
-        this.shake = 11.5;
+        this.shake = 10.5;
         sfx?.reveal?.(gr.idx);
         sfx?.perfectHit?.();
         sfx?.vibrate?.([25, 50, 45]);
-        this._emitPulseRing(gr.glow || '#ffcf4d', 252, 4.4);
-        this._emitPulseRing('#fff6cf', 192, 2.5);
-        this._spawnFoilBits(this.W * 0.5, this.H * 0.5, gr.glow || '#ffcf4d', 28, 'foil');
-        this._spawnFoilBits(this.W * 0.5, this.H * 0.5, '#fff7cc', 24, 'spark');
-        this._spawnFoilBits(this.W * 0.5, this.H * 0.5, '#fffce3', 12, 'star');
+        this._emitPulseRing(gr.glow || '#ffcf4d', 248, 4.2);
+        this._spawnFoilBits(this.W * 0.5, this.H * 0.5, gr.glow || '#ffcf4d', 26, 'foil');
+        this._spawnFoilBits(this.W * 0.5, this.H * 0.5, '#fffce3', 10, 'star');
       } else {
         sfx?.reveal?.(gr.idx);
-        if (gr.idx >= 3) sfx?.vibrate?.(24);
-        this._spawnFoilBits(this.W * 0.5, this.H * 0.5, gr.glow || '#fff3cc', gr.idx >= 4 ? 28 : 14, 'foil');
-        if (gr.idx >= 3) this._spawnFoilBits(this.W * 0.5, this.H * 0.5, '#fff7d4', 6, 'star');
+        this._spawnFoilBits(this.W * 0.5, this.H * 0.5, gr.glow || '#fff3cc', 16, 'foil');
       }
 
       if (this.callbacks.onCardRevealed) this.callbacks.onCardRevealed(cur);
@@ -923,12 +1007,13 @@
             this.nextCard();
             return;
           }
-          if (this.suspenseLock) return; // 悬念高潮中不误触打断
+          if (this.suspenseLock || this.flipping) return;
         }
         this.dragging = true;
         this.rebounding = false;
         this.dragStart = pt;
         this._lastPt = pt;
+        this._dragMovedDist = 0;
       });
 
       this.canvas.addEventListener('pointermove', (e) => {
@@ -936,26 +1021,28 @@
         const pt = toLocal(e);
         const dx = pt.x - this._lastPt.x;
         const dy = pt.y - this._lastPt.y;
+        this._dragMovedDist += Math.hypot(dx, dy);
         this._lastPt = pt;
 
-        if (this.phase === 'tear' && this.tearFly === 0) {
-          const delta = Math.max(0, dx) / (this.W * 0.46);
-          if (delta > 0.005) {
+        if (this.phase === 'tear' && this.tearFly === 0 && !this.autoTearing) {
+          // 支持向右顺划或大幅横划撕开锯齿口
+          const delta = Math.max(0, dx) / (this.W * 0.44);
+          if (delta > 0.004) {
             this.tearProgress = clamp(this.tearProgress + delta, 0, 1);
             safeSFX()?.tearFoil?.(delta);
             const sx = this.W * 0.24 + this.tearProgress * this.W * 0.52;
-            const sy = this.H * 0.22;
+            const sy = this.H * 0.23;
             this._spawnFoilBits(sx, sy, '#ffd778', 2, 'foil');
-            if (Math.random() < 0.48) this._spawnFoilBits(sx, sy, '#fff6cc', 1, 'spark');
-            if (this.tearProgress >= 0.76) {
+            if (Math.random() < 0.55) this._spawnFoilBits(sx, sy, '#ff4d28', 1, 'spark');
+            if (this.tearProgress >= 0.74) {
               this.dragging = false;
               this._completeTear();
             }
           }
-        } else if (this.phase === 'rub' && !this.revealed && !this.suspenseLock) {
+        } else if (this.phase === 'rub' && !this.revealed && !this.suspenseLock && !this.flipping) {
           this.rubX = clamp(pt.x - this.dragStart.x, -36, 210);
           this.rubY = clamp(pt.y - this.dragStart.y, -64, 155);
-          this.rubRatio = clamp(Math.hypot(Math.max(0, this.rubX), Math.max(0, this.rubY)) / 145, 0, 1);
+          this.rubRatio = clamp(Math.hypot(Math.abs(this.rubX), Math.abs(this.rubY)) / 138, 0, 1);
           const spd = Math.hypot(dx, dy);
           if (spd > 2) safeSFX()?.rubCard?.(spd / 12);
 
@@ -964,7 +1051,7 @@
           if (isSus && this.rubRatio >= 0.16 && !this.pulsedSuspense) {
             this._triggerSuspenseStart(cur);
           }
-          if (this.rubRatio >= 0.62) {
+          if (this.rubRatio >= 0.60) {
             this.dragging = false;
             if (isSus && this.suspenseTimer < SUSPENSE_DURATION) {
               this._enterSuspenseLock(cur);
@@ -978,17 +1065,34 @@
       const finishDrag = () => {
         if (!this.dragging) return;
         this.dragging = false;
-        if (this.phase === 'rub' && !this.revealed && !this.suspenseLock) {
+        const isTap = this._dragMovedDist < 10;
+
+        if (this.phase === 'tear' && this.tearFly === 0) {
+          if (isTap || this.tearProgress >= 0.55) {
+            // 轻点或撕过半程松手：自动顺滑沿锯齿慢撕到底！
+            this.autoTearing = true;
+          }
+          return;
+        }
+
+        if (this.phase === 'rub' && !this.revealed && !this.suspenseLock && !this.flipping) {
           const cur = this.cards[this.cardIdx];
           const isSus = this._isSuspenseCard(cur);
-          if (this.rubRatio >= 0.44) {
+          if (isTap) {
+            // 轻点卡背：直接启动顺滑 3D 翻牌检视！
+            this.flipping = true;
+            this.flipAnim = 0.01;
+            safeSFX()?.clack?.(false, 0.55);
+            if (isSus && !this.pulsedSuspense) this._triggerSuspenseStart(cur);
+            return;
+          }
+          if (this.rubRatio >= 0.42) {
             if (isSus && this.suspenseTimer < SUSPENSE_DURATION) {
               this._enterSuspenseLock(cur);
             } else {
               this._completeReveal();
             }
           } else {
-            // 偷瞄角标后松手：平滑弹性回弹，可再次慢搓！
             this.rebounding = true;
           }
         }
@@ -1008,12 +1112,34 @@
         this.coverFly = Math.min(1, this.coverFly + cdt * 3.5);
       }
 
-      // 慢搓偷瞄回弹平滑插值
-      if (this.phase === 'rub' && !this.revealed && this.rebounding && !this.dragging && !this.suspenseLock) {
+      // 一键/轻点顺滑锯齿自动慢撕推进
+      if (this.phase === 'tear' && this.autoTearing && this.tearFly === 0) {
+        const prev = this.tearProgress;
+        this.tearProgress = clamp(this.tearProgress + cdt * 2.45, 0, 1);
+        safeSFX()?.tearFoil?.(this.tearProgress - prev);
+        const sx = this.W * 0.24 + this.tearProgress * this.W * 0.52;
+        const sy = this.H * 0.23;
+        this._spawnFoilBits(sx, sy, '#ffd778', 2, 'foil');
+        this._spawnFoilBits(sx, sy, '#ff4522', 1, 'spark');
+        if (this.tearProgress >= 0.98) {
+          this._completeTear();
+        }
+      }
+
+      // 轻点 3D 翻牌动画
+      if (this.phase === 'rub' && this.flipping && !this.revealed) {
+        this.flipAnim = Math.min(1, this.flipAnim + cdt * 3.2);
+        if (this.flipAnim >= 1) {
+          this._completeReveal(true);
+        }
+      }
+
+      // 慢搓偷瞄回弹插值
+      if (this.phase === 'rub' && !this.revealed && this.rebounding && !this.dragging && !this.suspenseLock && !this.flipping) {
         const k = Math.min(1, cdt * 14);
         this.rubX += (0 - this.rubX) * k;
         this.rubY += (0 - this.rubY) * k;
-        this.rubRatio = clamp(Math.hypot(Math.max(0, this.rubX), Math.max(0, this.rubY)) / 145, 0, 1);
+        this.rubRatio = clamp(Math.hypot(Math.abs(this.rubX), Math.abs(this.rubY)) / 138, 0, 1);
         if (Math.abs(this.rubX) < 0.6 && Math.abs(this.rubY) < 0.6) {
           this.rubX = 0;
           this.rubY = 0;
@@ -1022,8 +1148,8 @@
         }
       }
 
-      // 大奖 / 伪标 1.5s 悬念升温 + 心跳脉冲节拍
-      if (this.phase === 'rub' && !this.revealed && this.pulsedSuspense) {
+      // 慢搓高潮悬念升温 + 心跳脉冲节拍
+      if (this.phase === 'rub' && !this.revealed && this.pulsedSuspense && !this.flipping) {
         const cur = this.cards[this.cardIdx];
         const pal = this._suspensePalette(cur);
         const activelyHeating = this.suspenseLock || (this.dragging && this.rubRatio >= 0.16);
@@ -1035,10 +1161,10 @@
           const k = Math.min(1, cdt * 10);
           this.rubX += (targetX - this.rubX) * k;
           this.rubY += (targetY - this.rubY) * k;
-          this.rubRatio = clamp(Math.hypot(Math.max(0, this.rubX), Math.max(0, this.rubY)) / 145, 0, 1);
+          this.rubRatio = clamp(Math.hypot(Math.abs(this.rubX), Math.abs(this.rubY)) / 138, 0, 1);
           this.suspenseTimer = Math.min(SUSPENSE_DURATION, this.suspenseTimer + cdt);
         } else if (this.dragging && this.rubRatio >= 0.16) {
-          const rate = 0.85 + this.rubRatio * 0.45;
+          const rate = 0.9 + this.rubRatio * 0.45;
           this.suspenseTimer = Math.min(SUSPENSE_DURATION, this.suspenseTimer + cdt * rate);
         } else if (!this.dragging && this.rubRatio < 0.08) {
           this.suspenseTimer = Math.max(0, this.suspenseTimer - cdt * 0.35);
@@ -1046,7 +1172,7 @@
         }
 
         if (activelyHeating) {
-          const beatTimes = [0, 0.50, 0.95, 1.28];
+          const beatTimes = [0, 0.42, 0.82, 1.10];
           while (this._suspenseBeatIdx < beatTimes.length && this.suspenseTimer >= beatTimes[this._suspenseBeatIdx]) {
             const idx = this._suspenseBeatIdx;
             this._suspenseBeatIdx++;
@@ -1060,10 +1186,9 @@
             this._spawnFoilBits(this.W * 0.36, this.H * 0.31, '#fffbe0', 2 + idx, 'star');
           }
 
-          // 缝隙持续飘散细密暗金火星
           this._emberAcc += cdt;
           const prog = clamp(this.suspenseTimer / SUSPENSE_DURATION, 0, 1);
-          const interval = 0.09 - prog * 0.052;
+          const interval = 0.085 - prog * 0.048;
           if (this._emberAcc >= interval) {
             this._emberAcc = 0;
             const px = this.W * 0.36 + (Math.random() - 0.5) * 48;
@@ -1077,7 +1202,6 @@
         }
       }
 
-      // 揭晓大奖 / 伪标后，卡面背后持续升腾柔和金尘
       if (this.phase === 'rub' && this.revealed) {
         const cur = this.cards[this.cardIdx];
         if (this._isSuspenseCard(cur)) {
@@ -1137,7 +1261,7 @@
       for (const p of this.particles) {
         const a = clamp(1 - p.age / p.life, 0, 1);
         g.save();
-        g.globalAlpha = p.kind === 'mote' ? a * 0.72 : a;
+        g.globalAlpha = p.kind === 'mote' ? a * 0.75 : a;
         if (p.kind === 'star') {
           g.globalCompositeOperation = 'lighter';
           g.shadowColor = p.color;
@@ -1184,39 +1308,56 @@
       }
     }
 
+    _renderPackGraphic(g, packImg, x0, y0, pw, ph, now) {
+      if (packImg) {
+        if (host.V4Cards && host.V4Cards.drawImageCover) {
+          host.V4Cards.drawImageCover(g, packImg, x0, y0, pw, ph, 0.5, 0.5);
+        } else {
+          g.drawImage(packImg, x0, y0, pw, ph);
+        }
+        drawPackIdentityOverlay(g, this.packType, x0, y0, pw, ph);
+      } else {
+        drawProceduralPackFace(g, this.packType, x0, y0, pw, ph, now);
+      }
+    }
+
     _drawPackBag(g, now, tearingMode) {
       const pw = Math.min(238, this.H * 0.62);
       const ph = pw * 1.48;
       const cx = this.W * 0.5;
       const cy = this.H * 0.52 + (tearingMode ? 0 : Math.sin(now * 0.0022) * 3.5);
-      const tilt = tearingMode ? -0.04 : -0.07 + Math.sin(now * 0.0018) * 0.015;
+      const tilt = tearingMode ? -0.035 : -0.065 + Math.sin(now * 0.0018) * 0.015;
       const x0 = -pw * 0.5;
       const y0 = -ph * 0.5;
       const tearY = y0 + ph * 0.145;
-      const teeth = 20;
-      const toothAmp = 2.8;
+      const teeth = 22;
+      const toothAmp = 3.1;
       const packImg = getPackImage(this.packType);
+      const isDestiny = Boolean(this.packType.isDestinyPack);
 
-      // 满保底预告暖光晕（第 5 包必出惊喜大奖时在木桌上透出克制金晕）
-      const guaranteedSoon = (!tearingMode && this.pityPreview + 1 >= PITY_THRESHOLD) || (tearingMode && this.wasPityGuaranteed);
-      if (guaranteedSoon) {
-        const pulse = 0.5 + 0.5 * Math.sin(now * 0.0055);
-        const rad = g.createRadialGradient(cx, cy, 24, cx, cy, pw * (0.84 + pulse * 0.1));
-        rad.addColorStop(0, `rgba(255, 206, 98, ${(0.28 + pulse * 0.18).toFixed(3)})`);
-        rad.addColorStop(0.6, `rgba(255, 168, 42, ${(0.12 + pulse * 0.08).toFixed(3)})`);
-        rad.addColorStop(1, 'rgba(255, 168, 42, 0)');
-        g.fillStyle = rad;
-        g.fillRect(0, 0, this.W, this.H);
+      // 高珍惜卡包暖金/国运赤金背光氛围晕
+      const pulse = 0.5 + 0.5 * Math.sin(now * 0.0052);
+      const rad = g.createRadialGradient(cx, cy, 24, cx, cy, pw * (0.86 + pulse * 0.1));
+      if (isDestiny) {
+        rad.addColorStop(0, `rgba(230, 0, 18, ${(0.34 + pulse * 0.18).toFixed(3)})`);
+        rad.addColorStop(0.55, `rgba(255, 200, 60, ${(0.18 + pulse * 0.08).toFixed(3)})`);
+        rad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      } else {
+        rad.addColorStop(0, `rgba(255, 206, 98, ${(0.24 + pulse * 0.15).toFixed(3)})`);
+        rad.addColorStop(0.6, `rgba(255, 140, 36, ${(0.10 + pulse * 0.06).toFixed(3)})`);
+        rad.addColorStop(1, 'rgba(255, 140, 36, 0)');
       }
+      g.fillStyle = rad;
+      g.fillRect(0, 0, this.W, this.H);
 
       g.save();
       g.translate(cx, cy);
       g.rotate(tilt);
 
-      // 下半袋体（带锯齿撕口与真实厚重阴影）
+      // 下半袋体（锯齿撕口与立体投影）
       g.save();
-      g.shadowColor = 'rgba(12, 3, 2, 0.72)';
-      g.shadowBlur = 18;
+      g.shadowColor = 'rgba(10, 3, 2, 0.75)';
+      g.shadowBlur = 20;
       g.shadowOffsetX = 4;
       g.shadowOffsetY = 14;
       g.beginPath();
@@ -1226,46 +1367,65 @@
       g.lineTo(x0, y0 + ph);
       g.closePath();
       g.clip();
-      if (packImg) {
-        if (host.V4Cards.drawImageCover) host.V4Cards.drawImageCover(g, packImg, x0, y0, pw, ph, 0.5, 0.5);
-        else g.drawImage(packImg, x0, y0, pw, ph);
-      }
+      this._renderPackGraphic(g, packImg, x0, y0, pw, ph, now);
       g.restore();
 
-      // 铝箔扫光（秘藏包追加暖金斜光质感）
-      if (!tearingMode || this.tearProgress < 0.1) {
-        const sw = ((now * 0.00055) % 1.8) - 0.4;
+      // 铝箔流光掠影
+      if (!tearingMode || this.tearProgress < 0.15) {
+        const sw = ((now * 0.00058) % 1.8) - 0.4;
         g.save();
         g.globalCompositeOperation = 'screen';
         g.beginPath();
-        g.rect(x0 + 10, y0 + 10, pw - 20, ph - 20);
+        g.rect(x0 + 8, y0 + 8, pw - 16, ph - 16);
         g.clip();
-        const sg = g.createLinearGradient(x0 + sw * pw, y0, x0 + sw * pw + 58, y0 + ph);
+        const sg = g.createLinearGradient(x0 + sw * pw, y0, x0 + sw * pw + 60, y0 + ph);
         sg.addColorStop(0, '#fff0');
-        sg.addColorStop(0.5, this.packType.id === 'street20' ? '#ffdf8566' : '#fff6d255');
+        sg.addColorStop(0.5, isDestiny ? '#ffd44766' : '#fff6d250');
         sg.addColorStop(1, '#fff0');
         g.fillStyle = sg;
         g.fillRect(x0, y0, pw, ph);
         g.restore();
       }
 
-      // 撕口内层金芒裂隙
-      if (this.tearProgress > 0.03) {
-        const slitW = (pw - 10) * this.tearProgress;
+      // 锯齿慢撕金红透光裂缝 + 射出神芒光束！
+      if (this.tearProgress > 0.02) {
+        const slitW = (pw - 8) * this.tearProgress;
         g.save();
-        g.fillStyle = this.isJackpotPack ? '#ffe788' : '#fff5bd';
-        g.shadowColor = this.isJackpotPack ? '#ffae26' : '#ffd25a';
-        g.shadowBlur = this.isJackpotPack ? 15 : 10;
-        g.fillRect(x0 + 5, tearY - 2.5, slitW, 5.5);
+        g.globalCompositeOperation = 'lighter';
+        // 射向袋外的金红扇形透光光束
+        const beamH = 26 + this.tearProgress * 44;
+        const beamGrad = g.createLinearGradient(0, tearY + 4, 0, tearY - beamH);
+        beamGrad.addColorStop(0, isDestiny ? 'rgba(255, 68, 24, 0.88)' : 'rgba(255, 206, 82, 0.80)');
+        beamGrad.addColorStop(0.5, 'rgba(255, 232, 130, 0.35)');
+        beamGrad.addColorStop(1, 'rgba(255, 232, 130, 0)');
+        g.fillStyle = beamGrad;
+        g.beginPath();
+        g.moveTo(x0 + 4, tearY + 2);
+        g.lineTo(x0 + 4 + slitW, tearY + 2);
+        g.lineTo(x0 + 16 + slitW * 1.06, tearY - beamH);
+        g.lineTo(x0 - 8, tearY - beamH * 0.7);
+        g.closePath();
+        g.fill();
+
+        // 核心炽白+朱红裂隙线
+        g.fillStyle = '#E60012';
+        g.shadowColor = '#ff3818';
+        g.shadowBlur = 16;
+        g.fillRect(x0 + 4, tearY - 3.5, slitW, 7);
+        g.fillStyle = '#FFF5BD';
+        g.shadowColor = '#FFD447';
+        g.shadowBlur = 12;
+        g.fillRect(x0 + 4, tearY - 1.8, slitW, 3.6);
+        drawStar4(g, x0 + 4 + slitW, tearY, 8 + this.tearProgress * 6, '#FFF8D6', now * 0.006);
         g.restore();
       }
 
-      // 上半锯齿撕裂封口
+      // 上半锯齿撕裂封口（随拖拽卷起剥离）
       g.save();
-      const flyX = this.tearFly * 185;
-      const flyY = -this.tearFly * 98;
+      const flyX = this.tearFly * 190;
+      const flyY = -this.tearFly * 102;
       g.translate(x0 + pw + flyX, tearY + flyY);
-      g.rotate(this.tearProgress * 0.26 + this.tearFly * 0.6);
+      g.rotate(this.tearProgress * 0.28 + this.tearFly * 0.62);
       g.translate(-(x0 + pw), -tearY);
       g.globalAlpha = clamp(1 - this.tearFly, 0, 1);
       g.beginPath();
@@ -1275,15 +1435,12 @@
       this._traceSerratedEdge(g, x0, tearY, pw, teeth, toothAmp, true);
       g.closePath();
       g.clip();
-      if (packImg) {
-        if (host.V4Cards.drawImageCover) host.V4Cards.drawImageCover(g, packImg, x0, y0, pw, ph, 0.5, 0.5);
-        else g.drawImage(packImg, x0, y0, pw, ph);
-      }
+      this._renderPackGraphic(g, packImg, x0, y0, pw, ph, now);
       g.restore();
 
-      // 原版同款虚线撕口 + 琥珀标签
+      // 虚线撕口引导线与高对比 P5 撕口标签
       if (this.tearFly === 0) {
-        g.strokeStyle = '#ffd990';
+        g.strokeStyle = isDestiny ? '#FFD447' : '#ffd990';
         g.lineWidth = 2;
         g.setLineDash([7, 5]);
         g.beginPath();
@@ -1292,18 +1449,21 @@
         g.stroke();
         g.setLineDash([]);
 
-        const tagW = 88;
+        const tagW = 104;
         const tagH = 24;
-        const tx = x0 + pw - tagW + 8 + this.tearProgress * 14;
-        g.fillStyle = '#ffc660';
-        g.beginPath();
-        g.roundRect(tx, tearY - 14, tagW, tagH, 3);
+        const tx = x0 + pw - tagW + 10 + this.tearProgress * 14;
+        g.fillStyle = isDestiny ? '#E60012' : '#ffc660';
+        g.strokeStyle = isDestiny ? '#FFD447' : '#431706';
+        g.lineWidth = 1.4;
+        fillRoundRect(g, tx, tearY - 13, tagW, tagH, 3);
         g.fill();
-        g.font = `900 12px ${fonts}`;
+        g.stroke();
+
+        g.font = `900 11.5px ${fonts}`;
         g.textAlign = 'center';
         g.textBaseline = 'middle';
-        g.fillStyle = '#431706';
-        g.fillText(tearingMode ? '向右撕开 »' : '点击拆包 »', tx + tagW * 0.5, tearY - 2);
+        g.fillStyle = isDestiny ? '#FFF6CC' : '#3a1304';
+        g.fillText(tearingMode ? '划开锯齿 / 点击撕 »' : '点击开启封缄 »', tx + tagW * 0.5, tearY - 1);
       }
 
       g.restore();
@@ -1315,20 +1475,22 @@
       const ch = Math.min(318, this.H * 0.84);
       const cw = ch * (5 / 7);
       const cx = this.W * 0.5;
-      const cy = this.H * 0.51;
-      const gr = host.V4Cards.GRADE_MAP[cur.card.grade] || { idx: 0, glow: '#ffe89c' };
+      const cy = this.H * 0.50;
+      const isDisguised = Boolean(cur.card.isDisguisedCard || cur.card.isFake);
+      const dispGrade = isDisguised ? (cur.card.fakeGrade || 'N') : cur.card.grade;
+      const gr = (host.V4Cards && host.V4Cards.GRADE_MAP[dispGrade]) || { idx: 0, glow: '#ffe89c' };
       const pal = this._suspensePalette(cur);
       const susProg = clamp(this.suspenseTimer / SUSPENSE_DURATION, 0, 1);
 
-      // 1. 悬念心跳光环 + 揭晓圣光背景（纯透明叠加在 kiosk.webp 上）
+      // 1. 悬念心跳光环 & 揭晓背景圣光
       if (this.revealed || this.suspenseActive) {
-        const glowColor = cur.card.isFake ? '#ffbe3d' : (cur.isJackpot ? pal.primary : gr.glow);
+        const glowColor = this.packType.isDestinyPack ? '#ff3818' : (isDisguised ? '#ffbe3d' : (cur.isJackpot ? pal.primary : gr.glow));
         const freq = this.revealed ? 0.008 : (0.009 + susProg * 0.016);
         const beat = 0.5 + 0.5 * Math.sin(now * freq);
         const thump = this.beatFlash * 24;
-        const radSize = (this.revealed ? 182 : (138 + susProg * 62)) + beat * (this.revealed ? 12 : (14 + susProg * 14)) + thump;
+        const radSize = (this.revealed ? 184 : (140 + susProg * 62)) + beat * 13 + thump;
         const alphaVal = this.revealed
-          ? (cur.isJackpot || cur.card.isFake ? 0.56 : 0.40)
+          ? (cur.isJackpot || isDisguised ? 0.56 : 0.40)
           : clamp(0.28 + susProg * 0.44 + beat * 0.14 + this.beatFlash * 0.22, 0, 0.92);
         const alphaHex = Math.round(alphaVal * 255).toString(16).padStart(2, '0');
 
@@ -1339,7 +1501,6 @@
         g.fillStyle = rad;
         g.fillRect(0, 0, this.W, this.H);
 
-        // 悬念升温期 & 揭晓高光：精致旋转金芒圣光射线
         if ((this.suspenseActive && !this.revealed && susProg > 0.04) || (this.revealed && this._isSuspenseCard(cur))) {
           g.save();
           g.translate(cx, cy);
@@ -1362,7 +1523,7 @@
         }
       }
 
-      // 2. 心跳扩散脉冲光环
+      // 2. 脉冲扩散环
       for (const ring of this.pulseRings) {
         g.save();
         g.globalAlpha = ring.alpha;
@@ -1376,7 +1537,7 @@
         g.restore();
       }
 
-      // 3. 剩余卡堆厚度感
+      // 3. 剩余卡堆厚度层
       const remain = this.cards.length - this.cardIdx - 1;
       for (let i = Math.min(3, remain); i >= 1; i--) {
         g.save();
@@ -1387,7 +1548,25 @@
         g.restore();
       }
 
-      // 4. 底卡卡面（带揭晓弹起、悬念微震 & 破晓金属扫光）
+      // 4A. 若处于轻点 3D 翻牌过渡中：绘制绕 Y 轴顺滑翻转（前半程卡背收窄，后半程卡面展开）
+      if (this.flipping && !this.revealed) {
+        const t = this.flipAnim;
+        const scaleX = Math.max(0.04, Math.abs(Math.cos(t * Math.PI)));
+        const showFace = t >= 0.5;
+        g.save();
+        g.translate(cx, cy - Math.sin(t * Math.PI) * 10);
+        g.scale(scaleX, 1 + Math.sin(t * Math.PI) * 0.05);
+        g.shadowColor = pal.primary;
+        g.shadowBlur = 24;
+        const tex = showFace
+          ? host.V4Cards.renderCardTexture(cur.card, { peelStage: cur.peelStage, awakened: cur.awakened, showAnomaly: true })
+          : host.V4Cards.renderCardTexture(cur.card, { back: true });
+        g.drawImage(tex, -cw * 0.5, -ch * 0.5, cw, ch);
+        g.restore();
+        return;
+      }
+
+      // 4B. 常规慢搓偷瞄 & 揭晓检视底卡
       const popScale = this.revealed ? 1 + Math.sin(this.revealPop * Math.PI) * 0.085 : (1 + this.beatFlash * 0.018);
       const tremor = (this.suspenseLock && !this.revealed) ? (1.2 + susProg * 3.6) : 0;
       const jx = tremor ? (Math.random() - 0.5) * tremor : 0;
@@ -1396,28 +1575,29 @@
       g.save();
       g.translate(cx + jx, cy + jy);
       g.scale(popScale, popScale);
-      g.shadowColor = (this.suspenseActive || this.revealed) && (cur.isJackpot || cur.card.isFake)
+      g.shadowColor = (this.suspenseActive || this.revealed) && (cur.isJackpot || isDisguised)
         ? pal.primary
         : 'rgba(0,0,0,0.65)';
-      g.shadowBlur = (this.suspenseActive || this.revealed) && (cur.isJackpot || cur.card.isFake)
+      g.shadowBlur = (this.suspenseActive || this.revealed) && (cur.isJackpot || isDisguised)
         ? (22 + susProg * 16 + this.beatFlash * 10)
         : 22;
-      const faceTex = host.V4Cards.renderCardTexture(cur.card, { peelStage: cur.peelStage, showAnomaly: true });
+      const faceTex = host.V4Cards.renderCardTexture(cur.card, {
+        peelStage: cur.peelStage,
+        awakened: cur.awakened,
+        showAnomaly: true
+      });
       g.drawImage(faceTex, -cw * 0.5, -ch * 0.5, cw, ch);
       g.shadowBlur = 0;
 
-      // 实体错位卡背投在底卡上的压影，拉满 3D 搓卡层次
       if (!this.revealed && this.rubRatio > 0.03) {
         const ox = Math.max(0, this.rubX);
         const oy = Math.max(0, this.rubY * 0.85);
         g.save();
-        g.beginPath();
-        g.roundRect(-cw * 0.5, -ch * 0.5, cw, ch, 10);
+        fillRoundRect(g, -cw * 0.5, -ch * 0.5, cw, ch, 10);
         g.clip();
         g.fillStyle = 'rgba(4, 7, 14, 0.42)';
         g.fillRect(-cw * 0.5 + ox - 8, -ch * 0.5 + oy - 8, cw, ch);
 
-        // 悬念升温时，沿左上偷瞄缝隙透出炽亮金边漏光
         if (this.suspenseActive && this.rubRatio > 0.14) {
           g.globalCompositeOperation = 'lighter';
           const cg = g.createRadialGradient(-cw * 0.34, -ch * 0.38, 4, -cw * 0.34, -ch * 0.38, 78 + susProg * 36 + this.beatFlash * 16);
@@ -1430,16 +1610,14 @@
         g.restore();
       }
 
-      // 揭晓大奖 / 伪标后卡面持续流动的暖金斜光
-      if (this.revealed && (cur.isJackpot || cur.card.isFake || gr.idx >= 4)) {
+      if (this.revealed && (cur.isJackpot || isDisguised)) {
         const sw = ((now * 0.0011) % 1.9) - 0.45;
         g.save();
-        g.beginPath();
-        g.roundRect(-cw * 0.5, -ch * 0.5, cw, ch, 11);
+        fillRoundRect(g, -cw * 0.5, -ch * 0.5, cw, ch, 11);
         g.clip();
         const sg = g.createLinearGradient(-cw * 0.5 + sw * cw * 1.4, -ch * 0.5, -cw * 0.5 + sw * cw * 1.4 + 62, ch * 0.5);
         sg.addColorStop(0, '#fff0');
-        sg.addColorStop(0.5, '#fff6cc66');
+        sg.addColorStop(0.5, '#fff6cc60');
         sg.addColorStop(1, '#fff0');
         g.fillStyle = sg;
         g.fillRect(-cw * 0.5, -ch * 0.5, cw, ch);
@@ -1447,26 +1625,11 @@
       }
       g.restore();
 
-      // 悬念期环绕卡边的四芒星微光点阵
-      if (!this.revealed && this.suspenseActive && susProg > 0.08) {
-        g.save();
-        g.globalCompositeOperation = 'lighter';
-        for (let i = 0; i < 8; i++) {
-          const ang = now * 0.0014 + (Math.PI * 2 * i) / 8;
-          const rx = cx + Math.cos(ang) * (cw * 0.58 + 10);
-          const ry = cy + Math.sin(ang) * (ch * 0.55 + 10);
-          const tw = 0.35 + 0.65 * Math.abs(Math.sin(now * 0.008 + i * 1.7));
-          g.globalAlpha = tw * (0.35 + susProg * 0.6);
-          drawStar4(g, rx, ry, (3.5 + susProg * 3.8) * tw, i % 2 === 0 ? '#fff9d6' : pal.ring, ang);
-        }
-        g.restore();
-      }
-
-      // 5. 覆盖卡背（支持慢搓回弹 + 揭晓瞬间丝滑甩飞消失）
+      // 5. 覆盖卡背
       if (!this.revealed || (this.coverFly > 0 && this.coverFly < 1)) {
         g.save();
-        let ox = Math.max(0, this.rubX);
-        let oy = Math.max(0, this.rubY * 0.85);
+        let ox = this.rubX;
+        let oy = this.rubY * 0.85;
         let rot = ox * 0.0012;
         if (this.revealed) {
           const ease = 1 - Math.pow(1 - this.coverFly, 2.2);
@@ -1484,14 +1647,12 @@
 
         if (!this.revealed) {
           if (this.suspenseLock) {
-            // 1.5s 悬念升温金线标牌
-            const bw = 152;
+            const bw = 162;
             const bh = 38;
-            g.fillStyle = '#0e1726ee';
+            g.fillStyle = '#0e1320f0';
             g.strokeStyle = pal.ring;
             g.lineWidth = 1.6;
-            g.beginPath();
-            g.roundRect(-bw * 0.5, -bh * 0.5, bw, bh, 4);
+            fillRoundRect(g, -bw * 0.5, -bh * 0.5, bw, bh, 4);
             g.fill();
             g.stroke();
 
@@ -1509,31 +1670,44 @@
             g.fillStyle = pal.ring;
             g.fillRect(bx, by, barW * susProg, 4);
           } else if (this.rubRatio < 0.05) {
-            g.fillStyle = '#0e1726e8';
+            g.fillStyle = '#0b0c12eb';
             g.strokeStyle = '#ffce62';
             g.lineWidth = 1.4;
-            g.beginPath();
-            g.roundRect(-62, -16, 124, 32, 4);
+            fillRoundRect(g, -74, -16, 148, 32, 4);
             g.fill();
             g.stroke();
-            g.font = `900 12px ${fonts}`;
+            g.font = `900 11.5px ${fonts}`;
             g.textAlign = 'center';
             g.textBaseline = 'middle';
             g.fillStyle = '#ffefbd';
-            g.fillText('向右下慢搓卡角', 0, 0.5);
+            g.fillText('慢搓偷瞄 / 轻点翻牌', 0, 0.5);
           }
         }
         g.restore();
       }
 
-      // 6. 大奖 / 伪标破晓闪光
+      // 6. 揭晓后底部轻提示（进度 & 下一张指引）
+      if (this.revealed) {
+        g.save();
+        const hintY = Math.min(this.H - 14, cy + ch * 0.5 + 16);
+        g.font = `900 11.5px ${fonts}`;
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillStyle = isDisguised ? '#ffd86b' : '#e6eef8';
+        const stepTxt = `(${this.cardIdx + 1}/${this.cards.length}) `;
+        const tailTxt = this.cardIdx + 1 < this.cards.length ? '点击检视下一张 »' : '点击收入卡册 »';
+        g.fillText(stepTxt + (isDisguised ? '古画暗藏真名 · ' : '') + tailTxt, cx, hintY);
+        g.restore();
+      }
+
+      // 7. 揭晓破晓闪光
       if (this.revealFlash > 0) {
         g.save();
         g.globalCompositeOperation = 'lighter';
         const fr = g.createRadialGradient(cx, cy, 10, cx, cy, cw * 1.2);
         fr.addColorStop(0, `rgba(255, 248, 210, ${(this.revealFlash * 0.76).toFixed(3)})`);
-        fr.addColorStop(0.55, `rgba(255, 206, 98, ${(this.revealFlash * 0.36).toFixed(3)})`);
-        fr.addColorStop(1, 'rgba(255, 206, 98, 0)');
+        fr.addColorStop(0.55, `rgba(255, 196, 82, ${(this.revealFlash * 0.36).toFixed(3)})`);
+        fr.addColorStop(1, 'rgba(255, 196, 82, 0)');
         g.fillStyle = fr;
         g.fillRect(0, 0, this.W, this.H);
         g.restore();
@@ -1541,50 +1715,33 @@
     }
   }
 
-  /* ==================== 破壳锁定态安全检测（严防前端误擦被锁定的第 3 阶 SSR） ==================== */
-  function checkPeelLock(card, toStage, opts = {}) {
-    if (!card || !card.isFake) {
+  /* ==================== 6. 真名揭印锁定检测 & PeelRitual（纯 24×34 逻辑网格 · 零像素回读） ==================== */
+  function checkPeelLock(card, toStage = 1, opts = {}) {
+    const def = (host.V4Cards && host.V4Cards.resolveCard) ? host.V4Cards.resolveCard(card) : card;
+    if (!def || (!def.isDisguisedCard && !def.isFake)) {
       return {
         locked: true,
-        lockedBy: 'not_fake',
+        lockedBy: 'not_disguised',
         stage: 0,
-        grade: card?.grade || 'N',
+        grade: def?.grade || 'N',
         unlockLabel: '',
-        reason: '只有伪标残卡可以亲手擦漆破壳'
+        reason: '凡俗兽卡表里一致，无需揭除假标'
       };
     }
 
-    const targetStage = clamp(Math.round(Number(toStage) || 0), 0, 3);
-    const stageMeta = card.stages?.[targetStage] || host.V4Cards?.PEEL_UNLOCK_STAGES?.[targetStage] || null;
-    const grade = stageMeta?.grade || (targetStage === 3 ? 'SSR' : targetStage === 2 ? 'UR' : targetStage === 1 ? 'SR' : 'N');
-    const unlockLabel = stageMeta?.unlockLabel || (targetStage === 3 ? '国运天外擂终极觉醒（锁定）' : '');
-
+    const targetStage = clamp(Math.round(Number(toStage) || 1), 0, 1);
     if (opts.locked === true) {
       return {
         locked: true,
         lockedBy: opts.lockedBy || 'explicit',
         stage: targetStage,
-        grade,
-        unlockLabel,
-        reason: opts.lockReason || stageMeta?.lockReason || '当前破壳阶位尚未解封'
+        grade: def.grade,
+        unlockLabel: opts.unlockLabel || '真名尚未唤醒',
+        reason: opts.lockReason || '当前剧情节点尚未触发真名唤醒'
       };
     }
 
-    // 铁律：第 3 阶 SSR（国运真身）默认硬锁，严防任何前端入口误擦偷跑！
-    const allowSSR = Boolean(opts.allowSSR === true || opts.state?.nationWarUnlocked === true);
-    if (targetStage >= 3 && !allowSSR) {
-      const worldRule = host.V4World?.getPeelUnlockRule?.(targetStage, opts.state || null, opts.entry || null);
-      return {
-        locked: true,
-        lockedBy: worldRule?.lockedBy || 'nation_war',
-        stage: 3,
-        grade: 'SSR',
-        unlockLabel: unlockLabel || '国运天外擂终极觉醒（锁定）',
-        reason: worldRule?.reason || stageMeta?.lockReason || '需踏上「云端天外擂 · 国运之战」方可解封最终 SSR 真身'
-      };
-    }
-
-    // 若外部传入 state，则同步联动 V4World.getPeelUnlockRule 校验幕次/共鸣上限
+    // 若外部传入了自定义 V4World.getPeelUnlockRule 钩子且明确返回 allowed: false，则尊重外部规则
     if (opts.state && host.V4World?.getPeelUnlockRule) {
       const worldRule = host.V4World.getPeelUnlockRule(targetStage, opts.state, opts.entry || null);
       if (worldRule && worldRule.allowed === false) {
@@ -1592,41 +1749,29 @@
           locked: true,
           lockedBy: worldRule.lockedBy || 'world_rule',
           stage: targetStage,
-          grade: worldRule.grade || grade,
-          unlockLabel,
-          reason: worldRule.reason || '尚未达到该阶位破壳条件'
+          grade: def.grade,
+          unlockLabel: worldRule.unlockLabel || '真名尚未解封',
+          reason: worldRule.reason || '尚未达到真名唤醒时机'
         };
       }
-    }
-
-    if (typeof opts.maxAllowedStage === 'number' && targetStage > opts.maxAllowedStage) {
-      return {
-        locked: true,
-        lockedBy: 'stage_cap',
-        stage: targetStage,
-        grade,
-        unlockLabel,
-        reason: opts.lockReason || '当前幕次尚未开放该阶位破壳'
-      };
     }
 
     return {
       locked: false,
       lockedBy: null,
       stage: targetStage,
-      grade,
-      unlockLabel,
+      grade: def.grade,
+      unlockLabel: `${def.trueTitle || def.name}`,
       reason: ''
     };
   }
 
-  /* ==================== 亲手搓拭揭漆仪式（纯 24×34 逻辑网格 · 零像素回读） ==================== */
   class PeelRitual {
     constructor(canvas, callbacks = {}) {
       this.canvas = canvas;
       this.g = canvas.getContext('2d');
       this.callbacks = callbacks;
-      this.maskCanvas = document.createElement('canvas');
+      this.maskCanvas = typeof document !== 'undefined' ? document.createElement('canvas') : { width: 240, height: 336, getContext: () => null };
       this.maskCanvas.width = 240;
       this.maskCanvas.height = 336;
       this.mg = this.maskCanvas.getContext('2d');
@@ -1659,7 +1804,7 @@
     }
 
     isLocked() {
-      return !!this.locked;
+      return Boolean(this.locked);
     }
 
     resize() {
@@ -1677,14 +1822,14 @@
       return { cw, ch, ox: (this.W - cw) * 0.5, oy: (this.H - ch) * 0.5 };
     }
 
-    open(card, fromStage, toStage, opts = {}) {
-      this.card = card;
-      this.fromStage = clamp(Math.round(Number(fromStage) || 0), 0, 3);
-      this.toStage = clamp(Math.round(Number(toStage) || 1), 0, 3);
+    open(card, fromStage = 0, toStage = 1, opts = {}) {
+      this.card = (host.V4Cards && host.V4Cards.resolveCard) ? host.V4Cards.resolveCard(card) : card;
+      this.fromStage = Number(fromStage) >= 1 ? 1 : 0;
+      this.toStage = Number(toStage) >= 1 ? 1 : 1;
       this.opts = opts || {};
 
-      const lockInfo = checkPeelLock(card, this.toStage, this.opts);
-      this.locked = !!lockInfo.locked;
+      const lockInfo = checkPeelLock(this.card, this.toStage, this.opts);
+      this.locked = Boolean(lockInfo.locked);
       this.lockInfo = lockInfo;
       this.lockReason = lockInfo.reason || '';
 
@@ -1703,12 +1848,20 @@
 
       this.resize();
 
-      this.mg.globalCompositeOperation = 'source-over';
-      this.mg.clearRect(0, 0, 240, 336);
-      const topTex = host.V4Cards.renderCardTexture(card, { peelStage: this.fromStage, showAnomaly: true, scars: this.opts?.scars });
-      this.mg.drawImage(topTex, 0, 0, 240, 336);
+      if (this.mg) {
+        this.mg.globalCompositeOperation = 'source-over';
+        this.mg.clearRect(0, 0, 240, 336);
+        const topTex = host.V4Cards.renderCardTexture(this.card, {
+          peelStage: 0,
+          awakened: false,
+          showAnomaly: true,
+          scars: this.opts?.scars
+        });
+        if (!topTex._mock) this.mg.drawImage(topTex, 0, 0, 240, 336);
+      }
+
       if (this.callbacks.onProgress) this.callbacks.onProgress(0, false);
-      if (this.locked && this.callbacks.onLocked) this.callbacks.onLocked(lockInfo, card);
+      if (this.locked && this.callbacks.onLocked) this.callbacks.onLocked(lockInfo, this.card);
       return {
         opened: !this.locked,
         locked: this.locked,
@@ -1732,7 +1885,7 @@
         this._notifyLockedAttempt();
         return false;
       }
-      this.mg.clearRect(0, 0, 240, 336);
+      if (this.mg) this.mg.clearRect(0, 0, 240, 336);
       this._finish();
       return true;
     }
@@ -1742,10 +1895,9 @@
     }
 
     _spawnScratchParticles(lx, ly, heated) {
-      const paintPalette = ['#b8b09c', '#8f8778', '#cfc7b4', '#635d53'];
-      const sparkPalette = ['#ffe478', '#ffbe33', '#ff8c24', '#fff7cc'];
+      const paperPalette = ['#cfc3a6', '#a89a7e', '#9e231b', '#6e624f'];
+      const sparkPalette = ['#ffe478', '#ffbe33', '#ff4d24', '#fff7cc'];
 
-      // 刮漆碎屑
       for (let i = 0; i < 3; i++) {
         this.flakes.push({
           kind: 'flake',
@@ -1757,13 +1909,12 @@
           h: 1.9 + Math.random() * 2.6,
           rot: Math.random() * Math.PI * 2,
           vrot: (Math.random() - 0.5) * 16,
-          color: paintPalette[Math.floor(Math.random() * paintPalette.length)],
+          color: paperPalette[Math.floor(Math.random() * paperPalette.length)],
           age: 0,
           life: 0.38 + Math.random() * 0.24
         });
       }
 
-      // 暗金火花粒子（超过 30% 共鸣后密度与亮度攀升）
       const sparkCount = heated ? 4 : 2;
       for (let i = 0; i < sparkCount; i++) {
         const a = Math.random() * Math.PI * 2;
@@ -1784,7 +1935,6 @@
         });
       }
 
-      // 指腹擦过处残留炽热余温轨迹
       this.heatTrails.push({
         x: lx,
         y: ly,
@@ -1803,7 +1953,6 @@
       sfx?.vibrate?.([22, 48, 30]);
       this._spawnRing('#ffd55e', 180, 3.4);
 
-      // 沿卡面边缘溅出暗金火花预告
       const { cw, ch } = this._cardBox();
       const cx = this.W * 0.5;
       const cy = this.H * 0.5;
@@ -1822,7 +1971,7 @@
           h: 2.2,
           rot: a,
           vrot: (Math.random() - 0.5) * 8,
-          color: i % 2 === 0 ? '#ffe885' : '#ffaa28',
+          color: i % 2 === 0 ? '#ffe885' : '#ff4d24',
           age: 0,
           life: 0.48 + Math.random() * 0.26
         });
@@ -1836,21 +1985,22 @@
       this.done = true;
       this.progress = 1;
       this.burstAge = 0.01;
-      this.shake = 12.5;
+      this.shake = 13;
 
       const sfx = safeSFX();
-      sfx?.awaken?.();
-      sfx?.vibrate?.([30, 50, 60]);
+      if (sfx?.trueNameAwaken) sfx.trueNameAwaken();
+      else sfx?.awaken?.();
+      sfx?.vibrate?.([30, 50, 65]);
 
-      this._spawnRing('#ffe98a', 242, 4.5);
-      this._spawnRing('#ffad2b', 184, 2.6);
+      this._spawnRing('#ffe98a', 246, 4.5);
+      this._spawnRing('#e60012', 190, 2.8);
 
       const { cw, ch } = this._cardBox();
       const cx = this.W * 0.5;
       const cy = this.H * 0.5;
 
-      // 22 片不规则假漆破壳碎片向四周崩裂飞溅
-      for (let i = 0; i < 22; i++) {
+      // 假标旧纸与朱砂残印崩裂飞溅
+      for (let i = 0; i < 24; i++) {
         const px = cx + (Math.random() - 0.5) * cw * 0.86;
         const py = cy + (Math.random() - 0.5) * ch * 0.86;
         const a = Math.atan2(py - cy, px - cx) + (Math.random() - 0.5) * 0.5;
@@ -1866,13 +2016,12 @@
           skew: (Math.random() - 0.5) * 0.65,
           rot: Math.random() * Math.PI * 2,
           vrot: (Math.random() - 0.5) * 18,
-          color: i % 3 === 0 ? '#7d776a' : (i % 3 === 1 ? '#b5ad99' : '#565149'),
+          color: i % 4 === 0 ? '#9e231b' : (i % 2 === 0 ? '#cfc3a6' : '#7d725e'),
           age: 0,
           life: 0.68 + Math.random() * 0.36
         });
       }
 
-      // 46 道暗金与白金爆裂火花
       for (let i = 0; i < 46; i++) {
         const a = Math.random() * Math.PI * 2;
         const v = 80 + Math.random() * 240;
@@ -1886,13 +2035,12 @@
           h: 2.5,
           rot: a,
           vrot: 0,
-          color: i % 3 === 0 ? '#fff9d6' : (i % 3 === 1 ? '#ffe066' : '#ff9f24'),
+          color: i % 3 === 0 ? '#fff9d6' : (i % 3 === 1 ? '#ffe066' : '#ff3b1d'),
           age: 0,
           life: 0.62 + Math.random() * 0.38
         });
       }
 
-      // 14 颗四芒星耀斑
       for (let i = 0; i < 14; i++) {
         const a = (Math.PI * 2 * i) / 14 + Math.random() * 0.25;
         const v = 65 + Math.random() * 145;
@@ -1913,24 +2061,28 @@
       }
 
       if (this.callbacks.onProgress) this.callbacks.onProgress(1, true);
+      if (this.callbacks.onAwakened) this.callbacks.onAwakened(this.card);
     }
 
     _stampMask(mx, my) {
-      this.mg.save();
-      this.mg.globalCompositeOperation = 'destination-out';
-      const grad = this.mg.createRadialGradient(mx, my, 6, mx, my, 30);
-      grad.addColorStop(0, 'rgba(0,0,0,1)');
-      grad.addColorStop(0.7, 'rgba(0,0,0,0.95)');
-      grad.addColorStop(1, 'rgba(0,0,0,0)');
-      this.mg.fillStyle = grad;
-      this.mg.beginPath();
-      this.mg.arc(mx, my, 30, 0, Math.PI * 2);
-      this.mg.fill();
-      this.mg.restore();
+      if (this.mg) {
+        this.mg.save();
+        this.mg.globalCompositeOperation = 'destination-out';
+        const grad = this.mg.createRadialGradient(mx, my, 7, mx, my, 32);
+        grad.addColorStop(0, 'rgba(0,0,0,1)');
+        grad.addColorStop(0.72, 'rgba(0,0,0,0.96)');
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        this.mg.fillStyle = grad;
+        this.mg.beginPath();
+        this.mg.arc(mx, my, 32, 0, Math.PI * 2);
+        this.mg.fill();
+        this.mg.restore();
+      }
 
+      // 纯 24×34 逻辑网格统计擦除进度，100% 零像素回读！
       const gxC = (mx / 240) * this.gridW;
       const gyC = (my / 336) * this.gridH;
-      const rG = 2.9;
+      const rG = 3.1;
       for (let gy = Math.max(0, Math.floor(gyC - rG)); gy <= Math.min(this.gridH - 1, Math.ceil(gyC + rG)); gy++) {
         for (let gx = Math.max(0, Math.floor(gxC - rG)); gx <= Math.min(this.gridW - 1, Math.ceil(gxC + rG)); gx++) {
           if ((gx + 0.5 - gxC) ** 2 + (gy + 0.5 - gyC) ** 2 <= rG * rG) {
@@ -1957,7 +2109,6 @@
         return;
       }
 
-      // 连续笔触插值，快速搓拭不断档
       if (this.lastMaskPt) {
         const dist = Math.hypot(mx - this.lastMaskPt.x, my - this.lastMaskPt.y);
         const steps = Math.max(1, Math.min(10, Math.ceil(dist / 9)));
@@ -1980,16 +2131,14 @@
       for (let i = 0; i < this.grid.length; i++) cleared += this.grid[i];
       this.progress = clamp(cleared / this.grid.length, 0, 1);
 
-      // 30% 触发心跳共鸣音预告
-      if (this.progress >= 0.30 && !this.milestone30Fired) {
+      if (this.progress >= 0.28 && !this.milestone30Fired) {
         this._triggerMilestone30();
       }
 
       if (this.callbacks.onProgress) this.callbacks.onProgress(this.progress, false);
 
-      // 48% 轰然破壳爆裂
-      if (this.progress >= 0.48) {
-        this.mg.clearRect(0, 0, 240, 336);
+      if (this.progress >= 0.45) {
+        if (this.mg) this.mg.clearRect(0, 0, 240, 336);
         this._finish();
       }
     }
@@ -2024,7 +2173,6 @@
         this.burstAge = Math.min(1, this.burstAge + cdt * 2.1);
       }
 
-      // 30% 共鸣后或破壳后，持续升腾细密暗金浮尘
       if (this.card && (this.milestone30Fired || this.done)) {
         this._moteAcc += cdt;
         if (this._moteAcc >= (this.done ? 0.14 : 0.22)) {
@@ -2079,20 +2227,16 @@
     }
 
     _drawFractureCracks(g, cw, ch, heat, pulse) {
-      // 30% 共鸣后在假漆表层透出龟裂暗金裂纹，拉满“即将破壳”的层次压迫感
-      const alpha = clamp(0.32 + heat * 0.56 + pulse * 0.16, 0, 0.95);
+      const alpha = clamp(0.35 + heat * 0.55 + pulse * 0.16, 0, 0.96);
       const scale = 0.55 + heat * 0.45;
       const branches = [
         [[0, 0], [22, -34], [52, -52], [86, -98]],
         [[0, 0], [-28, -22], [-58, -68], [-94, -108]],
         [[0, 0], [36, 26], [66, 74], [98, 118]],
-        [[0, 0], [-24, 38], [-62, 72], [-88, 126]],
-        [[0, 0], [10, -56], [-18, -112]],
-        [[0, 0], [-14, 52], [24, 108]]
+        [[0, 0], [-24, 38], [-62, 72], [-88, 126]]
       ];
       g.save();
-      g.beginPath();
-      g.roundRect(-cw * 0.5, -ch * 0.5, cw, ch, 10);
+      fillRoundRect(g, -cw * 0.5, -ch * 0.5, cw, ch, 10);
       g.clip();
       g.globalCompositeOperation = 'lighter';
       g.strokeStyle = `rgba(255, 222, 112, ${alpha.toFixed(3)})`;
@@ -2126,23 +2270,21 @@
       const sx = this.shake ? (Math.random() - 0.5) * this.shake : 0;
       const sy = this.shake ? (Math.random() - 0.5) * this.shake : 0;
       const sc = this.done ? 1 + Math.sin(this.burstAge * Math.PI) * 0.085 : 1;
-      const heat = this.milestone30Fired ? clamp((this.progress - 0.30) / 0.18, 0, 1) : 0;
+      const heat = this.milestone30Fired ? clamp((this.progress - 0.28) / 0.17, 0, 1) : 0;
       const pulse = 0.5 + 0.5 * Math.sin(now * (0.011 + heat * 0.012));
 
       g.save();
       g.translate(sx, sy);
 
-      // 30% 共鸣后：背后透出逐渐升温的暗金呼吸光环
       if (this.milestone30Fired && !this.done) {
         const rad = g.createRadialGradient(cx, cy, 30, cx, cy, 158 + pulse * 26 + heat * 24);
         rad.addColorStop(0, `rgba(255, 198, 66, ${(0.34 + heat * 0.26 + pulse * 0.16).toFixed(3)})`);
-        rad.addColorStop(0.65, `rgba(255, 148, 32, ${(0.14 + heat * 0.14).toFixed(3)})`);
-        rad.addColorStop(1, 'rgba(255, 148, 32, 0)');
+        rad.addColorStop(0.65, `rgba(230, 0, 18, ${(0.16 + heat * 0.14).toFixed(3)})`);
+        rad.addColorStop(1, 'rgba(230, 0, 18, 0)');
         g.fillStyle = rad;
         g.fillRect(0, 0, this.W, this.H);
       }
 
-      // 共鸣 / 破壳脉冲光环
       for (const r of this.pulseRings) {
         const a = clamp(1 - r.age / r.life, 0, 1);
         g.save();
@@ -2161,75 +2303,49 @@
       g.translate(cx, cy);
       g.scale(sc, sc);
 
-      // 底层：锁定态仅展示当前阶卡面，绝不透出被锁定的第 3 阶 SSR！
-      const underStage = this.locked ? this.fromStage : this.toStage;
-      const underTex = host.V4Cards.renderCardTexture(this.card, { peelStage: underStage, showAnomaly: this.locked, scars: this.opts?.scars });
+      const underTex = host.V4Cards.renderCardTexture(this.card, {
+        peelStage: this.locked ? 0 : 1,
+        awakened: !this.locked,
+        showAnomaly: this.locked,
+        scars: this.opts?.scars
+      });
       g.shadowColor = this.done ? '#ffbe2e' : (this.milestone30Fired ? '#ffae30' : 'rgba(0,0,0,0.72)');
       g.shadowBlur = this.done ? 34 : (this.milestone30Fired ? 26 : 18);
-      g.drawImage(underTex, -cw * 0.5, -ch * 0.5, cw, ch);
+      if (!underTex._mock) g.drawImage(underTex, -cw * 0.5, -ch * 0.5, cw, ch);
       g.shadowBlur = 0;
 
-      // 锁定态精美暗金封印遮罩（纯矢量锁头 + 明确解锁说明，零 Emoji）
       if (this.locked) {
         g.save();
-        g.beginPath();
-        g.roundRect(-cw * 0.5, -ch * 0.5, cw, ch, 12);
+        fillRoundRect(g, -cw * 0.5, -ch * 0.5, cw, ch, 12);
         g.clip();
-        g.fillStyle = 'rgba(10, 15, 25, 0.58)';
+        g.fillStyle = 'rgba(10, 15, 25, 0.62)';
         g.fillRect(-cw * 0.5, -ch * 0.5, cw, ch);
 
-        // 中央暗金菱形锁印
-        g.fillStyle = 'rgba(18, 25, 38, 0.92)';
+        g.fillStyle = 'rgba(18, 22, 32, 0.94)';
         g.strokeStyle = '#ffce62';
         g.lineWidth = 2.2;
-        g.beginPath();
-        g.roundRect(-cw * 0.42, -52, cw * 0.84, 108, 8);
+        fillRoundRect(g, -cw * 0.42, -48, cw * 0.84, 96, 8);
         g.fill();
         g.stroke();
 
-        // 矢量铁锁图标
-        g.strokeStyle = '#ffce62';
-        g.lineWidth = 2.6;
-        g.beginPath();
-        g.arc(0, -27, 9, Math.PI, 0);
-        g.stroke();
-        g.fillStyle = '#ffce62';
-        g.beginPath();
-        g.roundRect(-12, -26, 24, 17, 3);
-        g.fill();
-        g.fillStyle = '#121926';
-        g.beginPath();
-        g.arc(0, -17.5, 2.6, 0, Math.PI * 2);
-        g.fill();
-
-        g.font = `1000 13.5px ${fonts}`;
+        g.font = `900 13.5px ${fonts}`;
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.fillStyle = '#ffe599';
-        const lockTitle = this.lockInfo?.unlockLabel || '该破壳阶位尚未解封';
-        g.fillText(lockTitle, 0, 8);
+        g.fillText(this.lockInfo?.unlockLabel || '真名尚未唤醒', 0, -10);
 
         g.font = `700 10.5px ${fonts}`;
         g.fillStyle = '#c9d7e8';
-        const reason = this.lockReason || '请继续推进主线解锁';
-        const mid = Math.ceil(reason.length / 2);
-        if (reason.length > 16) {
-          g.fillText(reason.slice(0, mid), 0, 28);
-          g.fillText(reason.slice(mid), 0, 42);
-        } else {
-          g.fillText(reason, 0, 32);
-        }
+        g.fillText(this.lockReason || '请推进剧情唤出真名', 0, 16);
         g.restore();
         g.restore();
         g.restore();
         return;
       }
 
-      // 中层：贴在真身卡面上的流光（擦开的每一道口子都会折射出底层的真金光泽！）
       const sweep = ((now * (this.done ? 0.0012 : 0.00095)) % 1.7) - 0.35;
       g.save();
-      g.beginPath();
-      g.roundRect(-cw * 0.5, -ch * 0.5, cw, ch, 12);
+      fillRoundRect(g, -cw * 0.5, -ch * 0.5, cw, ch, 12);
       g.clip();
       const sg = g.createLinearGradient(-cw * 0.5 + sweep * cw * 1.4, -ch * 0.5, -cw * 0.5 + sweep * cw * 1.4 + 62, ch * 0.5);
       sg.addColorStop(0, '#fff0');
@@ -2239,7 +2355,6 @@
       g.fillRect(-cw * 0.5, -ch * 0.5, cw, ch);
       g.restore();
 
-      // 顶层：可擦除的假漆涂层 + 30% 后龟裂金纹
       if (!this.done) {
         g.drawImage(this.maskCanvas, -cw * 0.5, -ch * 0.5, cw, ch);
         if (this.milestone30Fired) {
@@ -2248,19 +2363,16 @@
       }
 
       if (this.done && this.burstAge > 0 && this.burstAge < 0.45) {
-        // 破壳瞬间白金爆闪
         const flash = 1 - this.burstAge / 0.45;
         g.save();
         g.globalCompositeOperation = 'lighter';
         g.fillStyle = `rgba(255, 246, 204, ${(flash * 0.68).toFixed(3)})`;
-        g.beginPath();
-        g.roundRect(-cw * 0.5, -ch * 0.5, cw, ch, 12);
+        fillRoundRect(g, -cw * 0.5, -ch * 0.5, cw, ch, 12);
         g.fill();
         g.restore();
       }
       g.restore();
 
-      // 搓拭摩擦余温辉光轨迹
       if (!this.done && this.heatTrails.length) {
         g.save();
         g.globalCompositeOperation = 'lighter';
@@ -2268,8 +2380,8 @@
           const a = clamp(1 - h.age / h.life, 0, 1);
           const hr = g.createRadialGradient(h.x, h.y, 1, h.x, h.y, h.r);
           hr.addColorStop(0, `rgba(255, 232, 138, ${(a * 0.42).toFixed(3)})`);
-          hr.addColorStop(0.55, `rgba(255, 168, 42, ${(a * 0.18).toFixed(3)})`);
-          hr.addColorStop(1, 'rgba(255, 168, 42, 0)');
+          hr.addColorStop(0.55, `rgba(255, 120, 32, ${(a * 0.18).toFixed(3)})`);
+          hr.addColorStop(1, 'rgba(255, 120, 32, 0)');
           g.fillStyle = hr;
           g.beginPath();
           g.arc(h.x, h.y, h.r, 0, Math.PI * 2);
@@ -2278,7 +2390,6 @@
         g.restore();
       }
 
-      // 刮漆碎屑、崩裂漆片、四芒星耀斑 & 暗金火花粒子层
       for (const f of this.flakes) {
         const a = clamp(1 - f.age / f.life, 0, 1);
         g.save();
@@ -2300,7 +2411,6 @@
           g.rotate(Math.atan2(f.vy, f.vx));
           g.fillRect(-f.w * 1.6, -f.h * 0.32, f.w * 3.2, f.h * 0.64);
         } else if (f.kind === 'shard') {
-          // 不规则多边形破壳漆片（带金属背光边缘）
           g.translate(f.x, f.y);
           g.rotate(f.rot);
           const hw = f.w * 0.5;
@@ -2333,9 +2443,13 @@
   host.V4Packs = {
     PACK_TYPES,
     PACK_MAP,
+    LEGACY_PACK_ALIASES,
     packImages,
+    resolvePack,
     preloadPackArts,
     getPackImage,
+    getShopPacks,
+    canOpenPack,
     PITY_THRESHOLD,
     JACKPOT_GRADES,
     PACK_JACKPOT_GRADES,
@@ -2343,6 +2457,7 @@
     checkPeelLock,
     rollPackCards,
     generateScatterBin,
+    drawProceduralPackFace,
     PackExperience,
     PeelRitual
   };

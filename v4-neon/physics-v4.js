@@ -123,12 +123,12 @@
 
   // v7.0 契约 2.2 & 2.3：五大时代阵营与四大兵种定位兜底元数据
   const FALLBACK_FACTIONS = {
-    beast:    { id: 'beast',    name: '山野凡兽', short: '兽',   drumKey: '兽', color: '#7EEADA' },
-    sanguo:   { id: 'sanguo',   name: '三国群雄', short: '三国', drumKey: '蜀', color: '#FF4D3A' },
-    chuhan:   { id: 'chuhan',   name: '楚汉风云', short: '楚汉', drumKey: '汉', color: '#B87CFF' },
-    junhun:   { id: 'junhun',   name: '铁血军魂', short: '军魂', drumKey: '军', color: '#FFB830' },
-    shenming: { id: 'shenming', name: '华夏诸神', short: '真神', drumKey: '神', color: '#FFD43B', isWildFaction: true },
-    none:     { id: 'none',     name: '蒙尘散卡', short: '散',   drumKey: '封', color: '#8C96A6' }
+    beast:    { id: 'beast',    name: '猛兽阵营', short: '猛兽', drumKey: '兽', color: '#7EEADA' },
+    sanguo:   { id: 'sanguo',   name: '三国阵营', short: '三国', drumKey: '蜀', color: '#FF4D3A' },
+    chuhan:   { id: 'chuhan',   name: '楚汉阵营', short: '楚汉', drumKey: '汉', color: '#B87CFF' },
+    junhun:   { id: 'junhun',   name: '名将阵营', short: '名将', drumKey: '军', color: '#FFB830' },
+    shenming: { id: 'shenming', name: '华夏神明', short: '神明', drumKey: '神', color: '#FFD43B', isWildFaction: true },
+    none:     { id: 'none',     name: '未认出',   short: '废卡', drumKey: '封', color: '#8C96A6' }
   };
 
   const FALLBACK_ROLES = {
@@ -371,7 +371,7 @@
     if (disguised && !awakened) {
       return {
         cardId: cid,
-        name: def?.fakeName || def?.name || fb.name || '蒙尘古卡',
+        name: def?.fakeName || def?.name || fb.name || '古人废卡',
         faction: 'none',
         role: 'none',
         grade: def?.fakeGrade || 'N',
@@ -583,16 +583,10 @@
       }
     }
 
-    const fName = FALLBACK_FACTIONS[primaryFaction]?.name || '散阵起手';
-    const titleSuffix = primaryCount >= 5 ? '万世无双'
-      : primaryCount === 4 ? '将星满堂'
-      : primaryCount === 3 ? '三杰鼎立'
-      : primaryCount === 2 ? '双星并耀'
-      : activeRole ? `${FALLBACK_ROLES[activeRole]?.name || ''}合击`
-      : '单骑破阵';
+    const fName = FALLBACK_FACTIONS[primaryFaction]?.name || '未凑成阵营';
     const handTypeTitle = primaryFaction !== 'none'
-      ? (primaryFaction === 'shenming' && primaryCount >= 3 ? '神州万神阵' : `${fName} · ${titleSuffix}`)
-      : (activeRole ? `${FALLBACK_ROLES[activeRole]?.name || '奇兵'} · 同袍合击` : '散卡单拍');
+      ? `${fName} · ${primaryCount}张同队`
+      : (activeRole ? `${FALLBACK_ROLES[activeRole]?.name || '武将'}联手` : '单骑出战');
 
     const activeBadges = [];
     if (primaryFaction !== 'none' && primaryCount >= (primaryFaction === 'shenming' ? 1 : 2)) {

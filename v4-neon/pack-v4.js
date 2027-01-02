@@ -1,8 +1,8 @@
-/* 《这卡我炸定了》v7.0.0 · 全流程「仅 6 包高珍惜 · 智能阵营倾向随机盲包」引擎、金红慢撕仪式 & 零像素回读真名揭印
- * 核心铁律：
- * 1) 全流程严格仅 6 包（pack1_coop / pack2_yard / pack3_street / pack4_curio / pack5_prov / pack6_destiny），maxPurchases: 1；
- * 2) 从死板固定卡升级为「智能阵营倾向随机盲包」：根据玩家已拥有历史阵营最多人数（或 opts.preferredFaction）按 ~65% 高权重倾斜抽取同阵营未拥有兄弟，既每把随机不重样、又极易爽快凑齐 3~4+ 同阵营大羁绊；
- * 3) 100% 不出已拥有重复卡！前 5 包 SSR 产出率严格 0.00% 硬件铁闸，唯独第 6 包【大夏国运神匣】产出 4 位 ⑧SSR 华夏诸神！
+/* 《这卡我炸定了》v8.1.0 · 全流程 6 袋限量卡包、智能阵营倾向抽卡 & 撕包翻牌引擎
+ * 核心规则：
+ * 1) 全流程严格仅 6 袋卡包（pack1_coop / pack2_yard / pack3_street / pack4_curio / pack5_prov / pack6_destiny），maxPurchases: 1；
+ * 2) 智能阵营倾向抽卡：根据玩家已拥有历史阵营最多人数（或 opts.preferredFaction）按 ~65% 高权重优先出同阵营未拥有新卡，轻松凑成 3~4+ 张同队；
+ * 3) 100% 不出已拥有重复卡！前 5 包 SSR 产出率严格 0.00%，唯独第 6 包【大夏国运神盒】产出 4 位 SSR 华夏真神！
  * 4) 100% 零像素回读 API，纯离线 file:// 双击零跨域报错。
  */
 (function (host) {
@@ -19,14 +19,14 @@
   const STARTER_MENTOR_IDS = ['h13_zhuge', 'h28_zhangliang', 'h29_mulan'];
   const FACTION_BIAS_WEIGHT = 0.65; // ~65% 智能主阵营倾向权重
 
-  /* ==================== 1. 全流程「仅 6 包高珍惜智能盲包」契约定义 ==================== */
+  /* ==================== 1. 全流程 6 袋限量卡包大白话定义 ==================== */
   const PACK_TYPES = [
     {
       id: 'pack1_coop',
-      sub: '第一幕 · 沈婆婆小卖部 / 开局合买 5 席启蒙包',
-      name: '合买灵砂包',
+      sub: '第一包卡 · 和阿满凑钱合买',
+      name: '新手合买包',
       price: 0,
-      priceText: '合买剧情',
+      priceText: '合买第一包',
       count: 5,
       unlockAct: 1,
       maxPurchases: 1,
@@ -39,21 +39,21 @@
       art: 'assets/pack-v5-basic.webp',
       artSrc: 'assets/pack-v5-basic.webp',
       fallbackArt: 'pack',
-      theme: { bg0: '#3b2416', bg1: '#17100c', trim: '#e8b86d', seal: '#c93b2b', badge: '启蒙五席' },
+      theme: { bg0: '#3b2416', bg1: '#17100c', trim: '#e8b86d', seal: '#c93b2b', badge: '合买特供' },
       allowedGrades: ['N', 'R', 'HR'],
       jackpotGrades: ['HR'],
-      guarantee: '限拆 1/1 · 4张基础兽卡 + 1张阵营开山名将凑满5席（0% SSR）',
-      note: '与阿满合买的第 1 包灵砂包 · 教学局必出卧龙诸葛亮，重开/跳过教学随机三大阵营导师',
+      guarantee: '5张卡 · 4张基础猛兽卡 + 1张古人名将卡',
+      note: '和阿满合买的第 1 包卡，教学局必出诸葛亮，重开随机三大阵营主力名将',
       rates: [
-        { label: '①N~②R 启蒙凡兽 ×4', pct: '80%' },
-        { label: '⑤HR 蒙尘开山名将 ×1', pct: '20%' },
-        { label: '⑧SSR 神话真神', pct: '0.00%' }
+        { label: '基础猛兽卡 ×4', pct: '80%' },
+        { label: '历史名将卡 ×1', pct: '20%' },
+        { label: '华夏真神', pct: '0.00%' }
       ]
     },
     {
       id: 'pack2_yard',
-      sub: '第一幕 · 梧桐老小区小卖部 / 限购 1/1',
-      name: '老院珍藏包',
+      sub: '小卖部限买 1 次',
+      name: '小区珍藏包',
       price: 15,
       priceText: '1元5毛',
       count: 3,
@@ -68,23 +68,23 @@
       art: 'assets/pack-v5-basic.webp',
       artSrc: 'assets/pack-v5-basic.webp',
       fallbackArt: 'packsky',
-      theme: { bg0: '#2d1c42', bg1: '#110b1c', trim: '#e2b45a', seal: '#9c5cff', badge: '老院珍藏' },
+      theme: { bg0: '#2d1c42', bg1: '#110b1c', trim: '#e2b45a', seal: '#9c5cff', badge: '必出名将' },
       allowedGrades: ['R', 'HR'],
       jackpotGrades: ['HR'],
-      guarantee: '限购 1/1 · 主阵营倾向 ⑤HR 名将 + 异派 ⑤HR 名将 + ②R 兽卡（0% SSR）',
-      note: '沈婆婆压箱底珍藏盲包 · 智能感应你的主阵营补齐 2~3 人核心羁绊',
+      guarantee: '1元5毛 · 必出2张古人名将',
+      note: '沈婆婆压箱底的珍藏卡包，优先帮你凑齐同阵营名将',
       rates: [
-        { label: '②R 精锐凡兽 ×1', pct: '33.3%' },
-        { label: '⑤HR 蒙尘历史名将 ×2（65%主阵营倾向）', pct: '66.7%' },
-        { label: '⑧SSR 神话真神', pct: '0.00%' }
+        { label: '青铜猛兽卡 ×1', pct: '33.3%' },
+        { label: '历史名将卡 ×2', pct: '66.7%' },
+        { label: '华夏真神', pct: '0.00%' }
       ]
     },
     {
       id: 'pack3_street',
-      sub: '第二幕 · 青藤老街区 / 限购 1/1',
-      name: '街区火漆包',
+      sub: '老街限买 1 次',
+      name: '老街铁盒包',
       price: 30,
-      priceText: '3 元',
+      priceText: '3元',
       count: 3,
       unlockAct: 2,
       maxPurchases: 1,
@@ -97,21 +97,21 @@
       art: 'assets/pack-v5-foil.webp',
       artSrc: 'assets/pack-v5-foil.webp',
       fallbackArt: 'packtime',
-      theme: { bg0: '#4a1812', bg1: '#180908', trim: '#ffbf36', seal: '#e60012', badge: '火漆秘封' },
+      theme: { bg0: '#4a1812', bg1: '#180908', trim: '#ffbf36', seal: '#e60012', badge: '无双猛将' },
       allowedGrades: ['SR', 'HR', 'UR'],
       jackpotGrades: ['HR', 'UR'],
-      guarantee: '限购 1/1 · 主阵营倾向 ⑥UR 千古无双统帅 + 未拥有人杰 + ③SR 强兽（0% SSR）',
-      note: '文具街火漆封缄高阶盲包 · 助你主阵营无双统帅入列，冲击 3~4 人大羁绊',
+      guarantee: '3元 · 必出吕布/韩信级猛将',
+      note: '老街铁盒珍藏卡包，必出高战力无双猛将助你凑齐主力阵营',
       rates: [
-        { label: '③SR 白银强兽 ×1', pct: '33.3%' },
-        { label: '⑥UR 千古无双统帅 + ⑤HR/⑥UR 人杰', pct: '66.7%' },
-        { label: '⑧SSR 神话真神', pct: '0.00%' }
+        { label: '白银猛兽卡 ×1', pct: '33.3%' },
+        { label: '无双猛将 + 名将卡 ×2', pct: '66.7%' },
+        { label: '华夏真神', pct: '0.00%' }
       ]
     },
     {
       id: 'pack4_curio',
-      sub: '第二幕庆功 · 少年宫馆主陆峥唯一赠礼',
-      name: '馆主奇物匣',
+      sub: '打赢少年宫馆主陆峥赠送',
+      name: '少年宫宝物盒',
       price: 0,
       priceText: '馆主赠礼',
       count: 3,
@@ -127,23 +127,23 @@
       art: 'assets/pack-v5-foil.webp',
       artSrc: 'assets/pack-v5-foil.webp',
       fallbackArt: 'packlake',
-      theme: { bg0: '#0b3d36', bg1: '#071717', trim: '#32e6c5', seal: '#eab84b', badge: '馆主奇物' },
+      theme: { bg0: '#0b3d36', bg1: '#071717', trim: '#32e6c5', seal: '#eab84b', badge: '馆主赠礼' },
       allowedGrades: ['UR', 'MR'],
       jackpotGrades: ['UR', 'MR'],
-      guarantee: '唯一庆功木匣 · 2 件随机 ⑦MR 传世灵宝 + 1 位未拥有 ⑥UR 无双人杰（0% SSR）',
-      note: '击败少年宫馆主陆峥获赠的奇物匣 · 仙家百搭灵宝直助主阵营羁绊 +1 人数并开启独立乘区',
+      guarantee: '馆主赠礼 · 必出赤兔马/芭蕉扇等宝物',
+      note: '击败少年宫馆主陆峥获赠的宝物盒，百搭宝物卡直接帮主阵营 +1 张凑队',
       rates: [
-        { label: '⑥UR 千古无双人杰 ×1', pct: '33.3%' },
-        { label: '⑦MR 传世神兵仙宝 ×2', pct: '66.7%' },
-        { label: '⑧SSR 神话真神', pct: '0.00%' }
+        { label: '无双猛将卡 ×1', pct: '33.3%' },
+        { label: '传世宝物卡 ×2', pct: '66.7%' },
+        { label: '华夏真神', pct: '0.00%' }
       ]
     },
     {
       id: 'pack5_prov',
-      sub: '第三幕 · 江城省市赛馆 / 限购 1/1',
-      name: '省赛黑金包',
+      sub: '省赛馆限买 1 次',
+      name: '省赛大师包',
       price: 60,
-      priceText: '6 元',
+      priceText: '6元',
       count: 3,
       unlockAct: 3,
       maxPurchases: 1,
@@ -156,23 +156,23 @@
       art: 'assets/pack-v5-mecha.webp',
       artSrc: 'assets/pack-v5-mecha.webp',
       fallbackArt: 'packtime',
-      theme: { bg0: '#241f18', bg1: '#0b0a09', trim: '#ffd24c', seal: '#d98a1c', badge: '省赛黑金' },
+      theme: { bg0: '#241f18', bg1: '#0b0a09', trim: '#ffd24c', seal: '#d98a1c', badge: '省赛特供' },
       allowedGrades: ['PR', 'HR', 'UR', 'MR'],
       jackpotGrades: ['HR', 'UR', 'MR'],
-      guarantee: '限购 1/1 · 主阵营满编补强人杰 + 未拥有 ⑦MR 灵宝 + ④PR 黄金战狮（0% SSR）',
-      note: '省赛总决战前夜唯一特供黑金包 · 补齐主阵营最后拼图与传世仙宝',
+      guarantee: '6元 · 补齐主力名将与宝物',
+      note: '省赛决赛前特供大师包，补齐主阵营最后主力与传世宝物',
       rates: [
-        { label: '④PR 黄金战狮 ×1', pct: '33.3%' },
-        { label: '主阵营未拥有 HR/UR ×1 + ⑦MR 灵宝 ×1', pct: '66.7%' },
-        { label: '⑧SSR 神话真神', pct: '0.00%' }
+        { label: '黄金战狮 ×1', pct: '33.3%' },
+        { label: '主力名将 + 传世宝物 ×2', pct: '66.7%' },
+        { label: '华夏真神', pct: '0.00%' }
       ]
     },
     {
       id: 'pack6_destiny',
-      sub: '第四幕 · 云端国运天擂 / 尘封三十年唯一开启',
-      name: '大夏国运神匣',
+      sub: '国运决战 · 唯一开启',
+      name: '大夏国运神盒',
       price: 0,
-      priceText: '国运敕封',
+      priceText: '国运开启',
       count: 4,
       unlockAct: 4,
       maxPurchases: 1,
@@ -186,13 +186,13 @@
       art: 'assets/pack-v6-destiny.webp',
       artSrc: 'assets/pack-v6-destiny.webp',
       fallbackArt: 'destiny',
-      theme: { bg0: '#2b0508', bg1: '#090507', trim: '#ffd447', seal: '#e60012', badge: '大夏国运' },
+      theme: { bg0: '#2b0508', bg1: '#090507', trim: '#ffd447', seal: '#e60012', badge: '华夏真神' },
       allowedGrades: ['SSR'],
       jackpotGrades: ['SSR'],
-      guarantee: '全游唯一 · 必出 4 位 ⑧SSR 华夏诸神（神佑大夏·百搭统领人间阵营）！',
-      note: '大夏总署尘封三十载终极神匣 · 孙悟空/哪吒/杨戬/刑天降临，百搭直升满编大阵！',
+      guarantee: '国运决战开启 · 藏着4位华夏真神！',
+      note: '尘封三十年的大夏国运神盒，孙悟空/哪吒/杨戬/刑天降世，百搭统领全场阵营！',
       rates: [
-        { label: '⑧SSR 华夏诸神 ×4（神佑百搭）', pct: '100%' }
+        { label: '华夏真神 ×4（百搭统领）', pct: '100%' }
       ]
     }
   ];
@@ -213,7 +213,7 @@
 
   const PACK_JACKPOT_GRADES = Object.fromEntries(PACK_TYPES.map((p) => [p.id, p.jackpotGrades.slice()]));
 
-  /* ==================== 2. 卡包图片预加载与黑金龙纹神匣矢量兜底 ==================== */
+  /* ==================== 2. 卡包图片预加载与黑金龙纹神盒矢量兜底 ==================== */
   const packArtCache = new Map();
   const packImages = {};
 
@@ -465,11 +465,30 @@
     const bias = clamp(Number(opts?.biasWeight) || FACTION_BIAS_WEIGHT, 0.5, 0.95);
 
     if (id === 'pack1_coop') {
-      // 4 张基础兽卡 b01..b04 + 1 张开山导师（默认教学局诸葛亮；opts.randomStarter/skipTutorial/ngPlus 时随机三大阵营导师）
+      // 4 张基础猛兽卡 + 1 张开山名将（默认教学局诸葛亮；若玩家初始卡盒已有 b01~b06，优先补未拥有基础/白银猛兽并兜底入门兽卡，绝不提前漏出高级名将/宝物）
       const starterBeastIds = ['b01_sparrow', 'b02_turtle', 'b03_frog', 'b04_bear'];
       for (const bid of starterBeastIds) {
         const bDef = cardMap[bid] || safePool.find((c) => c.id === bid);
         if (canPick(bDef)) commitCard(bDef);
+      }
+      if (rawCards.length < 4) {
+        const extraBeasts = safePool.filter(
+          (c) => canPick(c) && c.faction === 'beast' && ['N', 'R', 'SR'].includes(c.grade)
+        );
+        while (rawCards.length < 4 && extraBeasts.length > 0) {
+          const picked = pickRandomFrom(extraBeasts, rng);
+          if (!picked) break;
+          commitCard(picked);
+          const idx = extraBeasts.indexOf(picked);
+          if (idx >= 0) extraBeasts.splice(idx, 1);
+        }
+      }
+      if (rawCards.length < 4) {
+        for (const bid of ['b01_sparrow', 'b02_turtle', 'b03_frog', 'b04_bear', 'b05_fox', 'b06_hawk']) {
+          if (rawCards.length >= 4) break;
+          const bDef = cardMap[bid] || safePool.find((c) => c.id === bid);
+          if (bDef && !pickedIds.has(bDef.id)) commitCard(bDef);
+        }
       }
       const useRandomStarter = Boolean(opts && (opts.randomStarter || opts.skipTutorial || opts.ngPlus));
       let mentorDef = null;
@@ -486,7 +505,7 @@
         const zhuge = cardMap.h13_zhuge || safePool.find((c) => c.id === 'h13_zhuge');
         mentorDef = canPick(zhuge)
           ? zhuge
-          : pickRandomFrom(STARTER_MENTOR_IDS.map((mid) => cardMap[mid]).filter(canPick), rng);
+          : pickRandomFrom(STARTER_MENTOR_IDS.map((mid) => cardMap[mid]).filter(canPick), rng) || zhuge;
       }
       if (mentorDef) commitCard(mentorDef);
     } else if (id === 'pack2_yard') {
@@ -525,7 +544,7 @@
       const secondHero = pickFactionBiased(heroPool, preferredFaction, secondBias, rng);
       if (secondHero) commitCard(secondHero);
     } else if (id === 'pack4_curio') {
-      // 2 件未拥有 ⑦MR 传世灵宝 + 1 张主阵营倾向未拥有 ⑥UR 无双人杰
+      // 2 件未拥有 MR 传世宝物 + 1 张主阵营倾向未拥有 UR 无双猛将
       const mrPool1 = safePool.filter((c) => canPick(c) && c.grade === 'MR');
       const mr1 = preferredFaction === 'sanguo'
         ? pickFactionBiased(mrPool1, 'sanguo', bias, rng)
@@ -541,7 +560,7 @@
         || pickFactionBiased(safePool.filter((c) => canPick(c) && HISTORY_FACTIONS.includes(c.faction)), preferredFaction, bias, rng);
       if (urPick) commitCard(urPick);
     } else if (id === 'pack5_prov') {
-      // 1 张补齐主阵营满编的未拥有 ⑤HR/⑥UR 人杰 + 1 件未拥有 ⑦MR 灵宝 + ④PR 黄金战狮
+      // 1 张补齐主阵营满编的未拥有 HR/UR 名将 + 1 件未拥有 MR 宝物 + PR 黄金战狮
       const lion = cardMap.b12_goldlion || safePool.find((c) => c.id === 'b12_goldlion');
       if (canPick(lion)) {
         commitCard(lion);
@@ -632,9 +651,9 @@
       isNew: !ownedSet.has(card.id),
       weight: '3.1',
       weightNum: 3.1,
-      feel: '普通灵砂纸卡',
+      feel: '普通纸卡',
       intuitionTitle: `${card.name} · 3.1g`,
-      intuitionHint: `${card.name}，表里一致的凡俗兽卡。`,
+      intuitionHint: `${card.name}，普通猛兽卡。`,
       bought: false,
       x: 16 + (idx % 3) * 86,
       y: 18 + Math.floor(idx / 3) * 136,
@@ -643,9 +662,9 @@
     }));
   }
 
-  /* ==================== 4. 黑金龙纹【大夏国运神匣】与高珍惜卡包矢量封绘兜底 ==================== */
+  /* ==================== 4. 黑金龙纹【大夏国运神盒】与限量卡包矢量封绘兜底 ==================== */
   function drawProceduralPackFace(g, pk, x0, y0, pw, ph, now = 0) {
-    const th = pk.theme || { bg0: '#2b1e16', bg1: '#120d0a', trim: '#e8b86d', seal: '#c93b2b', badge: '灵砂秘包' };
+    const th = pk.theme || { bg0: '#2b1e16', bg1: '#120d0a', trim: '#e8b86d', seal: '#c93b2b', badge: '限量卡包' };
     const grad = g.createLinearGradient(x0, y0, x0 + pw, y0 + ph);
     grad.addColorStop(0, th.bg0);
     grad.addColorStop(0.55, th.bg1);
@@ -735,7 +754,7 @@
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.fillStyle = '#FFF0A8';
-      g.fillText('大夏总署 · 尘封卅载', midX, y0 + 33);
+      g.fillText('大夏国运 · 华夏真神', midX, y0 + 33);
     } else {
       g.save();
       g.translate(midX, midY - 10);
@@ -767,7 +786,7 @@
     g.textAlign = 'center';
     g.textBaseline = 'middle';
     g.fillStyle = th.trim;
-    g.fillText(`${th.badge} · 精选 ${pk.count} 张`, midX, y0 + ph - 59);
+    g.fillText(`${th.badge} · ${pk.count}张卡`, midX, y0 + ph - 59);
 
     g.font = `900 ${pk.name.length >= 6 ? 17 : 19}px ${pk.isDestinyPack ? serifFonts : fonts}`;
     g.fillStyle = '#FAF6EE';
@@ -775,10 +794,10 @@
   }
 
   function drawPackIdentityOverlay(g, pk, x0, y0, pw, ph) {
-    const th = pk.theme || { trim: '#ffd24c', seal: '#e60012', badge: '限拆 1/1' };
+    const th = pk.theme || { trim: '#ffd24c', seal: '#e60012', badge: '限量1包' };
     const midX = x0 + pw * 0.5;
     g.save();
-    g.fillStyle = 'rgba(11, 11, 15, 0.84)';
+    g.fillStyle = 'rgba(11, 11, 15, 0.86)';
     g.strokeStyle = th.trim;
     g.lineWidth = 1.6;
     fillRoundRect(g, x0 + 14, y0 + ph - 56, pw - 28, 42, 5);
@@ -791,9 +810,10 @@
     g.fillStyle = '#FFF5D6';
     g.fillText(pk.name, midX, y0 + ph - 41);
 
-    g.font = `800 10px ${fonts}`;
+    g.font = `800 10.5px ${fonts}`;
     g.fillStyle = th.trim;
-    g.fillText(`限拆 1/1 · ${pk.price > 0 ? pk.priceText : pk.badge || th.badge}`, midX, y0 + ph - 23);
+    const subBadge = pk.price > 0 ? `${th.badge} · ${pk.priceText}` : `${th.badge} · ${pk.count}张卡`;
+    g.fillText(subBadge, midX, y0 + ph - 23);
     g.restore();
   }
 
@@ -986,18 +1006,18 @@
 
     _suspensePalette(item) {
       if (!item || !item.card) {
-        return { primary: '#ffcf4d', ring: '#ffe89c', spark: '#fff5cc', tag: '灵砂异象升温' };
+        return { primary: '#ffcf4d', ring: '#ffe89c', spark: '#fff5cc', tag: '金光透出来了！' };
       }
       if (this.packType.isDestinyPack || item.card.grade === 'SSR') {
-        return { primary: '#ff2b14', ring: '#ffd447', spark: '#fff4b0', tag: '大夏国运共鸣 · 神威将破' };
+        return { primary: '#ff2b14', ring: '#ffd447', spark: '#fff4b0', tag: '华夏真神降世！' };
       }
       if (item.card.isDisguisedCard || item.card.isFake) {
-        return { primary: '#ffbe3d', ring: '#ffd86b', spark: '#ffea9e', tag: '画藏华夏英魂 · 灵砂滚烫' };
+        return { primary: '#ffbe3d', ring: '#ffd86b', spark: '#ffea9e', tag: '这张废卡不对劲…你好像认识他！' };
       }
       if (item.card.grade === 'PR') {
-        return { primary: '#f2ba49', ring: '#ffe499', spark: '#fff7d6', tag: '鎏金强卡 · 金芒透缝' };
+        return { primary: '#f2ba49', ring: '#ffe499', spark: '#fff7d6', tag: '金光透出来了！' };
       }
-      return { primary: '#ffcf4d', ring: '#fff099', spark: '#fff9cc', tag: '高阶灵光汇聚' };
+      return { primary: '#ffcf4d', ring: '#fff099', spark: '#fff9cc', tag: '金光透出来了！' };
     }
 
     _stateSnapshot() {
@@ -1704,7 +1724,7 @@
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.fillStyle = isDestiny ? '#FFF6CC' : '#3a1304';
-        g.fillText(tearingMode ? '划开锯齿 / 点击撕 »' : '点击开启封缄 »', tx + tagW * 0.5, tearY - 1);
+        g.fillText('向右划撕开 »', tx + tagW * 0.5, tearY - 1);
       }
 
       g.restore();
@@ -1882,7 +1902,7 @@
 
         if (!this.revealed) {
           if (this.suspenseLock) {
-            const bw = 162;
+            const bw = Math.min(cw - 8, Math.max(162, pal.tag.length * 12 + 20));
             const bh = 38;
             g.fillStyle = '#0e1320f0';
             g.strokeStyle = pal.ring;
@@ -1915,7 +1935,7 @@
             g.textAlign = 'center';
             g.textBaseline = 'middle';
             g.fillStyle = '#ffefbd';
-            g.fillText('慢搓偷瞄 / 轻点翻牌', 0, 0.5);
+            g.fillText('慢搓看边 / 点击翻开', 0, 0.5);
           }
         }
         g.restore();
@@ -1928,9 +1948,8 @@
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.fillStyle = isDisguised ? '#ffd86b' : '#e6eef8';
-        const stepTxt = `(${this.cardIdx + 1}/${this.cards.length}) `;
-        const tailTxt = this.cardIdx + 1 < this.cards.length ? '点击检视下一张 »' : '点击收入卡册 »';
-        g.fillText(stepTxt + (isDisguised ? '古画暗藏真名 · ' : '') + tailTxt, cx, hintY);
+        const tailTxt = this.cardIdx + 1 < this.cards.length ? '点击下一张 »' : '点击收好 »';
+        g.fillText(`第 ${this.cardIdx + 1} / ${this.cards.length} 张 · ${tailTxt}`, cx, hintY);
         g.restore();
       }
 
@@ -1958,7 +1977,7 @@
         stage: 0,
         grade: def?.grade || 'N',
         unlockLabel: '',
-        reason: '凡俗兽卡表里一致，无需揭除假标'
+        reason: '普通猛兽卡不用认出真名'
       };
     }
 

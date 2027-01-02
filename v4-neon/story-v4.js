@@ -1,10 +1,10 @@
-/* 《这卡我炸定了》v8.0.0 · 万古真名 · 梧桐拟音
- * 沉浸叙事与全流程活人台词剧本：
- * - 放学后老院小卖部合拆首包 & 井盖三步发小口语指点
- * - 二十张华夏蒙尘古画真名显圣与对手鲜活反应
- * - 四幕十二战烟火交锋（首战精炼有细节，复战老熟人一句寒暄）
- * - 三段老街坊烟火幕间、沈婆婆杂货铺暖心唠嗑、围观与天幕弹幕池
- * - 终章大结局《万古真名 · 荣归梧桐院》（FINALE_EPILOGUE）
+/* 《这卡我炸定了》v8.1.0 · 全程大白话爽感剧本
+ * 核心模块：
+ * - 20 张华夏卡滑稽废卡假名 -> 霸气真名台词与对手目瞪口呆反应
+ * - 1-1 井盖 3 步极简大白话教学气泡（每句 ≤20 字）
+ * - 4 幕 12 战一秒看懂冲突的战前狠话 getPreLine 与战后服气话 getPostLine（每句 ≤28 字）
+ * - 第四幕【大夏国运神盒】4 位华夏真神高潮对话
+ * - 沈婆婆小卖部一句话贴心提示（每句 ≤20 字）、三段温暖幕间与通关回老院喝汽水结局
  * 挂载：window.V4Story / globalThis.V4Story
  */
 (function (host) {
@@ -32,176 +32,176 @@
     return RIVAL_PORTRAITS[safe];
   }
 
-  /* ==================== 20 张「不呼真名不显圣」华夏蒙尘古画真名觉醒与对手反应 ==================== */
+  /* ==================== 20 张华夏卡：滑稽废卡假名 -> 霸气真名与对手震惊大白话 ==================== */
   const RAW_TRUE_NAME_META = {
-    // --- 【三国群雄】4 位历史人杰 ---
+    // --- 【三国阵营】4 位名将 ---
     h13_zhuge: {
-      fakeName: '摇扇村夫',
-      trueTitle: '卧龙·诸葛亮',
-      factionLabel: '三国群雄 · 谋圣',
-      gradeTag: '⑤HR 历史名将',
-      trueCallQuote: '「草庐之中自有擎天手——汉丞相·诸葛孔明，借东风！」',
-      rivalShock: '等会儿？！你刚念了谁的名字？那张摇扇子的村夫破画，怎么卷起满场狂风金光了？！'
+      fakeName: '坐木车的村夫',
+      trueTitle: '诸葛亮',
+      factionLabel: '三国阵营',
+      gradeTag: 'HR 三国名将',
+      trueCallQuote: '「他可不是村夫——卧龙·诸葛亮，借东风！」',
+      rivalShock: '卧槽？！喊个名字废卡直接变金卡？诸葛亮是谁啊？！'
     },
     h14_guanyu: {
-      fakeName: '马弓步卒',
-      trueTitle: '美髯公·关羽',
-      factionLabel: '三国群雄 · 猛将',
-      gradeTag: '⑤HR 历史名将',
-      trueCallQuote: '「谁敢言汉家无大将——汉寿亭侯·关云长，刀来！」',
-      rivalShock: '绿袍步卒手里藏着青龙偃月刀？！这一刀劈下来，连铸铁井盖都在嗡嗡发颤！'
+      fakeName: '绿衣服小兵',
+      trueTitle: '关羽',
+      factionLabel: '三国阵营',
+      gradeTag: 'HR 三国名将',
+      trueCallQuote: '「谁是小兵——武圣·关羽，青龙偃月斩！」',
+      rivalShock: '绿衣服小兵掏出青龙刀了？！这一刀把井盖都劈麻了！'
     },
     h27_zhaoyun: {
-      fakeName: '白袍小将',
-      trueTitle: '常山龙胆·赵云',
-      factionLabel: '三国群雄 · 奇袭',
-      gradeTag: '⑤HR 历史名将',
-      trueCallQuote: '「百万军中七进七出——常山赵子龙，破围！」',
-      rivalShock: '一道银枪白影把前后两排全挑翻了？！那张无名白袍小卒，竟是单骑救主的猛将？！'
+      fakeName: '骑白马的小兵',
+      trueTitle: '赵云',
+      factionLabel: '三国阵营',
+      gradeTag: 'HR 三国名将',
+      trueCallQuote: '「七进七出谁拦得住——常山赵子龙！」',
+      rivalShock: '一枪把前后排全挑翻了？！这骑白马的小兵这么猛？！'
     },
     h18_lvbu: {
-      fakeName: '辕门戟客',
-      trueTitle: '飞将·吕布',
-      factionLabel: '三国群雄 · 猛将',
-      gradeTag: '⑥UR 千古无双',
-      trueCallQuote: '「人中吕布，方天画戟——无双飞将·吕奉先！」',
-      rivalShock: '一戟横扫半张石台，连旁边的同朝武将都跟着杀气暴涨？！这凶威比压箱金狮卡狠十倍！'
+      fakeName: '拿铁戟的大汉',
+      trueTitle: '吕布',
+      factionLabel: '三国阵营',
+      gradeTag: 'UR 无双猛将',
+      trueCallQuote: '「人中吕布，方天画戟——无双吕布！」',
+      rivalShock: '一戟扫翻半张桌？！这大汉比几十万的金狮卡还凶！'
     },
 
-    // --- 【楚汉风云】4 位历史人杰 ---
+    // --- 【楚汉阵营】4 位名将 ---
     h28_zhangliang: {
-      fakeName: '拾履书生',
-      trueTitle: '谋圣·张良',
-      factionLabel: '楚汉风云 · 谋圣',
-      gradeTag: '⑤HR 历史名将',
-      trueCallQuote: '「运筹帷幄，决胜千里——留侯·张子房，落子！」',
-      rivalShock: '桥底下捡鞋的文弱书生，揭去灰标竟是定鼎天下的帝师谋圣？！'
+      fakeName: '捡鞋的书生',
+      trueTitle: '张良',
+      factionLabel: '楚汉阵营',
+      gradeTag: 'HR 楚汉名将',
+      trueCallQuote: '「算无遗策赢天下——谋圣·张良！」',
+      rivalShock: '桥下捡鞋的穷书生，居然是算计天下的顶级军师？！'
     },
     h15_huo: {
-      fakeName: '轻骑少年',
-      trueTitle: '冠军侯·霍去病',
-      factionLabel: '楚汉风云 · 奇袭',
-      gradeTag: '⑤HR 历史名将',
-      trueCallQuote: '「匈奴未灭，何以家为——大汉冠军侯·霍去病！」',
-      rivalShock: '快得连影子都抓不住！十八岁封狼居胥的少年将军，一骑就把我整排重防凿穿了？！'
+      fakeName: '骑马少年',
+      trueTitle: '霍去病',
+      factionLabel: '楚汉阵营',
+      gradeTag: 'HR 楚汉名将',
+      trueCallQuote: '「十八岁横扫漠北——冠军侯·霍去病！」',
+      rivalShock: '这也太快了吧！骑马少年一冲直接穿透我整排厚卡！'
     },
     h16_hanxin: {
-      fakeName: '受辱布衣',
-      trueTitle: '兵仙·韩信',
-      factionLabel: '楚汉风云 · 谋圣',
-      gradeTag: '⑥UR 千古无双',
-      trueCallQuote: '「忍一时胯下辱，统百万天兵——国士无双·韩信，背水列阵！」',
-      rivalShock: '越打越凶、点兵多多益善？！街边受辱的布衣废画，竟是统御万军的千古兵仙？！'
+      fakeName: '钻裤裆的穷汉',
+      trueTitle: '韩信',
+      factionLabel: '楚汉阵营',
+      gradeTag: 'UR 无双统帅',
+      trueCallQuote: '「点兵多多益善——兵仙·韩信，开阵！」',
+      rivalShock: '钻裤裆的穷汉竟是统帅百万大军的兵仙？！越打越猛！'
     },
     h17_xiangyu: {
-      fakeName: '断戟伤卒',
-      trueTitle: '西楚霸王·项羽',
-      factionLabel: '楚汉风云 · 猛将',
-      gradeTag: '⑥UR 千古无双',
-      trueCallQuote: '「那不是印刷重影，是霸王重瞳——西楚霸王·项羽！」',
-      rivalShock: '破釜沉舟、力拔山兮！！这股霸王煞气一压下来，我满桌硬壳兽卡连边角都在发抖！'
+      fakeName: '重瞳大汉',
+      trueTitle: '项羽',
+      factionLabel: '楚汉阵营',
+      gradeTag: 'UR 无双猛将',
+      trueCallQuote: '「千古无二真霸王——西楚霸王·项羽！」',
+      rivalShock: '那不是印花眼是霸王重瞳？！一掌把我硬壳卡全震飞！'
     },
 
-    // --- 【铁血军魂】4 位历史人杰 ---
+    // --- 【名将阵营】4 位名将 ---
     h29_mulan: {
-      fakeName: '织布女郎',
-      trueTitle: '巾帼将军·花木兰',
-      factionLabel: '铁血军魂 · 奇袭',
-      gradeTag: '⑤HR 历史名将',
-      trueCallQuote: '「万里赴戎机，关山度若飞——巾帼将军·花木兰！」',
-      rivalShock: '木机前的织布姑娘披甲提枪了？！变招快得像朔风割脸，根本防不住！'
+      fakeName: '织布姑娘',
+      trueTitle: '花木兰',
+      factionLabel: '名将阵营',
+      gradeTag: 'HR 传奇名将',
+      trueCallQuote: '「替父从军披战甲——女将军·花木兰！」',
+      rivalShock: '织布姑娘直接披盔甲上阵了？！出招快得根本防不住！'
     },
     h30_qinqiong: {
-      fakeName: '卖马病客',
-      trueTitle: '门神双锏·秦琼',
-      factionLabel: '铁血军魂 · 猛将',
-      gradeTag: '⑤HR 历史名将',
-      trueCallQuote: '「金锏荡寇，雷霆镇宅——护国公·秦叔宝！」',
-      rivalShock: '双锏砸落一声闷雷，整排厚铁卡全震翘了边！客栈卖马的病汉子竟是威镇山河的门神？！'
+      fakeName: '卖马的病汉',
+      trueTitle: '秦琼',
+      factionLabel: '名将阵营',
+      gradeTag: 'HR 传奇名将',
+      trueCallQuote: '「双锏一砸全破防——门神·秦琼！」',
+      rivalShock: '卖马病汉竟是门神？！两根金锏把我铁卡全砸翘边了！'
     },
     h31_baiqi: {
-      fakeName: '披麻戍卒',
-      trueTitle: '武安人屠·白起',
-      factionLabel: '铁血军魂 · 猛将',
-      gradeTag: '⑥UR 千古无双',
-      trueCallQuote: '「秦风凛冽，六国尽伏——大秦武安君·白起！」',
-      rivalShock: '每掀翻一张卡，他身上的铁血煞气就重一分！这披麻老卒竟是横扫六国的秦军杀神？！'
+      fakeName: '瘦老兵',
+      trueTitle: '白起',
+      factionLabel: '名将阵营',
+      gradeTag: 'UR 无双猛将',
+      trueCallQuote: '「横扫六国无敌手——大秦杀神·白起！」',
+      rivalShock: '瘦老兵竟是大秦杀神？！每掀翻一张卡他杀气就翻倍！'
     },
     h32_yuefei: {
-      fakeName: '刺字布衣',
-      trueTitle: '武穆元帅·岳飞',
-      factionLabel: '铁血军魂 · 奇袭',
-      gradeTag: '⑥UR 千古无双',
-      trueCallQuote: '「撼山易，撼岳家军难——武穆元帅·岳鹏举，还我河山！」',
-      rivalShock: '背上刺着精忠报国！岳家铁骑一冲锋，同袍将士齐声呼应，再厚的重甲也拦不住！'
+      fakeName: '背上刺字的兵',
+      trueTitle: '岳飞',
+      factionLabel: '名将阵营',
+      gradeTag: 'UR 无双统帅',
+      trueCallQuote: '「精忠报国岳家军——元帅·岳飞！」',
+      rivalShock: '背上刺的是精忠报国？！岳家军一冲谁也挡不住啊！'
     },
 
-    // --- 【传世灵宝】4 件神兵仙器 ---
+    // --- 【神话宝物】4 件神兵宝物 ---
     h19_chitu: {
-      fakeName: '枣红瘦马',
-      trueTitle: '传世神驹·胭脂赤兔',
-      factionLabel: '三国群雄 · 灵宝',
-      gradeTag: '⑦MR 传世灵宝',
-      trueCallQuote: '「日行千里，渡水登山——无双神驹·胭脂赤兔！」',
-      rivalShock: '干瘦老马踏出漫天烈焰？！认得三国猛将为主，人马合一这掌风差点把石台掀翻！'
+      fakeName: '瘦红马',
+      trueTitle: '赤兔马',
+      factionLabel: '三国阵营 · 宝物',
+      gradeTag: 'MR 神话宝物',
+      trueCallQuote: '「人中吕布，马中赤兔——神驹赤兔马！」',
+      rivalShock: '干瘦红马浑身冒火了？！配上三国猛将差点掀翻桌子！'
     },
     h20_bajiao: {
-      fakeName: '破叶草扇',
-      trueTitle: '太阴奇宝·翠云芭蕉扇',
-      factionLabel: '仙家奇宝 · 跨朝助阵',
-      gradeTag: '⑦MR 传世灵宝',
-      trueCallQuote: '「一扇熄火，二扇生风——翠云山·太阴芭蕉扇！」',
-      rivalShock: '破蒲扇一挥平地起飓风，满桌卡边全吹翘了，连历朝名将都能借着仙风合阵？！'
+      fakeName: '破蒲扇',
+      trueTitle: '芭蕉扇',
+      factionLabel: '神话宝物',
+      gradeTag: 'MR 神话宝物',
+      trueCallQuote: '「一扇狂风卷全场——铁扇公主·芭蕉扇！」',
+      rivalShock: '破蒲扇一挥直接刮台风？！满桌卡边全被吹翘起来了！'
     },
     h21_fenghuo: {
       fakeName: '生锈铁圈',
-      trueTitle: '金霞灵宝·乾坤风火轮',
-      factionLabel: '仙家奇宝 · 跨朝助阵',
-      gradeTag: '⑦MR 传世灵宝',
-      trueCallQuote: '「踏风生焰，万里一瞬——金霞洞·乾坤风火轮！」',
-      rivalShock: '两只锈铁圈燃起滔天真火！仙家宝器入阵开道，整队将士的声势直接翻了一番！'
+      trueTitle: '风火轮',
+      factionLabel: '神话宝物',
+      gradeTag: 'MR 神话宝物',
+      trueCallQuote: '「脚踩烈火快如电——神宝·风火轮！」',
+      rivalShock: '两个生锈铁圈烧起大火了？！整队卡的伤害直接飙升！'
     },
     h22_bagua: {
-      fakeName: '冒烟破炉',
-      trueTitle: '太上丹器·兜率八卦炉',
-      factionLabel: '仙家奇宝 · 跨朝助阵',
-      gradeTag: '⑦MR 传世灵宝',
-      trueCallQuote: '「乾坤坎离，炼尽真金——兜率宫·太上八卦炉！」',
-      rivalShock: '破铜炉里喷出六丁神火！满场火借铁势轰然炸开，这哪是废铜，分明是神仙丹炉！'
+      fakeName: '破铜炉',
+      trueTitle: '八卦炉',
+      factionLabel: '神话宝物',
+      gradeTag: 'MR 神话宝物',
+      trueCallQuote: '「三昧真火炼神兵——太上老君·八卦炉！」',
+      rivalShock: '破铜炉喷出神仙真火了？！满桌铁卡被烧得噼啪乱炸！'
     },
 
-    // --- 【华夏诸神】4 位国运真神 ---
+    // --- 【华夏神明】4 位真神（百搭任意阵营） ---
     h23_wukong: {
-      fakeName: '石缝瘦猴',
-      trueTitle: '齐天大圣·孙悟空',
-      factionLabel: '华夏诸神 · 神佑大夏',
-      gradeTag: '⑧SSR 国运真神',
-      trueCallQuote: '「谁敢言大夏无神——花果山齐天大圣·孙悟空，踏碎凌霄！」',
-      rivalShock: '如意金箍棒撑裂了漫天黑云！！石缝里的瘦猴竟是大夏远古神明，连历朝名将都齐声应和？！'
+      fakeName: '石头缝瘦猴',
+      trueTitle: '孙悟空',
+      factionLabel: '华夏神明',
+      gradeTag: 'SSR 华夏真神',
+      trueCallQuote: '「谁说大夏没神仙——齐天大圣·孙悟空！」',
+      rivalShock: '石头猴掏出金箍棒砸穿黑云了？！大夏真有神仙啊！！'
     },
     h24_nezha: {
-      fakeName: '莲藕肚兜童',
-      trueTitle: '三坛海会大神·哪吒',
-      factionLabel: '华夏诸神 · 神佑大夏',
-      gradeTag: '⑧SSR 国运真神',
-      trueCallQuote: '「莲花化身，焚尽妖氛——三坛海会大神·哪吒！」',
-      rivalShock: '三头六臂、红莲业火焚天！！穿肚兜的孩童竟是大夏护国少年神明，人神合阵杀疯了！'
+      fakeName: '红肚兜小孩',
+      trueTitle: '哪吒',
+      factionLabel: '华夏神明',
+      gradeTag: 'SSR 华夏真神',
+      trueCallQuote: '「我命由我不由天——少年战神·哪吒！」',
+      rivalShock: '红肚兜小孩长出三头六臂了？！满天红莲火挡不住啊！'
     },
     h25_yangjian: {
-      fakeName: '三眼猎户',
-      trueTitle: '二郎显圣真君·杨戬',
-      factionLabel: '华夏诸神 · 神佑大夏',
-      gradeTag: '⑧SSR 国运真神',
-      trueCallQuote: '「天眼开阖，紫雷诛邪——清源妙道二郎显圣真君·杨戬！」',
-      rivalShock: '额间天眼一道紫雷劈裂苍穹！！山野猎户竟是显圣真君，统御千古名将势不可挡！'
+      fakeName: '三只眼猎户',
+      trueTitle: '杨戬',
+      factionLabel: '华夏神明',
+      gradeTag: 'SSR 华夏真神',
+      trueCallQuote: '「天眼一开劈神雷——二郎神·杨戬！」',
+      rivalShock: '额头第三只眼劈出紫雷了？！山野猎户竟是二郎真神！'
     },
     h26_xingtian: {
-      fakeName: '无首持斧汉',
-      trueTitle: '上古战神·刑天',
-      factionLabel: '华夏诸神 · 神佑大夏',
-      gradeTag: '⑧SSR 国运真神',
-      trueCallQuote: '「刑天舞干戚，猛志固常在——大夏上古战神·刑天！」',
-      rivalShock: '断首犹握巨斧战盾伐天！！这股上古洪荒的不屈战意，压得满天异域神明都在战栗！'
+      fakeName: '没头的大汉',
+      trueTitle: '刑天',
+      factionLabel: '华夏神明',
+      gradeTag: 'SSR 华夏真神',
+      trueCallQuote: '「断头犹举开天斧——上古战神·刑天！」',
+      rivalShock: '没头还能挥大斧硬刚天神？！这股狠劲吓得洋神发抖！'
     }
   };
 
@@ -217,31 +217,30 @@
     return TRUE_NAME_META[cardId] || null;
   }
 
-  /* ==================== 开局放学后：趴玻璃柜台合拆第 1 包 ==================== */
+  /* ==================== 开局合拆第 1 包兼容台词（直白大白话） ==================== */
   const OPENING_PRE_PACK = [
     {
       speaker: '阿满',
       role: 'rival',
       avatarIdx: 0,
       mood: 'hype',
-      sfxWord: '叮当!',
-      place: '梧桐老小区 · 沈婆婆小卖部',
-      text: '放学铃一响我就冲过来了！咱俩攥了一礼拜汗津津的钢镚，总算凑够这包《灵砂盲包》，快撕开看手气！'
+      sfxWord: '撕包!',
+      place: '老小区 · 沈婆婆小卖部',
+      text: '放学啦！咱俩凑零花钱买的《新手合买包》，快撕开看看能出啥好卡！'
     }
   ];
 
   const MENTOR_RECOGNITION_LINES = {
-    h13_zhuge: '（穿来这世界三天，我第一次看呆了——羽扇纶巾草庐观星，世人竟把【卧龙·诸葛亮】当无名村夫？！）',
-    h28_zhangliang: '（穿来这世界三天，我第一次看呆了——圯桥拾履袖藏兵书，世人竟把【谋圣·张良】当落魄书生？！）',
-    h29_mulan: '（穿来这世界三天，我第一次看呆了——停机织布替父从军，世人竟把【巾帼·花木兰】当寻常民女？！）'
+    h13_zhuge: '（穿越来三天我惊呆了——拿羽扇坐木车，这不明明是【诸葛亮】吗？这世界居然没人认识？！）',
+    h28_zhangliang: '（穿越来三天我惊呆了——桥下捡鞋藏兵书，这不明明是【张良】吗？这世界居然没人认识？！）',
+    h29_mulan: '（穿越来三天我惊呆了——停机织布替父从军，这不明明是【花木兰】吗？这世界居然没人认识？！）'
   };
 
-  // 根据第 1 包实际抽到的开山名将（支持二周目随机抽到诸葛亮/张良/花木兰）动态生成贴脸台词
   function getOpeningPostPackFrames(mentorCardId) {
     const id = mentorCardId && TRUE_NAME_META[mentorCardId] ? mentorCardId : 'h13_zhuge';
     const meta = TRUE_NAME_META[id];
     const shockText = MENTOR_RECOGNITION_LINES[id] ||
-      `（穿来这断了古史的世界三天，我第一次看呆了——世人竟把青史留名的【${meta.trueTitle}】当无名废画？！）`;
+      `（穿越来三天我惊呆了——这张《${meta.fakeName}》明明是【${meta.trueTitle}】，这世界居然当成废卡？！）`;
     return [
       {
         speaker: '阿满',
@@ -249,16 +248,16 @@
         avatarIdx: 0,
         mood: 'smug',
         sfxWord: '噗哈!',
-        place: '梧桐老小区 · 沈婆婆小卖部',
-        text: `四张山野小兽倒是一窝的，可最后这张《${meta.fakeName}》连爪子都没长，怕是印歪的凑数废画吧！`
+        place: '老小区 · 沈婆婆小卖部',
+        text: `哈哈最后这张《${meta.fakeName}》连武器都没有，纯废卡！走，井盖拍一局！`
       },
       {
         speaker: '你',
         role: 'player',
         avatarIdx: -1,
         mood: 'shock',
-        sfxWord: '心头剧震!',
-        place: '梧桐老小区 · 沈婆婆小卖部',
+        sfxWord: '认出来了!',
+        place: '老小区 · 沈婆婆小卖部',
         text: shockText
       },
       {
@@ -267,72 +266,78 @@
         avatarIdx: 0,
         mood: 'hype',
         sfxWord: '走喽!',
-        place: '梧桐老小区 · 旧井盖',
-        text: '走，趁路灯没亮蹲井盖拍一局！咱院拍卡讲抱团借劲，一家的弟兄摆成排，一掌拍下挨个跟着使劲！'
+        place: '老小区 · 井盖旁',
+        text: '同阵营的卡一起上场能加倍伤害，拿去井盖拍两把瞧瞧！'
       }
     ];
   }
 
   const OPENING_POST_PACK = getOpeningPostPackFrames('h13_zhuge');
 
-  /* ==================== 井盖首战 1-1 边拍边聊 3 步微气泡（每句严格 ≤36 字） ==================== */
+  /* ==================== 1-1 井盖教学 3 步气泡（每句严格 ≤20 字大白话） ==================== */
   const BATTLE_TUTORIAL_BUBBLES = {
     1: {
       step: 1,
-      tag: '初试手 · 瞄准翘边',
+      tag: '第1步 · 拉线拍翘边',
       speaker: '阿满',
       role: 'rival',
       avatarIdx: 0,
       mood: 'smug',
-      text: '按住下面拉线瞄准翘边，松手灌风！四只小兽抱了团，一拍挨个蹦出来加劲！'
+      text: '按住屏幕往后拉，瞄准卡翘起的边拍！'
     },
     2: {
       step: 2,
-      tag: '换张卡 · 唤出真名',
+      tag: '第2步 · 点废卡认真名',
       speaker: '阿满',
       role: 'rival',
       avatarIdx: 0,
       mood: 'smug',
-      text: '看我铁甲熊压场！点手牌里那张发烫的古装废画试试，看能不能给我挠痒痒？'
+      text: '敢拿你那张《坐木车的村夫》废卡出来拍吗？'
     },
     '2_after': {
       step: 2,
-      tag: '真名显圣 · 气脉初开',
+      tag: '废卡变神卡！',
       speaker: '阿满',
       role: 'rival',
       avatarIdx: 0,
       mood: 'shock',
-      text: '我的妈呀，废画炸出金光了？！凑齐同朝人马抱团借劲更猛，快一掌拍过来！'
+      text: '卧槽？！喊个名字废卡直接变神卡了？！'
     },
     3: {
       step: 3,
-      tag: '乘胜追击 · 猎人时刻',
+      tag: '第3步 · 换牌凑同阵营',
       speaker: '你',
       role: 'player',
       avatarIdx: -1,
       mood: 'hype',
-      text: '劲头攒满了！点右下【猎人】——不费拍数，整排手牌轮番上阵一口气清台！'
+      text: '杂牌点【换牌】重抽，选多张同阵营一起拍！'
     }
   };
   BATTLE_TUTORIAL_BUBBLES.step1 = BATTLE_TUTORIAL_BUBBLES[1];
   BATTLE_TUTORIAL_BUBBLES.step2_mock = BATTLE_TUTORIAL_BUBBLES[2];
   BATTLE_TUTORIAL_BUBBLES.step2_shock = BATTLE_TUTORIAL_BUBBLES['2_after'];
   BATTLE_TUTORIAL_BUBBLES.step3_hunter = BATTLE_TUTORIAL_BUBBLES[3];
+  BATTLE_TUTORIAL_BUBBLES.step3_discard = BATTLE_TUTORIAL_BUBBLES[3];
 
-  /* ==================== 四幕 12 战烟火交锋剧本（复战自动切 1 句老熟人寒暄） ==================== */
+  /* ==================== 4 幕 12 战：一句 ≤28 字战前狠话 & 一句 ≤28 字战后服气话 ==================== */
   const SCENES = {
     n1_aman: {
       nodeId: 'n1_aman',
       act: 1,
       rival: '阿满',
       avatarIdx: 0,
-      place: '梧桐老小区 · 旧井盖',
-      pre: [],
+      place: '老小区 · 井盖旁',
+      preLine: '就你那张坐木车的村夫废卡，我铁甲熊一巴掌全拍飞！',
+      rematchLine: '哥！冰棍刚吃完，井盖上摆好新卡了，再来拍一局？',
+      postLine: '服了！三号楼石头听说你出了神卡，正堵路口想赢你的卡呢！',
+      pre: [
+        { speaker: '阿满', role: 'rival', avatarIdx: 0, mood: 'smug', sfxWord: '叫阵!', text: '就你那张坐木车的村夫废卡，我铁甲熊一巴掌全拍飞！' }
+      ],
       preRematch: [
-        { speaker: '阿满', role: 'rival', avatarIdx: 0, mood: 'hype', sfxWord: '招手!', text: '哥！冰棍我刚咬完，井盖上新摆了一摞硬壳卡，咱俩再痛快过两招？' }
+        { speaker: '阿满', role: 'rival', avatarIdx: 0, mood: 'hype', sfxWord: '招手!', text: '哥！冰棍刚吃完，井盖上摆好新卡了，再来拍一局？' }
       ],
       post: [
-        { speaker: '阿满', role: 'rival', avatarIdx: 0, mood: 'shock', sfxWord: '啪嗒!', text: '冰棍都吓掉井盖边了！快去沈婆婆那儿淘老古画和旧兵书——糟了，石头抱字典堵三号楼了！' }
+        { speaker: '阿满', role: 'rival', avatarIdx: 0, mood: 'shock', sfxWord: '服了!', text: '服了！三号楼石头听说你出了神卡，正堵路口想赢你的卡呢！' }
       ]
     },
 
@@ -341,16 +346,18 @@
       act: 1,
       rival: '石头',
       avatarIdx: 1,
-      place: '梧桐老小区 · 三号楼树荫',
+      place: '老小区 · 三号楼树荫',
+      preLine: '我拿新华字典压了一宿的厚卡，连条缝都没有！敢赌一把吗？',
+      rematchLine: '老大！我换了两本厚词典压卡边，再来试试硬不硬！',
+      postLine: '字典压实的厚卡都被你拍翻了！大姐头夏燃在球场等你呢！',
       pre: [
-        { speaker: '石头', role: 'rival', avatarIdx: 1, mood: 'angry', sfxWord: '拍字典!', text: '我拿新华字典压了一宿的厚铁卡，连条风缝都摸不着！赢不了我，把你那张发光的古画留下！' },
-        { speaker: '你', role: 'player', avatarIdx: -1, mood: 'cool', sfxWord: '挽袖', text: '字典压得平卡边，可压不住我手里的同朝猛将与老物件——挪开手，看好了！' }
+        { speaker: '石头', role: 'rival', avatarIdx: 1, mood: 'angry', sfxWord: '拍字典!', text: '我拿新华字典压了一宿的厚卡，连条缝都没有！敢赌一把吗？' }
       ],
       preRematch: [
-        { speaker: '石头', role: 'rival', avatarIdx: 1, mood: 'cool', sfxWord: '搬字典', text: '老大！我这次换了两本厚词典压边，在树荫下等你半天了，帮我试试硬不硬！' }
+        { speaker: '石头', role: 'rival', avatarIdx: 1, mood: 'cool', sfxWord: '搬字典', text: '老大！我换了两本厚词典压卡边，再来试试硬不硬！' }
       ],
       post: [
-        { speaker: '石头', role: 'rival', avatarIdx: 1, mood: 'shock', sfxWord: '服气!', text: '字典压严实的硬壳都被震翻了……大哥我服！快去篮球场，大姐头夏燃画好白粉笔线等你呢！' }
+        { speaker: '石头', role: 'rival', avatarIdx: 1, mood: 'shock', sfxWord: '服气!', text: '字典压实的厚卡都被你拍翻了！大姐头夏燃在球场等你呢！' }
       ]
     },
 
@@ -359,16 +366,18 @@
       act: 1,
       rival: '夏燃',
       avatarIdx: 2,
-      place: '梧桐老小区 · 傍晚篮球场',
+      place: '老小区 · 傍晚篮球场',
+      preLine: '全院小孩都在围观！拍赢我的风狼卡，小区卡王归你当！',
+      rematchLine: '小区新卡王，趁家里还没喊吃饭，来球场热热身？',
+      postLine: '这一巴掌太帅了！从今天起，咱小区头号卡王就是你！',
       pre: [
-        { speaker: '夏燃', role: 'rival', avatarIdx: 2, mood: 'hype', sfxWord: '吹哨!', text: '六栋楼窗户都在喊回家吃饭，球场边愣是没一个小孩肯走！接住我这阵风狼，院里头把交椅归你！' },
-        { speaker: '你', role: 'player', avatarIdx: -1, mood: 'hype', sfxWord: '上前!', text: '趁家里饭菜还没凉，几拍定输赢——今天就让全院瞧瞧古画里真将相的威风！' }
+        { speaker: '夏燃', role: 'rival', avatarIdx: 2, mood: 'hype', sfxWord: '吹哨!', text: '全院小孩都在围观！拍赢我的风狼卡，小区卡王归你当！' }
       ],
       preRematch: [
-        { speaker: '夏燃', role: 'rival', avatarIdx: 2, mood: 'hype', sfxWord: '抛球!', text: '场上的粉笔线还没被雨水冲掉呢，咱院的新老大，来陪我热热身？' }
+        { speaker: '夏燃', role: 'rival', avatarIdx: 2, mood: 'hype', sfxWord: '抛球!', text: '小区新卡王，趁家里还没喊吃饭，来球场热热身？' }
       ],
       post: [
-        { speaker: '夏燃', role: 'rival', avatarIdx: 2, mood: 'shock', sfxWord: '喝彩!', text: '楼上喊第三遍吃饭了，可这一掌看得真痛快！从今往后，梧桐老院头号牌手就是你！' }
+        { speaker: '夏燃', role: 'rival', avatarIdx: 2, mood: 'shock', sfxWord: '喝彩!', text: '这一巴掌太帅了！从今天起，咱小区头号卡王就是你！' }
       ]
     },
 
@@ -377,17 +386,18 @@
       act: 2,
       rival: '飞仔',
       avatarIdx: 4,
-      place: '青藤老街区 · 实验小学后巷',
+      place: '青藤老街 · 小学后巷',
+      preLine: '你们院小孩的卡我全没收了！拍不翻我四个角的卡就滚蛋！',
+      rematchLine: '大哥路过后巷？小弟刚摆好四角靶子，陪您练练飞卡！',
+      postLine: '大哥别拍了！抢的卡我全擦干净还回去了，再也不敢了！',
       pre: [
-        { speaker: '小豆豆', role: 'crowd', avatarIdx: 0, mood: 'shock', sfxWord: '拽衣角', text: '哥你可算来了！后巷飞仔抢了咱院弟弟们攒零钱买的卡，连卡角都给踩脏了！' },
-        { speaker: '飞仔', role: 'rival', avatarIdx: 4, mood: 'smug', sfxWord: '晃卡盒', text: '老院来的土小子还敢跨街护短？我这四角散阵隔着十万八千里，拍不翻就把你的卡盒也留下！' },
-        { speaker: '你', role: 'player', avatarIdx: -1, mood: 'angry', sfxWord: '沉声!', text: '把抢来的卡一张张擦干净摆好——欺负我们院小孩，三拍之内让你连本带利吐出来！' }
+        { speaker: '飞仔', role: 'rival', avatarIdx: 4, mood: 'smug', sfxWord: '晃卡盒', text: '你们院小孩的卡我全没收了！拍不翻我四个角的卡就滚蛋！' }
       ],
       preRematch: [
-        { speaker: '飞仔', role: 'rival', avatarIdx: 4, mood: 'cool', sfxWord: '赔笑', text: '大哥路过后巷？小弟刚把石板擦干净摆好四角靶子，陪您练练飞卡手劲！' }
+        { speaker: '飞仔', role: 'rival', avatarIdx: 4, mood: 'cool', sfxWord: '赔笑', text: '大哥路过后巷？小弟刚摆好四角靶子，陪您练练飞卡！' }
       ],
       post: [
-        { speaker: '飞仔', role: 'rival', avatarIdx: 4, mood: 'shock', sfxWord: '双手奉还', text: '大哥别拍了，卡我全拿袖子擦净还给小豆豆了！文具街白砚老先生刚托人给您递了火漆请帖！' }
+        { speaker: '飞仔', role: 'rival', avatarIdx: 4, mood: 'shock', sfxWord: '双手还卡', text: '大哥别拍了！抢的卡我全擦干净还回去了，再也不敢了！' }
       ]
     },
 
@@ -396,16 +406,18 @@
       act: 2,
       rival: '白砚',
       avatarIdx: 5,
-      place: '青藤老街区 · 文具街鉴卡铺',
+      place: '青藤老街 · 老街鉴卡铺',
+      preLine: '我鉴卡三十年，从没见过画古人的废卡能赢猛兽，摆上来瞧瞧！',
+      rematchLine: '小友来得正好！快再拍一局，让我瞧瞧古人名将的威风！',
+      postLine: '放大镜都看起雾了！世人当废纸的画，竟是失传的名将卡！',
       pre: [
-        { speaker: '白砚', role: 'rival', avatarIdx: 5, mood: 'cool', sfxWord: '推镜片', text: '老夫掌眼三十年，从没听过无字古装废画能压过银纹猛兽。把卡摆上楠木台，让老夫验个真假！' },
-        { speaker: '你', role: 'player', avatarIdx: -1, mood: 'cool', sfxWord: '落卡', text: '世人只认独狼凶兽，却不知千年前将相列阵的气脉——白老先生，放大镜可拿稳了。' }
+        { speaker: '白砚', role: 'rival', avatarIdx: 5, mood: 'cool', sfxWord: '推眼镜', text: '我鉴卡三十年，从没见过画古人的废卡能赢猛兽，摆上来瞧瞧！' }
       ],
       preRematch: [
-        { speaker: '白砚', role: 'rival', avatarIdx: 5, mood: 'hype', sfxWord: '沏热茶', text: '小友来得正好！老夫刚翻出半卷残破古谱，快再拍一局让我细看那道将相气脉！' }
+        { speaker: '白砚', role: 'rival', avatarIdx: 5, mood: 'hype', sfxWord: '倒热茶', text: '小友来得正好！快再拍一局，让我瞧瞧古人名将的威风！' }
       ],
       post: [
-        { speaker: '白砚', role: 'rival', avatarIdx: 5, mood: 'shock', sfxWord: '镜片起雾', text: '手抖得放大镜都起雾了……同朝将相气脉相连，当年竟有人把整部失传将相谱拆散了当废画卖啊！' }
+        { speaker: '白砚', role: 'rival', avatarIdx: 5, mood: 'shock', sfxWord: '镜片起雾', text: '放大镜都看起雾了！世人当废纸的画，竟是失传的名将卡！' }
       ]
     },
 
@@ -414,16 +426,18 @@
       act: 2,
       rival: '陆峥',
       avatarIdx: 8,
-      place: '青藤老街区 · 少年宫圆顶擂',
+      place: '青藤老街 · 少年宫擂台',
+      preLine: '少年宫看台全坐满了！拍赢我，省赛门票和宝物盒全归你！',
+      rematchLine: '少年宫记分牌一直留着你的名字，趁闭馆前再切磋一局？',
+      postLine: '全场都记住你的古人名将了！走，吃烤串去，宝物盒归你！',
       pre: [
-        { speaker: '陆峥', role: 'rival', avatarIdx: 8, mood: 'cool', sfxWord: '亮灯!', text: '少年宫四百看台全坐满了，大记分牌上你的卡名还留着空白——赢下我，亲自把真名填上去！' },
-        { speaker: '你', role: 'player', avatarIdx: -1, mood: 'hype', sfxWord: '执卡!', text: '那行空白留得正好——等这一掌落下，全场都会记住他们的名字与梧桐老院！' }
+        { speaker: '陆峥', role: 'rival', avatarIdx: 8, mood: 'cool', sfxWord: '亮灯!', text: '少年宫看台全坐满了！拍赢我，省赛门票和宝物盒全归你！' }
       ],
       preRematch: [
-        { speaker: '陆峥', role: 'rival', avatarIdx: 8, mood: 'hype', sfxWord: '拱手!', text: '看台上的记分牌一直留着你的名字，趁闭馆前，咱俩在圆顶擂再切磋一局？' }
+        { speaker: '陆峥', role: 'rival', avatarIdx: 8, mood: 'hype', sfxWord: '拱手!', text: '少年宫记分牌一直留着你的名字，趁闭馆前再切磋一局？' }
       ],
       post: [
-        { speaker: '陆峥', role: 'rival', avatarIdx: 8, mood: 'hype', sfxWord: '亮牌!', text: '记分牌空白处彻底亮了！走，天桥夜市吃烤串去，我把压馆的紫檀奇物匣亲手交给你！' }
+        { speaker: '陆峥', role: 'rival', avatarIdx: 8, mood: 'hype', sfxWord: '送宝盒!', text: '全场都记住你的古人名将了！走，吃烤串去，宝物盒归你！' }
       ]
     },
 
@@ -432,16 +446,18 @@
       act: 3,
       rival: '周煌',
       avatarIdx: 6,
-      place: '江城省市赛馆 · 省城世家卡盟',
+      place: '江城省赛馆 · 富豪俱乐部',
+      preLine: '穷鬼，五百块买你那几张破古人卡垫桌脚！不卖就拍烂你！',
+      rematchLine: '我刚花重金买了新金狮卡，今天非把面子找回来不可！',
+      postLine: '金丝眼镜都震裂了……几十万的金狮卡竟挡不住你一巴掌？！',
       pre: [
-        { speaker: '周煌', role: 'rival', avatarIdx: 6, mood: 'smug', sfxWord: '弹支票', text: '老街区爬上来的穷小子，五百块把你那几张破人物画卖给我垫桌脚！不卖？四头黄金战狮碾碎你！' },
-        { speaker: '你', role: 'player', avatarIdx: -1, mood: 'angry', sfxWord: '冷眸!', text: '支票收回去擦眼吧——拿四头畜生拦千古名将的路，扶好你的金丝眼镜！' }
+        { speaker: '周煌', role: 'rival', avatarIdx: 6, mood: 'smug', sfxWord: '甩支票', text: '穷鬼，五百块买你那几张破古人卡垫桌脚！不卖就拍烂你！' }
       ],
       preRematch: [
-        { speaker: '周煌', role: 'rival', avatarIdx: 6, mood: 'shock', sfxWord: '按镜框', text: '你、你别冲着脸扇风！我刚重金收来的新狮王阵，今天非找回场子不可！' }
+        { speaker: '周煌', role: 'rival', avatarIdx: 6, mood: 'shock', sfxWord: '扶眼镜', text: '我刚花重金买了新金狮卡，今天非把面子找回来不可！' }
       ],
       post: [
-        { speaker: '周煌', role: 'rival', avatarIdx: 6, mood: 'shock', sfxWord: '咔嚓裂纹!', text: '金丝眼镜都震裂了……几张旧古画配老物件一环扣一环翻上去，怎么一掌把我的黄金狮阵全掀飞了？！' }
+        { speaker: '周煌', role: 'rival', avatarIdx: 6, mood: 'shock', sfxWord: '眼镜震裂!', text: '金丝眼镜都震裂了……几十万的金狮卡竟挡不住你一巴掌？！' }
       ]
     },
 
@@ -450,16 +466,18 @@
       act: 3,
       rival: '夜枭',
       avatarIdx: 3,
-      place: '江城省市赛馆 · 地下黑金改装擂',
+      place: '江城省赛馆 · 地下改装擂',
+      preLine: '省决赛前敢来地下赌局？输了你可连明早进场馆的路费都没！',
+      rematchLine: '省城新卡王大驾光临？铁桌擦好了，再来痛快拍一局！',
+      postLine: '连铁桌子都快被你拍穿了！满桌奖金归你，明早去拿总冠军！',
       pre: [
-        { speaker: '夜枭', role: 'rival', avatarIdx: 3, mood: 'cool', sfxWord: '推筹码', text: '省决赛前夜敢下暗庄？桌上筹码全押我这副火雷改装阵，输了你可连明早进场馆的路费都不剩。' },
-        { speaker: '你', role: 'player', avatarIdx: -1, mood: 'cool', sfxWord: '叩桌面', text: '正好缺笔赏钱把压箱底的古兵书读透——你推出来的筹码，今晚我全收了。' }
+        { speaker: '夜枭', role: 'rival', avatarIdx: 3, mood: 'cool', sfxWord: '推筹码', text: '省决赛前敢来地下赌局？输了你可连明早进场馆的路费都没！' }
       ],
       preRematch: [
-        { speaker: '夜枭', role: 'rival', avatarIdx: 3, mood: 'hype', sfxWord: '洗铁筹', text: '地下铁桌给你留着头等座，省城新王，再来听听一掌掀翻暗庄的脆响？' }
+        { speaker: '夜枭', role: 'rival', avatarIdx: 3, mood: 'hype', sfxWord: '洗筹码', text: '省城新卡王大驾光临？铁桌擦好了，再来痛快拍一局！' }
       ],
       post: [
-        { speaker: '夜枭', role: 'rival', avatarIdx: 3, mood: 'shock', sfxWord: '哗啦推盘!', text: '兵书底气配古印重器，连暗庄铁桌都差点拍穿……满盘筹码全推给你，明早去万人省体拿总冠军吧！' }
+        { speaker: '夜枭', role: 'rival', avatarIdx: 3, mood: 'shock', sfxWord: '全推奖金!', text: '连铁桌子都快被你拍穿了！满桌奖金归你，明早去拿总冠军！' }
       ]
     },
 
@@ -468,16 +486,18 @@
       act: 3,
       rival: '秦岳',
       avatarIdx: 7,
-      place: '江城省市赛馆 · 万人省体总擂',
+      place: '江城省赛馆 · 万人总决赛',
+      preLine: '外国神卡在天擂欺负大夏三年了，赢下我，这面国旗交给你扛！',
+      rematchLine: '大夏主将回省馆练手？省队全体都有，摆主力卡组陪练！',
+      postLine: '打得好！大夏出征国旗交给你了，明天上天擂狠狠打洋神仙！',
       pre: [
-        { speaker: '秦岳', role: 'rival', avatarIdx: 7, mood: 'hype', sfxWord: '按剑立', text: '两万八千盏看台灯全亮了！云端天擂上异域神明欺我大夏无人，赢下我，从我手里接过出征国旗！' },
-        { speaker: '你', role: 'player', avatarIdx: -1, mood: 'hype', sfxWord: '抱拳!', text: '秦队长请赐教——今日先让华夏将星照亮江城夜空，这面国运大旗，我来扛！' }
+        { speaker: '秦岳', role: 'rival', avatarIdx: 7, mood: 'hype', sfxWord: '立旗!', text: '外国神卡在天擂欺负大夏三年了，赢下我，这面国旗交给你扛！' }
       ],
       preRematch: [
-        { speaker: '秦岳', role: 'rival', avatarIdx: 7, mood: 'hype', sfxWord: '立正!', text: '护国主将回省体馆练手？省队全体都有，摆最高规格主力阵陪练！' }
+        { speaker: '秦岳', role: 'rival', avatarIdx: 7, mood: 'hype', sfxWord: '立正!', text: '大夏主将回省馆练手？省队全体都有，摆主力卡组陪练！' }
       ],
       post: [
-        { speaker: '秦岳', role: 'rival', avatarIdx: 7, mood: 'hype', sfxWord: '双手授旗!', text: '好一派堂堂正正的千古王师！秦某双手把大夏出征国旗交给你——明日登天擂，替神州扬威！' }
+        { speaker: '秦岳', role: 'rival', avatarIdx: 7, mood: 'hype', sfxWord: '授国旗!', text: '打得好！大夏出征国旗交给你了，明天上天擂狠狠打洋神仙！' }
       ]
     },
 
@@ -486,15 +506,18 @@
       act: 4,
       rival: '八岐神使',
       avatarIdx: 9,
-      place: '云端国运天擂 · 东瀛黑潮神擂',
+      place: '全球国运天擂 · 东瀛蛇神台',
+      preLine: '大夏真没人了？拿几张凡人旧卡就敢上天擂，八岐大蛇吞了你！',
+      rematchLine: '孙悟空和哪吒的气势又来了……八岐蛇阵，全力挡住他！',
+      postLine: '八个蛇头被一巴掌全拍碎了？！大夏居然藏着真神仙！！',
       pre: [
-        { speaker: '八岐神使', role: 'rival', avatarIdx: 9, mood: 'smug', sfxWord: '黑云压顶', text: '高踞黑云之上俯看尔等——大夏竟派个摆弄凡人旧画的少年登天？八岐毒潮之下，凡将皆为枯骨！' }
+        { speaker: '八岐神使', role: 'rival', avatarIdx: 9, mood: 'smug', sfxWord: '黑云压顶', text: '大夏真没人了？拿几张凡人旧卡就敢上天擂，八岐大蛇吞了你！' }
       ],
       preRematch: [
-        { speaker: '八岐神使', role: 'rival', avatarIdx: 9, mood: 'shock', sfxWord: '黑潮退却', text: '那股大夏远古神明与千古将士合阵的气息又来了……八首妖云，全力死守！' }
+        { speaker: '八岐神使', role: 'rival', avatarIdx: 9, mood: 'shock', sfxWord: '全力死守', text: '孙悟空和哪吒的气势又来了……八岐蛇阵，全力挡住他！' }
       ],
       post: [
-        { speaker: '八岐神使', role: 'rival', avatarIdx: 9, mood: 'shock', sfxWord: '妖云崩裂!', text: '八首黑云竟被一掌撕得粉碎？！大夏远古真神降世、历朝将士齐声响应，全球六千万人全看见了！！' }
+        { speaker: '八岐神使', role: 'rival', avatarIdx: 9, mood: 'shock', sfxWord: '蛇阵崩碎!', text: '八个蛇头被一巴掌全拍碎了？！大夏居然藏着真神仙！！' }
       ]
     },
 
@@ -503,16 +526,18 @@
       act: 4,
       rival: '冥神祭司',
       avatarIdx: 9,
-      place: '云端国运天擂 · 沙漠方尖神擂',
+      place: '全球国运天擂 · 沙漠金字塔',
+      preLine: '东瀛蛇神算什么！我的沙漠冥神金字塔硬如钢铁，看你怎么拍！',
+      rematchLine: '大夏卡王又来沙漠神擂了，金字塔大阵随时奉陪！',
+      postLine: '金字塔神阵被你一掌拍塌了……前面只剩最后的雷霆主神了！',
       pre: [
-        { speaker: '冥神祭司', role: 'rival', avatarIdx: 9, mood: 'smug', sfxWord: '黑沙蔽日', text: '东瀛蛇妖不过癣疥之疾！高悬于死寂黑云的黄金方尖冥域已合拢，纵是东方神明也休想踏出半步！' },
-        { speaker: '你', role: 'player', avatarIdx: -1, mood: 'hype', sfxWord: '金光起!', text: '神明归位、万代英魂同袍共鸣——你这几座风化沙塔，还拦不住大夏的掌风！' }
+        { speaker: '冥神祭司', role: 'rival', avatarIdx: 9, mood: 'smug', sfxWord: '黄沙遮天', text: '东瀛蛇神算什么！我的沙漠冥神金字塔硬如钢铁，看你怎么拍！' }
       ],
       preRematch: [
-        { speaker: '冥神祭司', role: 'rival', avatarIdx: 9, mood: 'cool', sfxWord: '垂杖!', text: '大夏护国神主亲临沙漠神擂，黄金方尖阵愿再领教人神合阵之威！' }
+        { speaker: '冥神祭司', role: 'rival', avatarIdx: 9, mood: 'cool', sfxWord: '举神杖', text: '大夏卡王又来沙漠神擂了，金字塔大阵随时奉陪！' }
       ],
       post: [
-        { speaker: '冥神祭司', role: 'rival', avatarIdx: 9, mood: 'shock', sfxWord: '方尖轰塌!', text: '黄金方尖塔连同整片冥沙神域一寸寸塌陷了……云海尽头，只剩最后那位执掌万神雷霆的主神！' }
+        { speaker: '冥神祭司', role: 'rival', avatarIdx: 9, mood: 'shock', sfxWord: '金塔轰塌!', text: '金字塔神阵被你一掌拍塌了……前面只剩最后的雷霆主神了！' }
       ]
     },
 
@@ -521,39 +546,56 @@
       act: 4,
       rival: '雷霆主神使',
       avatarIdx: 9,
-      place: '云端国运天擂 · 苍穹至高神擂',
+      place: '全球国运天擂 · 九霄雷神殿',
+      preLine: '全球六千万人看着！接不下这局雷神阵，大夏国运归零！',
+      rematchLine: '大夏卡神！九霄天擂随时为你敞开，再来切磋一局吧！',
+      postLine: '满天雷神卡全被拍碎了！从今往后，外国众神再不敢惹大夏！',
       pre: [
-        { speaker: '雷霆主神使', role: 'rival', avatarIdx: 9, mood: 'angry', sfxWord: '雷云压世', text: '全球六千两百万双眼睛正仰望九霄雷座！接下这灭世万神雷域，赌上你们大夏未来百年的国运兴衰！' },
-        { speaker: '你', role: 'player', avatarIdx: -1, mood: 'hype', sfxWord: '举卡向天!', text: '今日大夏远古诸神归位，历朝千古将士齐声响应——一掌劈开黑云，定我神州百年山河无恙！！' }
+        { speaker: '雷霆主神使', role: 'rival', avatarIdx: 9, mood: 'angry', sfxWord: '雷暴降临', text: '全球六千万人看着！接不下这局雷神阵，大夏国运归零！' }
       ],
       preRematch: [
-        { speaker: '雷霆主神使', role: 'rival', avatarIdx: 9, mood: 'hype', sfxWord: '雷鸣致敬', text: '大夏护国神主！九天云擂随时为你敞开，再来切磋一局震动苍穹的神掌吧！' }
+        { speaker: '雷霆主神使', role: 'rival', avatarIdx: 9, mood: 'hype', sfxWord: '雷鸣致敬', text: '大夏卡神！九霄天擂随时为你敞开，再来切磋一局吧！' }
       ],
       post: [
-        { speaker: '雷霆主神使', role: 'rival', avatarIdx: 9, mood: 'shock', sfxWord: '神域崩塌!!', text: '万神雷域漫天崩散……自今日起百年之内，诸天神明闻大夏真名与千古英魂，无敢越雷池半步！！' }
+        { speaker: '雷霆主神使', role: 'rival', avatarIdx: 9, mood: 'shock', sfxWord: '雷殿崩塌!!', text: '满天雷神卡全被拍碎了！从今往后，外国众神再不敢惹大夏！' }
       ]
     }
   };
 
-  /* ==================== 第四幕 4-1 开场高潮：【大夏国运神匣】四大华夏真神归位 ==================== */
+  function getPreLine(nodeId, state) {
+    const sc = SCENES[nodeId];
+    if (!sc) return '';
+    const cleared = Array.isArray(state?.clearedNodes) && state.clearedNodes.includes(nodeId);
+    if (cleared && sc.rematchLine) return sc.rematchLine;
+    return sc.preLine || sc.pre?.[0]?.text || '';
+  }
+
+  function getPostLine(nodeId, state) {
+    void state;
+    const sc = SCENES[nodeId];
+    if (!sc) return '';
+    return sc.postLine || sc.post?.[0]?.text || '';
+  }
+
+  /* ==================== 第四幕 4-1 高潮：【大夏国运神盒】4 位真神亮相（各 2 句直白热血大白话） ==================== */
   const DESTINY_PRE_BOX_FRAMES = [
     {
       speaker: '八岐神使',
       role: 'rival',
       avatarIdx: 9,
       mood: 'smug',
-      sfxWord: '黑云压境!',
-      place: '云端国运天擂 · 全球直播',
-      text: '哈哈哈大夏当真无人了？！竟派个拿凡人旧画的少年登天擂！没有远古神明坐镇，凡夫俗子怎敌神威？！'
+      sfxWord: '狂笑嘲讽!',
+      place: '全球国运天擂 · 直播现场',
+      text: '哈哈哈！大夏就剩几张画凡人的旧卡了？连一张神仙卡都没有，拿什么跟我们外国神卡斗？！'
     },
     {
       speaker: '秦岳',
       role: 'rival',
       avatarIdx: 7,
       mood: 'shock',
-      sfxWord: '捧出古匣!',
-      place: '云端国运天擂 · 大夏席位',
-      text: '天擂黑云压顶，单凭人间兵马难破神威……孩子，当场打开这只尘封三十年无人唤响的【大夏国运神匣】吧！'
+      sfxWord: '捧出神盒!',
+      place: '全球国运天擂 · 大夏席',
+      text: '孩子，这是尘封三十年的【大夏国运神盒】！里面四张画从来没人认得出名字，你快拆开试试！'
     }
   ];
 
@@ -563,59 +605,59 @@
       role: 'rival',
       avatarIdx: 9,
       mood: 'smug',
-      sfxWord: '哄堂大笑!',
-      place: '云端国运天擂 · 全球直播',
-      text: '噗哈哈哈快看大夏神匣开了啥——石缝瘦猴、肚兜顽童、三眼猎户、无首莽汉？！四张不伦不类的滑稽废画！'
+      sfxWord: '笑出眼泪!',
+      place: '全球国运天擂 · 直播现场',
+      text: '噗哈哈哈！石头缝瘦猴、红肚兜小孩、三只眼猎户、没头大汉？就这四张废卡？！'
     },
     {
       speaker: '你',
       role: 'player',
       avatarIdx: -1,
       mood: 'hype',
-      sfxWord: '踏碎擂砖!!',
-      place: '云端国运天擂 · 全球直播',
-      text: '井蛙安知大夏远古神明归位，历朝千古将士齐声响应——大圣、哪吒、杨戬、刑天，人神合阵，踏碎凌霄！！'
+      sfxWord: '金光炸裂!!',
+      place: '全球国运天擂 · 直播现场',
+      text: '听好了——齐天大圣孙悟空、哪吒、二郎神杨戬、战神刑天，给我揍他！！'
     }
   ];
 
-  /* ==================== 三段老街坊烟火喘息幕间 ==================== */
+  /* ==================== 三段温暖幕间（各 2 短句大白话：冰汽水、烤串送宝物盒、芝麻汤圆送行） ==================== */
   const INTERLUDES = {
     interlude_act1_soda: {
       id: 'interlude_act1_soda',
       act: 1,
-      badge: '幕间烟火 · 梧桐老院',
-      title: '夕阳台阶上的冰镇橘子汽水',
-      subtitle: '晚风吹散井盖上的余温，夏燃拿铁起子撬开两瓶冒白气的玻璃瓶橘子汽水递给你',
+      badge: '第1幕通关 · 老小区傍晚',
+      title: '台阶上的冰镇橘子汽水',
+      subtitle: '赢下小区卡王，夏燃撬开两瓶冒冷气的橘子汽水递给你',
       lines: [
-        '玻璃瓶碰在一起叮当脆响，橘子味的甜气泡直冲鼻尖。阿满和石头蹲在水泥台阶上替你清点赢来的零花钱，全院小孩围着你的卡册啧啧称奇，谁也没急着回家。',
-        '夏燃仰头灌下半瓶冰汽水，把一把沉甸甸的【磁石扳手】塞进你手心：「拿去！拍卡撬边更顺手，还能去小卖部旁把院里那口锈死的老铁井盖撬开瞧瞧。明天出了北门，去青藤老街区闯大场子！」'
+        '冰汽水一口下肚爽透了！阿满和石头围着你的诸葛亮金卡看傻了眼，全院小孩都围过来喊你老大。',
+        '夏燃塞给你一把【磁石扳手】：「回小卖部能撬开老井盖拿私房钱！明天出小区，去老街闯大场子！」'
       ],
-      ctaText: '喝干冰汽水，迈出老院北门'
+      ctaText: '喝完冰汽水 · 去老街闯荡！'
     },
     interlude_act2_bbq: {
       id: 'interlude_act2_bbq',
       act: 2,
-      badge: '幕间烟火 · 青藤夜市',
-      title: '天桥夜市的滋滋羊肉串',
-      subtitle: '炭火红光映着晚风，孜然与油脂在铁签上滋滋作响，陆峥与白砚在街边矮桌替你践行',
+      badge: '第2幕通关 · 老街夜市',
+      title: '夜市摊上的滋滋羊肉串',
+      subtitle: '拿下省赛门票，陆峥和白砚在烤串摊摆了一桌羊肉串请你',
       lines: [
-        '小豆豆一手举着烫嘴的羊肉串，一手宝贝似的护着你帮他夺回来的卡盒；白砚老先生端着搪瓷茶缸，还在感叹那些失散千年的同朝将相在旧石台上重聚时的风采。',
-        '陆峥笑着擦净手，推过来一只沉香紫檀木盒与一把闪着电弧的【紫电裁卡刀】：「少年宫压箱底的【馆主奇物匣】归你了，里头藏着能助各朝兵马一臂之力的传世仙器。当场拆开看看，明早跨江去省城扬威！」'
+        '烤羊肉串撒满孜然香迷糊了！白砚老头端着茶缸直夸你厉害，连抢过卡的小孩都跑来给你敬汽水。',
+        '陆峥送你一把【紫电裁卡刀】和【少年宫宝物盒】：「当场拆开挑件神话宝物，明早进省城拿冠军！」'
       ],
       giftPackId: 'pack4_curio',
-      ctaText: '趁热撸完串，开启馆主奇物匣'
+      ctaText: '吃完羊肉串 · 拆少年宫宝物盒！'
     },
     interlude_act3_tangyuan: {
       id: 'interlude_act3_tangyuan',
       act: 3,
-      badge: '出征前夜 · 梧桐雨棚',
-      title: '红白雨棚下的黑芝麻热汤圆',
-      subtitle: '登国运专机前夜，你没有住省城酒店，而是背着书包回到了梧桐老院的小卖部前',
+      badge: '第3幕通关 · 出征前夜',
+      title: '小卖部前的黑芝麻热汤圆',
+      subtitle: '明天就要代表大夏打全球天擂，你背着书包回老小区吃碗热汤圆',
       lines: [
-        '红白条纹雨棚下挂着那盏熟悉的暖黄灯泡，白瓷碗里热气袅袅。沈婆婆用汤勺往你碗里多添了两个滚烫流心的黑芝麻汤圆；院门口，阿满、石头、夏燃、白砚、陆峥和秦岳静静站成一排替你送行。',
-        '沈婆婆笑眯眯替你拍掉书包肩带上的灰：「慢点吃，别烫着舌头。明儿到了九天云外，打开国运神匣把咱大夏的远古神明请出来——神明归位、千古将士同心，哪怕天上的洋神仙也挡不住咱院里走出去的孩子。」'
+        '小卖部暖黄灯泡下，沈婆婆给你煮了一大碗甜滋滋的黑芝麻汤圆，阿满、夏燃和秦岳全站在院口替你送行。',
+        '沈婆婆笑着拍拍你的书包：「慢点吃别烫嘴！明天上天擂把咱大夏的神仙请出来，打完早点回家喝汽水！」'
       ],
-      ctaText: '喝尽甜汤，登云端国运天擂'
+      ctaText: '吃完热汤圆 · 登全球国运天擂！'
     }
   };
 
@@ -623,65 +665,65 @@
     return INTERLUDES[id] ? { ...INTERLUDES[id] } : null;
   }
 
-  /* ==================== 4-3 通关终章大结局《万古真名 · 荣归梧桐院》 ==================== */
+  /* ==================== 4-3 通关大结局：回老院喝冰汽水 ==================== */
   const FINALE_EPILOGUE = {
-    kicker: '万古真名 · 荣归梧桐院',
-    title: '大夏护国神主',
-    skyLine: '九天云外，雷域散尽，全球六千两百万人记住了那些沉睡千年的华夏真名；自今日起百年之内，异域诸神无敢越雷池半步。',
-    homeLine: '傍晚六点半，你背着那只磨白了边的书包推开梧桐老小区铁门。红白雨棚下沈婆婆给你留好了冰镇橘子汽水，阿满蹲在旧井盖边冲你使劲招手：「哥！路灯还没亮呢，再来拍一局？」',
-    unlockNote: '全四幕十二战自由切磋已开放 · 可随时回老院拆阅卡册、研读兵书，刷新属于你的神掌传奇',
-    ctaText: '喝口冰汽水 · 回老院自由切磋'
+    kicker: '全球封神 · 荣归老小区',
+    title: '大夏第一卡神',
+    skyLine: '天擂黑云被你一巴掌拍散，全球六千万人记住了孙悟空、哪吒与大夏名将的名字，外国神卡再也不敢嚣张！',
+    homeLine: '傍晚六点半，你背着旧书包推开老小区铁门。沈婆婆早给你冰好了橘子汽水，阿满蹲在井盖边冲你挥手：「哥！趁天没黑，再来拍一局？」',
+    unlockNote: '全部 12 关自由挑战已开放 · 随时回小卖部买兵书配宝物，刷新你的最高一拍伤害纪录！',
+    ctaText: '喝口冰汽水 · 回老院自由拍卡'
   };
 
-  /* ==================== 沈婆婆小卖部暖心老街坊唠嗑（每次点击必换新词） ==================== */
+  /* ==================== 沈婆婆小卖部一句话贴心话（每句严格 ≤20 字大白话） ==================== */
   const AUNT_LINES = {
     default: [
-      '竹盘里的老物件讲究先后，先垫底劲的摆左边，压轴翻番的重器搁右边，劲儿才顺！',
-      '架上每袋珍藏包就进了一盒，拆的时候多半顺着你手头那路古将出同朝弟兄，好凑齐人马。',
-      '新到的古兵书不占竹盘地方，买回去读透一卷，你那路兵马往后出手的底气就厚一分。',
-      '放学跑得满头汗吧？冰柜里镇着橘子汽水，慢慢挑，婆婆今儿不急着收摊。',
-      '阿满那孩子刚趴玻璃柜台上看了半天，念叨着等攒够钢镚，也想拆张威风的老将军。',
-      '手里的卡要是嫌破壳慢，去翻翻铁盒里的改卡贴纸，贴一张就有一张的巧劲儿。'
+      '买本兵书直接升级阵营，拍卡伤害翻着涨！',
+      '加倍数的宝物放左边，翻倍的宝物放右边！',
+      '限量卡包每袋只有一包，必出厉害古人卡！',
+      '放学跑热了吧？冰柜里有橘子汽水，慢慢挑！',
+      '凑齐同阵营的卡一起上场，伤害高得吓人！',
+      '贴纸贴在主力卡上，一巴掌下去效果翻倍！'
     ],
     sold_out: [
-      '盖了红戳的珍藏包就这一袋，拆完可没存货啦，挑两卷古兵书把当家兵马练得更扎实些吧。',
-      '这袋早让你拆空喽！去瞧瞧竹盘老物件，左边垫底劲、右边压重器，摆顺了比多拆一包还管用。',
-      '好茶不泡第二道，珍藏卡包也不进重样货。省下的零钱买卷策论读读，稳赚不亏。',
-      '包袋都给你留着做纪念呢，转头看看单摆出来的传世物件和贴纸，正好补齐手头短板。'
+      '这袋限量包卖完啦，买本兵书升级阵营吧！',
+      '卡包拆空喽！挑件宝物带上，比多拆包还猛！',
+      '限量包每袋就一包，省下的钱买兵书最划算！',
+      '卡包没存货啦，看看货架上的宝物和贴纸吧！'
     ],
     unawakened: [
-      '哟，你书包里刚拆出来的那张旧古画在发烫呢，快念出它的真名，蒙着灰可没法和同袍合阵。',
-      '旁人不识货才贴了灰纸标，你认得画里是谁，喊出名号揭了假标，千年前的威风就回来了。',
-      '听见卡册里嗡嗡响没？那是老将军等不及要归队啦，点开唤一声真名吧。',
-      '画纸会泛黄，真名可不会褪色。早点把蒙尘的人杰唤醒，上场才能气脉相连。'
+      '你有新抽到的古人废卡还没认名字，快去认！',
+      '别人当废卡是因为不认识，快点开喊出真名！',
+      '卡册里有废卡在发光呢，认出真名秒变金卡！',
+      '先把废卡认出真名，上场才能凑齐阵营加成！'
     ],
     secret_ready: [
-      '手里有夏燃给的磁石扳手啦？去撬开柜台边那口锈死的老铁井盖，底下压着老院以前的赏钱呢！',
-      '陆馆主送的紫电裁卡刀可锋利了，顺手帮婆婆把角落那只锈锁老铁箱切开，里头的重器归你！',
-      '瞧见柜台上方亮着的金按钮没？拿着家伙什去撬一下，藏了好些年的老宝贝该见见光喽。',
-      '老铁盖和旧铁箱搁在院里多少年没人打得开，偏偏等你拿齐了家伙，快去试试手气！'
+      '拿到磁石扳手啦？快撬开店旁的老井盖拿钱！',
+      '有紫电裁卡刀了？切开角落老铁箱白拿宝物！',
+      '快点上面的金色按钮，撬开老物件拿隐藏奖！',
+      '包里有新工具啦，店里藏着的老宝贝归你喽！'
     ],
     broke: [
-      '兜里钢镚差几个？瞧瞧地图上攒的连胜赏钱落袋没，或者回井盖边多赢两局再来。',
-      '不着急，好物件婆婆都给你在柜台里留着呢，去前头拍两场攒够零花钱再拿。',
-      '小孩家零花钱要精打细算，要是外头押着连胜彩头，见好就收揣进兜里最踏实。',
-      '差几毛钱的事儿，去跟石头夏燃他们切磋两把，顺手就把买兵书的钱挣回来了。'
+      '零钱不够啦？先把连胜奖金装兜里再来买吧！',
+      '好货婆婆给你留着，去前面赢两局攒够钱来！',
+      '差几毛钱？去跟阿满石头再拍两把就够啦！',
+      '兜里零钱差一点，打赢一局拿了奖金再来挑！'
     ],
     act2: [
-      '出了北门去青藤街啦？文具街白砚小时候也常蹲我这柜台边翻画片，见着他代婆婆问声好。',
-      '街面上对手花样多，挑几卷趁手的古兵书压书包里，走哪儿都不怵。',
-      '天桥夜市风大，拍完卡吃串热乎羊肉再往家走，院门给你留着灯呢。'
+      '去老街闯荡啦？买本兵书带上，走哪都不怕！',
+      '老街鉴卡铺的白砚老头，小时候常来买画片！',
+      '夜市风大，拍完卡吃串热羊肉串再回家啊！'
     ],
     act3: [
-      '都打进江城省赛馆啦！咱梧桐老院六栋楼的街坊，昨晚都在电视机前找你的影子呢。',
-      '省城世家的金狮卡看着唬人，哪及得上你手里同朝将相齐心协力？竹盘重器搁在右边准没错！',
-      '不管外头场子多大、灯光多亮，累了就回小卖部歇脚，婆婆这儿永远有热茶。'
+      '打进省城大场馆啦！全小区街坊都在看直播！',
+      '有钱少爷的金狮卡再贵，也打不过你的名将！',
+      '外头比赛累了就回小卖部，婆婆给你留着灯！'
     ],
     act4: [
-      '全天下几千万人都在天幕上看你呢！请出咱大夏的远古神明领着历朝将士，别叫外头神仙小瞧了。',
-      '神明归位、人神合阵，再加上你一路读透的古兵书，天上的黑云也压不住咱大夏的脊梁。',
-      '拍完天上的大场子，记得赶在晚饭前回来，冰柜最里头给你单留了两瓶橘子汽水。',
-      '从这口旧井盖一路走到九天云外，在婆婆眼里呀，你还是那个攥着钢镚来拆第一包卡的好孩子。'
+      '全球几千万人看着呢！带咱华夏神明揍扁他！',
+      '把孙悟空和哪吒请出来，别让外国神卡嚣张！',
+      '打赢天上的比赛早点回来，橘子汽水冰好啦！',
+      '从老井盖打上天擂，你永远是咱院的好孩子！'
     ]
   };
 
@@ -723,62 +765,47 @@
       speaker: '沈婆婆',
       role: 'aunt',
       portrait: AUNT_PORTRAIT,
-      tag: '梧桐雨棚 · 灵砂与古兵书柜台',
+      tag: '小区小卖部 · 卡包与兵书好货',
       text
     };
   }
 
-  /* ==================== 井盖围观起哄 & 全球天幕直播弹幕池 ==================== */
+  /* ==================== 围观与直播喝彩大白话池（保留接口兼容） ==================== */
   const CROWD_CHEERS = {
     true_name: [
-      '灰纸标当场震碎了！！原来这张旧古画藏着千古名将的真名！',
-      '我没看花眼吧？！他一喊出真名，整排同朝将士的卡面全亮起来了！',
-      '不呼真名不显圣！满大街当废纸的旧画，到他手里全活过来了！',
-      '快听井盖底下的共鸣声！又一位失传千年的华夏人杰归位了！'
+      '卧槽！喊出真名直接从废卡变金卡了！！',
+      '别人当废纸扔的画，他一喊名字战力暴涨几倍！',
+      '真神了！原来这张废卡画的是中国古代大名将！'
     ],
     bond_chain: [
-      '好家伙！同朝弟兄挨个蹦出来加劲，竹盘里的老物件也跟着连环翻番！',
-      '一家的将相抱成团就是猛，从左到右叮叮当当一路响上天了！',
-      '名将压阵、古器收尾，这一掌叠出来的力道把石台都震麻了！',
-      '气脉彻底连成一片了！这哪是散装旧画，分明是一整支千古铁军！'
+      '同阵营名将凑成一队，伤害直接翻着倍往上炸！',
+      '左边宝物加倍数、右边宝物总伤翻倍，这一巴掌太狠了！'
     ],
     scroll_up: [
-      '古兵书读透了就是不一样，这一路兵马刚出手底气就重如泰山！',
-      '兵书入怀，满门将星如虎添翼，起手掌风都比刚才厚了一大截！'
+      '兵书升过级就是猛，这阵营一出手基础伤害高太多了！'
     ],
     hunter: [
-      '猎人时刻开了！！整排手牌轮番上阵连拍，快得连残影都瞧不清！',
-      '不歇气连环扣掌！众将相轮流砸场，对面根本腾不出手招架！',
-      '鼓点越敲越急，这一通狂风暴雨般的轮番合击看得人头皮发麻！'
+      '5张同阵营满队齐出！！一巴掌连环跳分直接清场！',
+      '换牌凑齐整队名将一起拍！整桌厚卡全掀翻了！'
     ],
     myth: [
-      '名将遇名器，千古佳话在井盖上重现了！！这股共鸣掌风太炸了！',
-      '宝马配英雄、仙扇借东风！老古画里的传说真让他拍活了！'
+      '名将拿上专属神话宝物，伤害直接炸穿天花板！'
     ],
     sweet: [
-      '好脆的一记寸劲！掐在最顺手的那一刹松手，掌风跟惊雷似的！',
-      '这下巧劲拿捏得绝了！不光卡翻得干脆，气势也蹭蹭往上涨！',
-      '听这声脆响就知道拍在点子上了，老院井盖都跟着回音！'
+      '好准的一巴掌！正好拍在最佳力度区，爽脆利落！'
     ],
     interrupt: [
-      '漂亮！对面刚憋着劲想发狠招，直接被这一掌掀翻哑火了！',
-      '眼疾手快先断红框阵眼！对面蓄了一半的凶威全散架了！'
+      '漂亮！抢先一巴掌把对面蓄力的王牌给拍翻哑火了！'
     ],
     multi_flip: [
-      '一掌灌风连掀好几张！旁边的厚卡全被气浪带翻过来了！',
-      '旋风扫落叶啊！前排后排一块儿翻面，叮叮当当听着真痛快！',
-      '这角度刁钻！借着翘边一口气掀翻一片，连捡卡都忙不过来了！'
+      '一巴掌灌风连掀好几张！满桌厚卡全翻面了！'
     ],
     act4_live: [
-      '【大夏直播间】热泪盈眶！远古神明领着历朝将士人神合阵，神州有神！！',
-      '【全球热榜第一】六千两百万人亲眼见证！东方少年一掌轰散了漫天黑云！',
-      '【梧桐老院前排】看见没！那是咱院旧井盖边走出去的孩子，替大夏扛旗呢！',
-      '【海外解说失声】大夏古画里到底藏了多少神明与名将？这连环威势根本挡不住！'
+      '【大夏直播间】看哭了！孙悟空哪吒带着历代名将暴打洋神卡！！',
+      '【全球热搜第一】六千万人见证！大夏少年一巴掌拍碎漫天黑云！'
     ],
     default: [
-      '这掌风太扎实了，连覆膜带重铁壳被他一锅端了！',
-      '先有同袍借劲、后有古器翻番，这一拍下去谁顶得住啊！',
-      '往边上挪挪让我瞧一眼，他这套古将配老物件拍得太神了！'
+      '这一巴掌力道太猛了，连厚铁卡都被一锅端了！'
     ]
   };
 
@@ -814,6 +841,7 @@
       portrait: getRivalPortrait(sc.avatarIdx),
       place: sc.place,
       isRematch: cleared,
+      line: getPreLine(nodeId, state),
       frames: frames.map((f) => ({ ...f }))
     };
   }
@@ -822,7 +850,6 @@
     const sc = SCENES[nodeId];
     if (!sc) return null;
     const clearedCount = state?.winCounts?.[nodeId] || 0;
-    if (clearedCount > 1) return null;
     return {
       nodeId: sc.nodeId,
       act: sc.act,
@@ -830,11 +857,13 @@
       avatarIdx: sc.avatarIdx,
       portrait: getRivalPortrait(sc.avatarIdx),
       place: sc.place,
+      isFirstClear: clearedCount <= 1,
+      line: getPostLine(nodeId, state),
       frames: (sc.post || []).map((f) => ({ ...f }))
     };
   }
 
-  /* ==================== 十二战专属鲜活现场热评 ==================== */
+  /* ==================== 十二战现场快评（兼容 world-v4.js 调用，100% 大白话） ==================== */
   function getHotComments(nodeId, meta = {}) {
     const act = SCENES[nodeId]?.act || 1;
     const dmgTxt = host.V4World?.formatBigNumber
@@ -842,91 +871,31 @@
       : String(meta.maxShotDmg || 0);
 
     const byNode = {
-      n1_aman: {
-        author: '三楼趴窗大爷',
-        tag: '院里奇闻',
-        likes: 36,
-        text: `亲眼瞧见阿满冰棍都吓掉了！那张一毛钱的旧古画被喊出真名后，一掌拍出 ${dmgTxt} 劲道！`
-      },
-      n1_shitou: {
-        author: '三号楼跳绳小妹',
-        tag: '树荫围观',
-        likes: 88,
-        text: `石头拿新华字典压了一宿的厚铁卡，被人家同朝猛将配老物件一掌轰出 ${dmgTxt} 掀翻了！`
-      },
-      n1_xiaran: {
-        author: '梧桐院记分板凳',
-        tag: '全院头条',
-        likes: 215,
-        text: `楼上喊三遍吃饭都没人散！新老大一掌 ${dmgTxt} 镇住球场，夏燃痛快让出了院里头把交椅！`
-      },
-      n2_feizai: {
-        author: '实验小学值日生',
-        tag: '后巷快报',
-        likes: 490,
-        text: `太解气了！梧桐院新老大跨街护短，一掌 ${dmgTxt} 把飞仔拍得乖乖拿袖子擦净卡奉还！`
-      },
-      n2_baiyan: {
-        author: '文具街老茶客',
-        tag: '活久见',
-        likes: 1360,
-        text: `白砚老爷子放大镜都起雾了！原来那些无字废画竟是失传千年的同朝将相谱，合阵一掌 ${dmgTxt}！`
-      },
-      n2_luzheng: {
-        author: '少年宫四排观众',
-        tag: '街区夺冠',
-        likes: 3420,
-        text: `圆顶擂记分牌空白处亮起真名的那一刻燃爆了！单掌 ${dmgTxt} 夺下省赛资格，青藤街出真龙了！`
-      },
-      n3_zhouhuang: {
-        author: '省赛前排摄影师',
-        tag: '打脸名场面',
-        likes: 12800,
-        text: `周大少拿支票羞辱人，结果四头黄金战狮被千古名将一掌 ${dmgTxt} 轰飞，金丝眼镜当场裂开！`
-      },
-      n3_yexiao: {
-        author: '地下擂台老荷官',
-        tag: '暗庄爆盘',
-        likes: 26400,
-        text: `古兵书底气配压轴重器一掌轰出 ${dmgTxt}！夜枭脸色都变了，满桌筹码哗啦一下全推了过去！`
-      },
-      n3_qinyue: {
-        author: '江城体育频道',
-        tag: '省体封王',
-        likes: 89500,
-        text: `两万八千人起立鼓掌！秦岳总队长双手交出大夏出征国旗，单掌 ${dmgTxt} 的少年明日登云端天擂！`
-      },
-      n4_yamata: {
-        author: '大夏国运直播间',
-        tag: '神明复苏',
-        likes: 1850000,
-        text: `泪奔！！国运神匣开启，大夏远古神明携千古名将一掌 ${dmgTxt} 撕碎东瀛黑云！神州有神！！`
-      },
-      n4_anubis: {
-        author: '全球天擂观察员',
-        tag: '神域崩塌',
-        likes: 3920000,
-        text: `沙漠黄金方尖冥域被一掌 ${dmgTxt} 寸寸轰塌！大夏人神合阵的气脉连西方神使都挡不住！`
-      },
-      n4_thor: {
-        author: '六千两百万见证者',
-        tag: '万古真名',
-        likes: 9990000,
-        text: `一掌 ${dmgTxt} 贯破九霄雷域，定大夏百年国运无恙！！记住这个从梧桐老院旧井盖走出来的名字！`
-      }
+      n1_aman: { author: '三楼看热闹大爷', tag: '院里奇闻', likes: 36, text: `阿满冰棍都吓掉了！那张村夫废卡认出诸葛亮后，一巴掌拍出 ${dmgTxt} 伤害！` },
+      n1_shitou: { author: '三号楼小孩', tag: '树荫围观', likes: 88, text: `石头拿新华字典压了一宿的厚卡，被一巴掌 ${dmgTxt} 直接拍翻了！` },
+      n1_xiaran: { author: '球场记分员', tag: '小区卡王', likes: 215, text: `一巴掌 ${dmgTxt} 镇住全场，夏燃心服口服让出了小区卡王位置！` },
+      n2_feizai: { author: '小学值日生', tag: '后巷解气', likes: 490, text: `太爽了！一巴掌 ${dmgTxt} 把飞仔拍服，抢小孩的卡全乖乖擦干净还回来了！` },
+      n2_baiyan: { author: '老街茶客', tag: '活久见', likes: 1360, text: `白砚老爷子放大镜都看起雾了！原来古人废卡凑齐阵营一掌能打出 ${dmgTxt}！` },
+      n2_luzheng: { author: '少年宫观众', tag: '老街夺冠', likes: 3420, text: `单掌 ${dmgTxt} 拿下省赛门票和宝物盒，全少年宫都在喊古人名将的名字！` },
+      n3_zhouhuang: { author: '省赛摄影师', tag: '打脸现场', likes: 12800, text: `周少爷五百块想买人家的卡垫桌脚，结果几十万的金狮卡被一掌 ${dmgTxt} 拍飞！` },
+      n3_yexiao: { author: '地下赛观众', tag: '赢麻了', likes: 26400, text: `兵书配宝物一掌轰出 ${dmgTxt}！铁桌差点拍穿，满桌奖金全归他了！` },
+      n3_qinyue: { author: '江城体育台', tag: '省赛封王', likes: 89500, text: `两万八千人鼓掌！秦岳队长亲手交出大夏国旗，单掌 ${dmgTxt} 明天出征全球天擂！` },
+      n4_yamata: { author: '大夏直播间', tag: '神仙出手', likes: 1850000, text: `燃爆了！！国运神盒开出孙悟空和哪吒，一掌 ${dmgTxt} 拍碎八岐大蛇！` },
+      n4_anubis: { author: '全球观赛团', tag: '横扫神阵', likes: 3920000, text: `沙漠金字塔神阵被一掌 ${dmgTxt} 拍塌！华夏神明配名将根本挡不住！` },
+      n4_thor: { author: '六千万观众', tag: '大夏卡神', likes: 9990000, text: `一掌 ${dmgTxt} 拍碎满天雷神阵，保住大夏国运！老小区井盖走出了世界卡神！` }
     };
 
     const picked = byNode[nodeId] || {
-      author: act >= 2 ? '青藤街牌友群' : '老院二楼发小',
-      tag: meta.grade === 'S+' ? '绝世好掌' : '现场热评',
+      author: act >= 2 ? '老街牌友' : '小区伙伴',
+      tag: '高光一拍',
       likes: act * 180 + 88,
-      text: `同朝弟兄抱团借劲接竹盘重器翻番，单掌轰出 ${dmgTxt}！这一拍看得太上头了！`
+      text: `同阵营名将配宝物翻倍，一巴掌打出 ${dmgTxt} 伤害，太猛了！`
     };
 
     return [
       {
         author: picked.author,
-        tag: meta.grade === 'S+' && act < 4 ? `${picked.tag} · 神掌` : picked.tag,
+        tag: picked.tag,
         likes: picked.likes,
         hot: true,
         text: picked.text
@@ -934,27 +903,23 @@
     ];
   }
 
-  /* ==================== 地图顶缘老街坊烟火传闻（支持点击轮换） ==================== */
+  /* ==================== 地图街坊一句话提示（兼容调用，100% 大白话） ==================== */
   const ACT_CHATTERS = {
     1: [
-      '院口闲聊：「拍卡讲究抱团借劲！凑齐同一朝的将相一块儿上场，一掌拍下去整排弟兄挨个跟着发力！」',
-      '树荫下传闻：「沈婆婆竹盘里的老物件有门道——先垫底劲的摆左边，压轴翻番的重器搁右边！」',
-      '二楼晾衣大婶：「放学铃才响半钟头，旧井盖边又围满小孩了，都等着看那张会发光的旧古画呢！」'
+      '拍卡窍门：凑齐同一个阵营的古人名将一起上场，伤害翻着倍往上涨！',
+      '宝物摆法：加倍数的宝物放左边，总伤翻倍的宝物放右边，拍出爆炸数字！'
     ],
     2: [
-      '青藤街茶摊：「听说沈婆婆柜台进了失传的古兵书，读透一卷，手头那路兵马的底气就永久厚上一层！」',
-      '文具街风声：「白砚老先生关门翻了一宿旧卡谱，逢人就念叨那些无字废画里藏着千年前的将相真名！」',
-      '夜市烤串摊：「少年宫圆顶擂今晚灯火通明，陆馆主把压箱底的紫檀奇物匣都摆出来了！」'
+      '小卖部上新：买下《兵书》当场永久升级对应阵营，不用占宝物格子！',
+      '老街消息：打赢少年宫陆峥，不仅能进省赛，还白送一盒神话宝物！'
     ],
     3: [
-      '省城早报：「老街区杀出来的少年不靠天价凶兽卡，光凭古画名将与传世重器，一掌震裂了世家少爷的眼镜！」',
-      '场馆走廊热议：「把当家兵书读透，再拿古印重器搁在竹盘最右头压轴，那一掌下去石破天惊！」',
-      '省队看台：「秦岳总队长已在万人主擂备好大夏出征国旗，就看今晚谁能替人间赛场扛起头旗！」'
+      '省赛热议：几张别人眼里的古人废卡认出真名后，把富家少爷的金狮卡都拍飞了！',
+      '出牌窍门：把不顺手的杂牌点【换牌】扔掉重抽，凑齐同阵营一起拍伤害暴涨！'
     ],
     4: [
-      '全球直播刷屏：「大夏远古神明归位，历朝千古将士齐声响应——原来神州大地从来不缺真神！」',
-      '梧桐老院门口：「六栋楼的邻居全搬着小马扎坐在红白雨棚下看天幕直播，沈婆婆连庆功汽水都冰好了！」',
-      '天擂前线快讯：「人神合阵气吞万里！异域神使引以为傲的黑云神域，挡不住来自东方老院的一记寸劲！」'
+      '全球直播：孙悟空、哪吒、杨戬、刑天可以百搭任意阵营，凑满5张满队暴打洋神卡！',
+      '老小区门口：全院街坊都在小卖部雨棚下看直播，沈婆婆连庆功橘子汽水都冰好了！'
     ]
   };
 
@@ -964,13 +929,13 @@
 
     if ((state?.pot?.streak || 0) >= 2 && (state?.pot?.mao || 0) > 0) {
       const m = host.V4World?.formatMoney ? host.V4World.formatMoney(state.pot.mao) : `${state.pot.mao}毛`;
-      list.push(`街坊提醒：连胜彩头已攒到 ${m} 啦！随时点上方【揣兜】落袋，去沈婆婆柜台淘珍藏包与古兵书！`);
+      list.push(`连胜奖金已攒到 ${m} 啦！随时装进兜里去小卖部买卡包和兵书！`);
     }
     if (state?.tools?.magnetWrench && !state?.secretsOpened?.yardIronLid) {
-      list.push('院里悄悄话：包里有夏燃给的【磁石扳手】，快去小卖部撬开那口生锈老铁井盖，底下藏着赏钱与奖章呢！');
+      list.push('包里有夏燃送的【磁石扳手】，去小卖部能撬开老井盖拿隐藏零花钱！');
     }
     if (state?.tools?.voltCutter && !state?.secretsOpened?.shopIronBox) {
-      list.push('老街坊支招：带上陆馆主送的【紫电裁卡刀】去小卖部，切开角落的老铁箱能白拿一件压轴传世重器！');
+      list.push('带上陆峥送的【紫电裁卡刀】去小卖部，切开老铁箱能白拿一件强力宝物！');
     }
 
     const pool = ACT_CHATTERS[act] || ACT_CHATTERS[1];
@@ -984,6 +949,7 @@
     RIVAL_PORTRAITS,
     HERO_PORTRAIT,
     AUNT_PORTRAIT,
+    RAW_TRUE_NAME_META,
     TRUE_NAME_META,
     OPENING_PRE_PACK,
     OPENING_POST_PACK,
@@ -993,6 +959,7 @@
     DESTINY_POST_BOX_FRAMES,
     INTERLUDES,
     FINALE_EPILOGUE,
+    AUNT_LINES,
 
     getRivalPortrait,
     getTrueNameMeta,
@@ -1000,6 +967,8 @@
     getInterludeById,
     getAuntShenLine,
     getCrowdCheer,
+    getPreLine,
+    getPostLine,
     getPreScene,
     getPostScene,
     getHotComments,

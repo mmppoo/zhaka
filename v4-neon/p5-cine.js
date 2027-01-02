@@ -1,4 +1,4 @@
-/* 《这卡我炸定了》v7.0.0 · Persona 5 电影级过场动画引擎 (window.V4Cine)
+/* 《这卡我炸定了》v8.1.0 · Persona 5 电影级极简过场动画引擎 (window.V4Cine)
  * 纯前端、60fps、100% 离线 file:// 零依赖、纯矢量零像素回读、零 Emoji、空闲零 rAF
  */
 (function (host) {
@@ -195,35 +195,28 @@
       '.p5-allout-title .p5-r-ch{border-width:3px;padding:0.06em 0.16em;}',
       '.p5-allout-sub{display:inline-flex;align-items:center;gap:8px;padding:6px 16px 6px 14px;background:#0B0B0F;color:#FAF6EE;border:2.5px solid #FAF6EE;border-left:8px solid #FFD43B;box-shadow:5px 5px 0 #0B0B0F;font-size:13px;font-weight:1000;font-style:italic;letter-spacing:1.4px;transform:skewX(-12deg) rotate(-5deg);will-change:transform,opacity;}',
       '.p5-allout-loser{position:absolute;right:16px;bottom:48px;max-width:236px;z-index:6;padding:8px 14px;background:#0B0B0F;color:#FAF6EE;border:2.5px solid #FAF6EE;border-right:6px solid #E60012;box-shadow:4px 4px 0 rgba(11,11,15,0.85);font-size:13px;font-weight:900;font-style:italic;line-height:1.35;transform:rotate(-2.5deg) skewX(-6deg);will-change:transform,opacity;}',
-      /* 撕裂假面 AWAKENING / 真名觉醒撕假标 DOM 层 */
+      /* 极简高重点：认出真名撕假标 DOM 层（卡牌大图 + 废卡《...》➔真名 + 战力暴涨） */
       '.p5-awaken-root{position:absolute;inset:0;overflow:hidden;overflow:clip;display:flex;flex-direction:column;align-items:center;justify-content:center;will-change:opacity;}',
-      '.p5-awaken-ghost{position:absolute;top:43%;left:50%;transform:translate(-50%,-50%) rotate(-6deg);display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 20px;background:#1d1b18;color:#b8b0a0;border:2.5px dashed #8c8270;box-shadow:5px 5px 0 #0B0B0F;z-index:4;will-change:transform,opacity;}',
-      '.p5-awaken-ghost-tag{padding:2px 8px;background:#3a352f;color:#d6cec0;border:1.5px solid #0B0B0F;font-size:11px;font-weight:1000;letter-spacing:1.5px;transform:rotate(4deg);}',
-      '.p5-awaken-ghost-name{font-size:21px;font-weight:1000;font-style:italic;letter-spacing:2px;color:#e6dfd3;white-space:nowrap;}',
-      '.p5-awaken-ghost-seal{font-size:11px;font-weight:1000;color:#d9483b;border:1.5px solid #d9483b;padding:1px 7px;transform:rotate(-8deg);letter-spacing:2px;}',
-      '.p5-awaken-quote{position:absolute;top:64px;left:12px;right:12px;z-index:8;padding:8px 13px;background:#0B0B0F;color:#FAF6EE;border:2.5px solid #FAF6EE;border-left:7px solid #E60012;box-shadow:4px 4px 0 #E60012,7px 7px 0 #0B0B0F;font-size:13.5px;font-weight:1000;font-style:italic;line-height:1.38;text-align:center;transform:skewX(-6deg);will-change:transform,opacity;}',
-      '.p5-awaken-quote b{color:#FFD43B;}',
-      '.p5-awaken-ribbon{position:absolute;left:-46px;right:-46px;height:34px;display:flex;align-items:center;justify-content:center;font-size:13.5px;font-weight:1000;font-style:italic;letter-spacing:2.2px;white-space:nowrap;z-index:7;will-change:transform,opacity;}',
-      '.p5-awaken-ribbon.r1{top:calc(50% - 252px);background:#E60012;color:#FAF6EE;border-top:3px solid #0B0B0F;border-bottom:3px solid #FAF6EE;box-shadow:0 5px 0 #0B0B0F;}',
-      '.p5-awaken-ribbon.r2{bottom:calc(50% - 282px);background:#0B0B0F;color:#FFD43B;border-top:3px solid #FFD43B;border-bottom:3px solid #E60012;box-shadow:0 5px 0 rgba(11,11,15,0.85);}',
-      '.p5-awaken-card-stage{position:relative;z-index:5;width:168px;height:235px;border-radius:4px;background:#0B0B0F;border:3.5px solid #FFD43B;box-shadow:0 0 0 3px #0B0B0F,0 0 32px rgba(255,212,59,0.78),8px 10px 0 #0B0B0F;overflow:hidden;will-change:transform,opacity;margin-top:26px;margin-bottom:14px;}',
-      '.p5-awaken-card-stage.is-ssr{border-color:#FF2436;box-shadow:0 0 0 3px #FFD43B,0 0 42px rgba(230,0,18,0.92),8px 10px 0 #0B0B0F;}',
+      '.p5-awaken-ghost{position:absolute;top:45%;left:50%;transform:translate(-50%,-50%) rotate(-6deg);display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 24px;background:#1d1b18;color:#b8b0a0;border:2.5px dashed #FFD43B;box-shadow:6px 6px 0 #0B0B0F;z-index:4;will-change:transform,opacity;}',
+      '.p5-awaken-ghost-seal{font-size:13px;font-weight:1000;color:#0B0B0F;background:#FFD43B;border:2px solid #0B0B0F;padding:2px 10px;transform:rotate(-4deg);letter-spacing:1.5px;}',
+      '.p5-awaken-ghost-name{font-size:22px;font-weight:1000;font-style:italic;letter-spacing:1.5px;color:#FAF6EE;white-space:nowrap;}',
+      '.p5-awaken-ribbon.r1{position:absolute;left:-46px;right:-46px;top:64px;height:36px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:1000;font-style:italic;letter-spacing:2px;white-space:nowrap;z-index:7;background:#E60012;color:#FAF6EE;border-top:3px solid #0B0B0F;border-bottom:3px solid #FAF6EE;box-shadow:0 5px 0 #0B0B0F;will-change:transform,opacity;}',
+      '.p5-awaken-card-stage{position:relative;z-index:5;width:184px;height:258px;border-radius:4px;background:#0B0B0F;border:4px solid #FFD43B;box-shadow:0 0 0 3px #0B0B0F,0 0 36px rgba(255,212,59,0.82),8px 10px 0 #0B0B0F;overflow:hidden;will-change:transform,opacity;margin-top:16px;margin-bottom:16px;}',
+      '.p5-awaken-card-stage.is-ssr{border-color:#FF2436;box-shadow:0 0 0 3px #FFD43B,0 0 46px rgba(230,0,18,0.94),8px 10px 0 #0B0B0F;}',
       '.p5-awaken-card-img{width:100%;height:100%;display:block;object-fit:cover;object-position:center 20%;}',
       '.p5-awaken-card-img.fit-contain{object-fit:contain;object-position:center center;background:#0B0B0F;}',
       '.p5-awaken-card-canvas{width:100%;height:100%;display:block;}',
-      '.p5-awaken-card-fallback{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(circle at 50% 40%,#4a1219 0%,#0B0B0F 82%);color:#FFD43B;font-size:24px;font-weight:1000;font-style:italic;padding:8px;text-align:center;}',
-      '.p5-awaken-grade{position:absolute;top:7px;left:7px;z-index:4;padding:3px 9px;background:#E60012;color:#FFD43B;border:2.5px solid #0B0B0F;box-shadow:3px 3px 0 #0B0B0F;font-size:13.5px;font-weight:1000;font-style:italic;transform:skewX(-10deg);letter-spacing:1px;}',
-      '.p5-awaken-meta{position:relative;z-index:6;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 16px;text-align:center;will-change:transform,opacity;}',
-      '.p5-awaken-old{font-size:12px;font-weight:900;color:#FAF6EE;opacity:0.88;text-decoration:line-through;background:#0B0B0F;padding:2px 10px;border:1.5px solid #E60012;transform:skewX(-8deg);}',
-      '.p5-awaken-new{font-size:27px;filter:drop-shadow(4px 4px 0 #0B0B0F);}',
-      '.p5-awaken-atk{display:inline-flex;align-items:center;gap:8px;padding:5px 15px;background:#0B0B0F;border:2.5px solid #FFD43B;box-shadow:4px 4px 0 #E60012;transform:skewX(-10deg);font-family:"Avenir Next Condensed",Impact,sans-serif;}',
-      '.p5-awaken-atk .lbl{font-size:11px;color:#3CE8D5;font-weight:1000;letter-spacing:1px;}',
-      '.p5-awaken-atk .old-n{font-size:18px;color:#9ea8b8;font-weight:900;}',
-      '.p5-awaken-atk .arr{display:inline-flex;align-items:center;color:#E60012;width:18px;height:14px;}',
-      '.p5-awaken-atk .new-n{font-size:29px;color:#FFD43B;font-weight:1000;min-width:2.1ch;text-align:right;text-shadow:2px 2px 0 #0B0B0F;}',
-      '.p5-awaken-atk .delta{font-size:13px;color:#FAF6EE;background:#E60012;padding:1px 6px;font-weight:1000;}',
-      '.p5-awaken-bond-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;background:#140c10;border:2px solid #FFD43B;box-shadow:3px 3px 0 #0B0B0F;color:#FFD43B;font-size:11.5px;font-weight:1000;font-style:italic;transform:skewX(-8deg);letter-spacing:.6px;}',
-      '.p5-awaken-bond-pill em{color:#FAF6EE;background:#E60012;padding:1px 5px;font-style:normal;font-size:10px;}',
+      '.p5-awaken-card-fallback{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(circle at 50% 40%,#4a1219 0%,#0B0B0F 82%);color:#FFD43B;font-size:26px;font-weight:1000;font-style:italic;padding:8px;text-align:center;}',
+      '.p5-awaken-meta{position:relative;z-index:6;display:flex;flex-direction:column;align-items:center;gap:11px;padding:0 14px;text-align:center;will-change:transform,opacity;}',
+      '.p5-awaken-name-box{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:7px 14px;background:#0B0B0F;border:2.5px solid #FAF6EE;border-left:7px solid #E60012;box-shadow:5px 5px 0 #0B0B0F;transform:skewX(-8deg);}',
+      '.p5-awaken-old-tag{font-size:14.5px;font-weight:1000;color:#FAF6EE;white-space:nowrap;}',
+      '.p5-awaken-old-tag b{color:#FFD43B;margin:0 2px;}',
+      '.p5-awaken-new{font-size:28px;filter:drop-shadow(3px 3px 0 #0B0B0F);}',
+      '.p5-awaken-atk{display:inline-flex;align-items:center;gap:9px;padding:6px 18px;background:#0B0B0F;border:3px solid #FFD43B;box-shadow:5px 5px 0 #E60012;transform:skewX(-10deg);font-family:"Avenir Next Condensed",Impact,sans-serif;}',
+      '.p5-awaken-atk .lbl{font-size:15px;color:#FAF6EE;font-weight:1000;letter-spacing:1px;font-family:"PingFang SC","Microsoft YaHei",sans-serif;}',
+      '.p5-awaken-atk .old-n{font-size:22px;color:#9ea8b8;font-weight:900;}',
+      '.p5-awaken-atk .arr{display:inline-flex;align-items:center;color:#E60012;width:20px;height:15px;}',
+      '.p5-awaken-atk .new-n{font-size:34px;color:#FFD43B;font-weight:1000;min-width:2.1ch;text-align:right;text-shadow:2px 2px 0 #0B0B0F;}',
       /* 预告信 3D 飞旋拍桌与震屏 */
       '@keyframes p5CardSlam3D{0%{opacity:0;transform:perspective(900px) translate3d(96px,-180px,140px) rotateX(46deg) rotateY(-24deg) rotateZ(-30deg) scale(1.42);}62%{opacity:1;transform:perspective(900px) translate3d(-4px,8px,0) rotateX(-6deg) rotateY(4deg) rotateZ(2.5deg) scale(0.95);}80%{opacity:1;transform:perspective(900px) translate3d(2px,-3px,0) rotateX(2deg) rotateY(-1deg) rotateZ(-1.2deg) scale(1.02);}100%{opacity:1;transform:perspective(900px) translate3d(0,0,0) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1);}}',
       '.p5-card-slam-anim{animation:p5CardSlam3D 460ms cubic-bezier(.16,.88,.24,1.02) both;transform-origin:center center;will-change:transform,opacity;}',
@@ -274,7 +267,6 @@
   function onLayerTap() {
     if (!activeJob) return;
     if (activeJob.tapToSkip === false) return;
-    // 防触发瞬间误连点：160ms 后点任意处可安全跳过
     if (nowMs() - activeJob.startedAt >= 160) {
       skip();
     }
@@ -292,7 +284,6 @@
 
     stageEl = target;
 
-    // 复用或创建 #p5FxCanvas
     let cv = (typeof doc.getElementById === 'function') ? doc.getElementById(CANVAS_ID) : null;
     if (!cv && typeof doc.createElement === 'function') {
       cv = doc.createElement('canvas');
@@ -306,7 +297,6 @@
     canvasEl = cv;
     ctx = (canvasEl && typeof canvasEl.getContext === 'function') ? canvasEl.getContext('2d') : null;
 
-    // 复用或创建 #p5CineLayer
     let ly = (typeof doc.getElementById === 'function') ? doc.getElementById(LAYER_ID) : null;
     if (!ly && typeof doc.createElement === 'function') {
       ly = doc.createElement('div');
@@ -352,7 +342,7 @@
     }
   }
 
-  /* ==================== Canvas 矢量绘图原语（纯矢量无像素回读） ==================== */
+  /* ==================== Canvas 矢量绘图原语 ==================== */
 
   function drawStar(g, cx, cy, points, outerR, innerR, rotRad, fill, stroke, lineW) {
     if (!g || outerR <= 0) return;
@@ -464,14 +454,12 @@
     g.lineCap = 'round';
     g.lineJoin = 'miter';
 
-    // 外层电弧光带
     g.beginPath();
     pts.forEach((p, idx) => (idx === 0 ? g.moveTo(p.x, p.y) : g.lineTo(p.x, p.y)));
     g.strokeStyle = outerColor;
     g.lineWidth = width;
     g.stroke();
 
-    // 细枝裂纹
     if (pts.length >= 4) {
       for (let b = 2; b < pts.length - 1; b += 3) {
         const bp = pts[b];
@@ -487,7 +475,6 @@
       }
     }
 
-    // 极亮电弧核心
     g.beginPath();
     pts.forEach((p, idx) => (idx === 0 ? g.moveTo(p.x, p.y) : g.lineTo(p.x, p.y)));
     g.strokeStyle = coreColor;
@@ -496,7 +483,7 @@
     g.restore();
   }
 
-  /* ==================== 通用任务调度器（防卡死 / 抗连点 / skip） ==================== */
+  /* ==================== 通用任务调度器 ==================== */
 
   function stopFxJob() {
     if (!activeFxJob) return;
@@ -524,7 +511,6 @@
     clearTimeout(job.safetyTimer);
     if (job.midTimer) clearTimeout(job.midTimer);
 
-    // 内部计数器收口
     internalCounters.forEach((cancelFn) => {
       try { cancelFn(true); } catch (_) {}
     });
@@ -546,7 +532,6 @@
 
   function startBlockingJob(cfg) {
     ensureMounted();
-    // 若有未完成非阻塞特效，和平清场；若有旧过场，先安全完播并保证其 midSwitch 与 Promise 落地
     if (activeFxJob) stopFxJob();
     if (activeJob) finishActiveJob(true);
 
@@ -572,7 +557,6 @@
         try { cfg.setup(job); } catch (_) {}
       }
 
-      // 安全超时兜底：即使页面切后台 rAF 暂停，绝不永久锁死输入
       job.safetyTimer = setTimeout(() => {
         if (activeJob === job) finishActiveJob(false);
       }, duration + 260);
@@ -594,7 +578,6 @@
         job.rafHandle = raf(step);
       };
 
-      // 首帧同步渲染（0ms 立即生效无白闪），随后按 rAF 60fps 步进
       try {
         cfg.render(0, job);
       } catch (_) {
@@ -604,8 +587,6 @@
       job.rafHandle = raf(step);
     });
   }
-
-  /* ==================== 辅助：安全挂载图片 + 失败自动降级 ==================== */
 
   function bindImgFallback(imgEl, fallbackSrc, fallbackBoxEl) {
     if (!imgEl || typeof imgEl.addEventListener !== 'function') return;
@@ -691,7 +672,6 @@
       else if ('innerText' in el) el.innerText = txt;
     };
 
-    // 取消同一元素上的旧计数动画
     if (el && typeof el === 'object' && counterMap.has(el)) {
       const prevCancel = counterMap.get(el);
       try { prevCancel(false); } catch (_) {}
@@ -798,7 +778,6 @@
     const drawCoveredPattern = (g) => {
       g.fillStyle = PALETTE.black;
       g.fillRect(-W, -H, W * 3, H * 3);
-      // 交叉猩红刀锋色带与锐角星芒
       drawAngledRibbon(g, W * 0.5, H * 0.44, -24, 240, W * 2.8, accent, PALETTE.black, 4);
       drawAngledRibbon(g, W * 0.5, H * 0.62, -24, 72, W * 2.8, PALETTE.black, PALETTE.white, 2.5);
       drawStar(g, W * 0.5, H * 0.5, 5, Math.max(W, H) * 0.58, Math.max(W, H) * 0.21, 0.24, PALETTE.black, PALETTE.white, 4);
@@ -813,7 +792,6 @@
       layerMode: 'active',
       setup(job) {
         sfx('p5Slash');
-        // 中点切换兜底计时器：确保哪怕首几帧跳帧也在 midAt 准时换视图
         job.midTimer = setTimeout(fireMidOnce, midAt + 40);
       },
       render(t) {
@@ -827,57 +805,47 @@
         const diag = Math.hypot(W, H);
 
         if (t < midAt) {
-          // 0~155ms: 3 条 -24deg 猩红/死黑/象牙白刀锋色带高速交叉横扫 + 中心锐角五角星旋转放大盖死画面
           const p = clamp(t / Math.max(1, midAt), 0, 1);
           const e1 = easeOutQuart(p);
           const e2 = easeOutQuart(clamp((p - 0.08) / 0.92, 0, 1));
           const e3 = easeOutCubic(clamp((p - 0.14) / 0.86, 0, 1));
 
-          // 幕底快速压黑
           ctx.fillStyle = PALETTE.black;
           ctx.globalAlpha = clamp(p * 1.15, 0, 0.96);
           ctx.fillRect(0, 0, W, H);
           ctx.globalAlpha = 1;
 
-          // 色带 1：猩红主刀锋 (-24deg，从右上高速劈向左下)
           const r1Shift = lerp(diag * 0.95, 0, e1);
           drawAngledRibbon(ctx, cx + r1Shift * 0.9, cy - r1Shift * 0.42, -24, 240 * (0.45 + 0.75 * e1), diag * 1.6, accent, PALETTE.black, 4);
 
-          // 色带 2：死黑反切刀锋 (-24deg，从左下高速交错右上)
           const r2Shift = lerp(-diag * 0.95, 0, e2);
           drawAngledRibbon(ctx, cx + r2Shift * 0.9, cy + 74 - r2Shift * 0.42, -24, 175 * (0.4 + 0.7 * e2), diag * 1.6, PALETTE.black, PALETTE.white, 2.5);
 
-          // 色带 3：象牙白寒光细刃 (-24deg，中轴高速斜切)
           const r3Shift = lerp(diag * 1.05, -diag * 0.12, e3);
           drawAngledRibbon(ctx, cx + r3Shift * 0.88, cy - 36 - r3Shift * 0.4, -24, 34 * (1.1 - 0.25 * e3), diag * 1.5, PALETTE.white, PALETTE.black, 2);
 
-          // 中心锐角五角星旋转放大，在 150ms 前完全盖死全屏
           const starScale = Math.pow(p, 1.85);
           const outerR = lerp(18, diag * 1.28, starScale);
           const rot = lerp(-1.18, 0.24, easeOutCubic(p));
           drawStar(ctx, cx, cy, 5, outerR, outerR * 0.36, rot, PALETTE.black, PALETTE.white, 4);
           drawStar(ctx, cx, cy, 5, outerR * 0.74, outerR * 0.26, rot, accent, PALETTE.black, 3);
         } else if (t < holdEnd) {
-          // 155~180ms: 瞬间切换视图 DOM + 稳态停留 25ms + -18deg 白色刀锋切线蓄势闪光
           fireMidOnce();
           drawCoveredPattern(ctx);
           const hp = clamp((t - midAt) / Math.max(1, holdEnd - midAt), 0, 1);
           drawAngledRibbon(ctx, cx, cy, -18, 6 + hp * 5, diag * 1.5, PALETTE.white);
         } else {
-          // 180~360ms: 沿 -18deg 对角线如刀切纸双向滑开，丝滑揭示新视图
           fireMidOnce();
           const q = clamp((t - holdEnd) / Math.max(1, duration - holdEnd), 0, 1);
           const sepE = easeInOutCubic(q);
           const rad = (-18 * Math.PI) / 180;
           const tx = Math.cos(rad);
           const ty = Math.sin(rad);
-          // 对角线法向量
           const nx = -ty;
           const ny = tx;
           const sep = sepE * (diag * 0.66);
           const shear = sepE * 84;
 
-          // 上半片向左上滑开
           ctx.save();
           ctx.translate(-nx * sep - tx * shear, -ny * sep - ty * shear);
           ctx.beginPath();
@@ -888,12 +856,10 @@
           ctx.closePath();
           ctx.clip();
           drawCoveredPattern(ctx);
-          // 切口象牙白与猩红锐边
           drawAngledRibbon(ctx, cx, cy, -18, 12, diag * 1.5, accent);
           drawAngledRibbon(ctx, cx, cy, -18, 4.5, diag * 1.5, PALETTE.white);
           ctx.restore();
 
-          // 下半片向右下滑开
           ctx.save();
           ctx.translate(nx * sep + tx * shear, ny * sep + ty * shear);
           ctx.beginPath();
@@ -925,14 +891,14 @@
     const tHoldEnd = Math.round(360 * scaleT);
     const tFlashEnd = Math.round(430 * scaleT);
 
-    const rivalName = String(options.rivalName || '街头劲敌');
+    const rivalName = String(options.rivalName || '对手');
     const rivalImg = safeImgSrc(
       options.rivalImg || (typeof options.rivalIdx === 'number' ? 'assets/rivals/r' + options.rivalIdx + '.webp' : '')
     );
     const heroEyesImg = safeImgSrc(options.heroEyesImg || 'assets/v5-hero-eyes-cutin.webp');
     const heroFallback = safeImgSrc(options.heroFallbackImg || 'assets/hero-portrait.webp');
-    const slogan = String(options.slogan || '拍 定 了 !');
-    const rivalTag = String(options.rivalTag || 'CHALLENGER');
+    const slogan = String(options.slogan || '开 拍 !');
+    const rivalTag = String(options.rivalTag || 'VS');
     const accent = safeColor(options.accent, PALETTE.red);
 
     let rootEl = null;
@@ -999,7 +965,6 @@
           sfx('vibrate', 22);
         }
 
-        // 1. Canvas 层：60fps 红黑速度线 + 中央白电裂弧 + 2 帧红白高反差瞬闪 + 双向切开
         if (ctx) {
           clearCanvas();
           if (t < tFlashEnd) {
@@ -1009,10 +974,8 @@
             ctx.fillRect(0, 0, W, H);
             ctx.globalAlpha = 1;
 
-            // 60fps 红黑高速集中速度线 (-7deg)
             drawSpeedLines(ctx, W, H, t, -7, 28, accent);
 
-            // 150~360ms: 中央白电劈开对撞缝
             if (t >= tInEnd && t < tHoldEnd) {
               const hp = (t - tInEnd) / Math.max(1, tHoldEnd - tInEnd);
               const tickIdx = Math.floor(t / 24);
@@ -1021,7 +984,6 @@
               drawJaggedArc(ctx, -10, cy + 16, W + 10, cy - 38, 29, 1, tickIdx + 3, PALETTE.white, PALETTE.pureWhite, 3.2);
             }
 
-            // 360~430ms: 2 帧高反差红白瞬闪
             if (t >= tHoldEnd && t < tFlashEnd) {
               const flashMid = (tHoldEnd + tFlashEnd) * 0.5;
               if (t < flashMid) {
@@ -1037,7 +999,6 @@
               }
             }
           } else {
-            // 430~620ms: 双向切开消散露出井盖战场
             const ep = clamp((t - tFlashEnd) / Math.max(1, duration - tFlashEnd), 0, 1);
             const eOut = easeInOutCubic(ep);
             const offset = eOut * (H * 0.65);
@@ -1070,7 +1031,6 @@
           }
         }
 
-        // 2. DOM GPU 层：纯 transform / opacity 驱动上下 -7deg 斜切通道与中央 VS
         if (topBandEl && botBandEl && vsEl) {
           if (t < tInEnd) {
             const p = easeOutQuart(t / Math.max(1, tInEnd));
@@ -1084,7 +1044,6 @@
             vsEl.style.transform = 'translate(-50%,-50%) scale(2.2) rotate(-14deg)';
           } else if (t < tHoldEnd) {
             const hp = clamp((t - tInEnd) / Math.max(1, tHoldEnd - tInEnd), 0, 1);
-            // 对撞微震 (150~260ms 衰减)
             const damp = Math.max(0, 1 - hp * 1.65);
             const sx = Math.sin(t * 0.16) * 4.2 * damp;
             const sy = Math.cos(t * 0.21) * 3.2 * damp;
@@ -1099,7 +1058,6 @@
             vsEl.style.opacity = '1';
             vsEl.style.transform = 'translate(-50%,-50%) translate3d(' + (sx * 1.3).toFixed(1) + 'px,' + (sy * 1.3).toFixed(1) + 'px,0) scale(' + vsScale.toFixed(3) + ') rotate(-7deg)';
           } else if (t < tFlashEnd) {
-            // 瞬闪帧隐去图像凸显高反差闪白/闪红
             topBandEl.style.opacity = '0.18';
             botBandEl.style.opacity = '0.18';
             vsEl.style.opacity = '1';
@@ -1132,14 +1090,13 @@
     const tSlashEnd = Math.round(90 * scaleT);
     const tExitStart = Math.round(635 * scaleT);
 
-    const title = String(options.title || '炸穿全场!');
-    const sub = String(options.sub || '一掌清台 · 拍翻全场');
+    const title = String(options.title || '拍翻全场!');
+    const sub = String(options.sub || '一掌清场');
     const heroImg = safeImgSrc(options.heroImg || 'assets/v5-hero-victory.webp');
     const heroFallback = safeImgSrc(options.heroFallbackImg || 'assets/hero-portrait.webp');
     const loserLine = String(options.loserLine || '').trim();
     const accent = safeColor(options.accent, PALETTE.red);
 
-    // 预生成 22 颗漂浮白色锐角星屑（零每帧分配）
     const starShards = [];
     for (let i = 0; i < 22; i++) {
       starShards.push({
@@ -1180,7 +1137,7 @@
             '<div class="p5-allout-hero-wrap" data-role="hero">' +
               '<div class="p5-allout-hero-plinth">' +
                 '<img class="p5-allout-hero-img" data-role="hero-img" src="' + escapeHtml(heroImg) + '" alt="">' +
-                '<div class="p5-allout-hero-fallback" data-role="hero-fb" style="display:none">FINISH</div>' +
+                '<div class="p5-allout-hero-fallback" data-role="hero-fb" style="display:none">WIN</div>' +
               '</div>' +
               '<div class="p5-allout-hero-rim"></div>' +
             '</div>' +
@@ -1218,7 +1175,6 @@
           ? clamp(1 - (t - tExitStart) / Math.max(1, duration - tExitStart), 0, 1)
           : 1;
 
-        // 1. Canvas 层：0~90ms 猩红斜劈锋线 -> 90~680ms 纯正 P5 猩红 + 旋转黑色 16 瓣锐角星芒 + 漂浮白色锐角星屑
         if (ctx) {
           clearCanvas();
           ctx.globalAlpha = exitAlpha;
@@ -1236,31 +1192,23 @@
             drawAngledRibbon(ctx, cx, cy, -22, Math.max(4, slashW * 0.24), slashLen, PALETTE.pureWhite);
           } else {
             const bt = t - tSlashEnd;
-            const bp = clamp(bt / Math.max(1, duration - tSlashEnd), 0, 1);
 
-            // 全屏纯正 P5 猩红 #E60012
             ctx.fillStyle = accent;
             ctx.fillRect(0, 0, W, H);
 
-            // 冲击瞬微震
             const shakeDamp = Math.max(0, 1 - bt / 120);
             const sx = Math.sin(bt * 0.22) * 5 * shakeDamp;
             const sy = Math.cos(bt * 0.27) * 4 * shakeDamp;
 
-            // 旋转黑色 16 瓣锐角星芒
             const starPop = easeOutBack(clamp(bt / 140, 0, 1), 1.35);
             const starR = lerp(diag * 0.42, diag * 0.86, starPop);
             const starRot = 0.14 + (bt / 1000) * 0.48;
             drawStar(ctx, cx + 22 + sx, cy - 34 + sy, 16, starR, starR * 0.24, starRot, PALETTE.black);
-
-            // 内圈猩红反衬小星芒增加层次
             drawStar(ctx, cx + 22 + sx, cy - 34 + sy, 16, starR * 0.22, starR * 0.09, -starRot * 0.7, accent);
 
-            // 上下极锐黑边斜条（漫画镜头黑框感）
             drawAngledRibbon(ctx, cx, 12, -5, 42, W * 1.5, PALETTE.black, PALETTE.white, 2);
             drawAngledRibbon(ctx, cx, H - 10, -5, 46, W * 1.5, PALETTE.black, PALETTE.white, 2);
 
-            // 22 颗漂浮白色锐角星屑
             const sec = bt / 1000;
             for (let i = 0; i < starShards.length; i++) {
               const s = starShards[i];
@@ -1270,7 +1218,6 @@
               drawStar(ctx, px, py, s.pts, s.size, s.size * 0.26, rot, PALETTE.white, PALETTE.black, 1.5);
             }
 
-            // 90~124ms 爆发瞬闪
             if (bt < 34) {
               ctx.fillStyle = PALETTE.pureWhite;
               ctx.globalAlpha = (1 - bt / 34) * 0.78;
@@ -1280,7 +1227,6 @@
           ctx.globalAlpha = 1;
         }
 
-        // 2. DOM GPU 层：破框滑入主角立绘 + 跨屏巨字 + 副标斜带 + 败者反应条
         if (rootEl) {
           if (t < tSlashEnd) {
             rootEl.style.opacity = '0';
@@ -1326,7 +1272,7 @@
     });
   }
 
-  /* ==================== API 4: 预告信/战书 3D 飞旋拍桌粒子与红带演出 ==================== */
+  /* ==================== API 4: 预告信/卡片 3D 飞旋拍桌粒子与红带演出 ==================== */
 
   function callingCardSlam(cardEl, opts) {
     const options = opts && typeof opts === 'object' ? opts : {};
@@ -1337,15 +1283,12 @@
     ensureMounted();
     if (activeFxJob) stopFxJob();
 
-    // 触发 DOM 卡片 3D 飞旋拍桌动画
     if (cardEl && cardEl.classList && typeof cardEl.classList.remove === 'function') {
       cardEl.classList.remove('p5-card-slam-anim');
-      // 强制触发一次重排以便重复播放
       void cardEl.offsetWidth;
       cardEl.classList.add('p5-card-slam-anim');
     }
 
-    // 预生成 18 颗锐角白/红纸屑星粒（在 340ms 拍桌瞬间迸发）
     const particles = [];
     for (let i = 0; i < 18; i++) {
       const ang = (i / 18) * Math.PI * 2 + (seededNoise(i * 11.7) - 0.5) * 0.34;
@@ -1385,7 +1328,6 @@
         sfx('p5Stamp');
         sfx('vibrate', 28);
 
-        // 震屏微抖
         if (stageEl && stageEl.classList && typeof stageEl.classList.add === 'function') {
           stageEl.classList.remove('p5-stage-shake');
           void stageEl.offsetWidth;
@@ -1395,7 +1337,6 @@
           }, 220);
         }
 
-        // 若战书内含印章节点，同步触发砸印动效
         if (cardEl && typeof cardEl.querySelector === 'function') {
           const stampEl = cardEl.querySelector('.dispatch-stamp, .p5-stamp, [data-stamp]');
           if (stampEl && stampEl.classList) {
@@ -1408,7 +1349,6 @@
       };
 
       const renderFx = (t) => {
-        // 若此时有全屏主过场抢占 Canvas，自动退让并清场
         if (activeJob) {
           stopFxJob();
           return;
@@ -1422,7 +1362,6 @@
         const diag = Math.hypot(W, H);
 
         if (t < impactAt) {
-          // 0~340ms: -11deg 猩红警告斜带高速横扫
           const p = clamp(t / Math.max(1, impactAt), 0, 1);
           const e = easeOutQuart(p);
           const sweepX = lerp(-diag * 0.72, 0, e);
@@ -1433,12 +1372,10 @@
           drawAngledRibbon(ctx, cx + sweepX, cy + bandH * 0.42, -11, 5, diag * 1.4, PALETTE.white);
           ctx.globalAlpha = 1;
         } else {
-          // 340ms+: 拍桌冲击波 + 18 颗锐角白/红纸屑星粒迸发 + 红带收束消失
           const pt = t - impactAt;
           const pp = clamp(pt / Math.max(1, duration - impactAt), 0, 1);
           const sec = pt / 1000;
 
-          // 红带瞬间压细退场
           if (pp < 0.42) {
             const rp = pp / 0.42;
             ctx.globalAlpha = 1 - rp;
@@ -1446,7 +1383,6 @@
             ctx.globalAlpha = 1;
           }
 
-          // 拍桌菱形星环冲击波
           if (pp < 0.34) {
             const ringP = easeOutQuart(pp / 0.34);
             ctx.globalAlpha = (1 - ringP) * 0.88;
@@ -1454,7 +1390,6 @@
             ctx.globalAlpha = 1;
           }
 
-          // 18 颗锐角白/红纸屑星粒（带真实阻力与重力下坠）
           const drag = 1 - Math.exp(-3.4 * sec);
           const alpha = clamp(1 - Math.pow(pp, 1.9), 0, 1);
           ctx.globalAlpha = alpha;
@@ -1504,28 +1439,24 @@
     });
   }
 
-  /* ==================== API 5: 真名觉醒撕假标「不呼真名不显圣 · AWAKENING」(1080ms) ==================== */
+  /* ==================== API 5: 极简高重点「认出真名」(1040ms)：卡牌大图 + 废卡《...》➔真名 + 战力 20➔135 ==================== */
 
   function awakeningMaskRip(opts) {
     const options = opts && typeof opts === 'object' ? opts : {};
-    const duration = Math.max(560, Number(options.duration) || 1080);
-    const scaleT = duration / 1080;
-    const tCrackEnd = Math.round(330 * scaleT);
-    const tFlashEnd = Math.round(410 * scaleT);
-    const tExitStart = Math.round(990 * scaleT);
+    const duration = Math.max(560, Number(options.duration) || 1040);
+    const scaleT = duration / 1040;
+    const tCrackEnd = Math.round(310 * scaleT);
+    const tFlashEnd = Math.round(390 * scaleT);
+    const tExitStart = Math.round(950 * scaleT);
 
-    const oldTitle = String(options.oldTitle || '摇扇村夫');
-    const newTitle = String(options.newTitle || '卧龙·诸葛亮');
-    const grade = String(options.grade || '⑤HR');
-    const fakeGradeTag = String(options.fakeGradeTag || '①N · 世俗错标');
-    const trueCallQuote = String(options.trueCallQuote || '').trim();
+    const oldTitle = String(options.oldTitle || '坐木车的村夫');
+    const newTitle = String(options.newTitle || '诸葛亮');
+    const grade = String(options.grade || 'HR');
     const isSSR = /SSR/i.test(grade);
     const oldAtk = Number(options.oldAtk != null ? options.oldAtk : 20) || 0;
     const newAtk = Number(options.newAtk != null ? options.newAtk : 135) || 0;
-    const deltaAtk = newAtk - oldAtk;
-    const tag = String(options.tag || (isSSR ? '神佑大夏 · 国运真神降世' : '万古真名 · 破封显圣'));
+    const tag = String(options.tag || (isSSR ? '认出华夏真神！' : '认出真名！'));
 
-    // 优先直接挂载外部绘制好的 Canvas（零 toDataURL 脏画布跨域风险！）
     const directCanvas = (options.cardCanvas && typeof options.cardCanvas.getContext === 'function')
       ? options.cardCanvas
       : ((options.cardImg && typeof options.cardImg.getContext === 'function') ? options.cardImg : null);
@@ -1539,10 +1470,9 @@
     if (options.cardFit === 'contain') useContain = true;
     else if (options.cardFit === 'cover') useContain = false;
 
-    // 预生成 26 颗爆发火花星屑与撕碎的假标贴纸残片
     const sparks = [];
-    for (let i = 0; i < 26; i++) {
-      const ang = (i / 26) * Math.PI * 2 + (seededNoise(i * 19.3) - 0.5) * 0.25;
+    for (let i = 0; i < 24; i++) {
+      const ang = (i / 24) * Math.PI * 2 + (seededNoise(i * 19.3) - 0.5) * 0.25;
       const spd = 175 + seededNoise(i * 31.7 + 3) * 310;
       sparks.push({
         vx: Math.cos(ang) * spd,
@@ -1558,9 +1488,7 @@
 
     let rootEl = null;
     let ghostEl = null;
-    let quoteEl = null;
     let r1El = null;
-    let r2El = null;
     let cardEl = null;
     let metaEl = null;
     let atkNumEl = null;
@@ -1586,49 +1514,31 @@
           ? '<img class="' + imgClass + '" data-role="card-img" src="' + escapeHtml(resolvedImgSrc) + '" alt="">'
           : '';
         const fbDisplay = (directCanvas || resolvedImgSrc) ? 'none' : 'flex';
-        const deltaHtml = deltaAtk > 0 ? '<span class="delta">+' + deltaAtk + '</span>' : '';
-        const oldTitleHtml = oldTitle ? '<div class="p5-awaken-old">撕碎伪标：' + escapeHtml(fakeGradeTag) + ' · ' + escapeHtml(oldTitle) + '</div>' : '';
-        const factionTag = String(options.factionTag || '').trim();
-        const assistText = String(options.assistText || '').trim();
-        const bondPillHtml = (factionTag || assistText)
-          ? '<div class="p5-awaken-bond-pill">' +
-              (factionTag ? '<em>' + escapeHtml(factionTag) + '</em>' : '') +
-              '<span>' + escapeHtml(assistText || '已归入华夏阵营羁绊!') + '</span>' +
-            '</div>'
-          : '';
-        const quoteHtml = trueCallQuote
-          ? '<div class="p5-awaken-quote" data-role="quote">' + escapeHtml(trueCallQuote) + '</div>'
-          : '';
         const arrowSvg = '<svg viewBox="0 0 20 14" aria-hidden="true"><path d="M1 7h12M9 2l6 5-6 5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" stroke-linejoin="miter"/></svg>';
 
         layerEl.innerHTML =
           '<div class="p5-awaken-root" data-role="root">' +
-            quoteHtml +
             '<div class="p5-awaken-ghost" data-role="ghost">' +
-              '<span class="p5-awaken-ghost-tag">' + escapeHtml(fakeGradeTag) + '</span>' +
-              '<span class="p5-awaken-ghost-name">' + escapeHtml(oldTitle || newTitle) + '</span>' +
-              '<span class="p5-awaken-ghost-seal">无灵废画</span>' +
+              '<span class="p5-awaken-ghost-seal">废卡?</span>' +
+              '<span class="p5-awaken-ghost-name">《' + escapeHtml(oldTitle || newTitle) + '》</span>' +
             '</div>' +
             '<div class="p5-awaken-ribbon r1" data-role="r1">' + escapeHtml(tag) + '</div>' +
-            '<div class="p5-awaken-ribbon r2" data-role="r2">' + escapeHtml(grade) + ' · ' + escapeHtml(newTitle) + '</div>' +
             '<div class="p5-awaken-card-stage' + (isSSR ? ' is-ssr' : '') + '" data-role="card">' +
-              (directCanvas ? '' : '<span class="p5-awaken-grade">' + escapeHtml(grade) + '</span>') +
               imgHtml +
               '<div class="p5-awaken-card-fallback" data-role="card-fb" style="display:' + fbDisplay + '">' +
-                '<span>' + escapeHtml(grade) + '</span>' +
-                '<small style="font-size:15px;color:#FAF6EE">' + escapeHtml(newTitle) + '</small>' +
+                '<span>' + escapeHtml(newTitle) + '</span>' +
               '</div>' +
             '</div>' +
             '<div class="p5-awaken-meta" data-role="meta">' +
-              oldTitleHtml +
-              '<div class="p5-awaken-new">' + toRansomHTML(newTitle, 0) + '</div>' +
-              bondPillHtml +
+              '<div class="p5-awaken-name-box">' +
+                '<span class="p5-awaken-old-tag">废卡《' + escapeHtml(oldTitle) + '》 <b>➔</b></span>' +
+                '<div class="p5-awaken-new">' + toRansomHTML(newTitle, 0) + '</div>' +
+              '</div>' +
               '<div class="p5-awaken-atk">' +
-                '<span class="lbl">底劲</span>' +
+                '<span class="lbl">战力</span>' +
                 '<span class="old-n">' + oldAtk + '</span>' +
                 '<span class="arr">' + arrowSvg + '</span>' +
                 '<span class="new-n" data-role="atk-num">' + oldAtk + '</span>' +
-                deltaHtml +
               '</div>' +
             '</div>' +
           '</div>';
@@ -1636,9 +1546,7 @@
         if (typeof layerEl.querySelector === 'function') {
           rootEl = layerEl.querySelector('[data-role="root"]');
           ghostEl = layerEl.querySelector('[data-role="ghost"]');
-          quoteEl = layerEl.querySelector('[data-role="quote"]');
           r1El = layerEl.querySelector('[data-role="r1"]');
-          r2El = layerEl.querySelector('[data-role="r2"]');
           cardEl = layerEl.querySelector('[data-role="card"]');
           metaEl = layerEl.querySelector('[data-role="meta"]');
           atkNumEl = layerEl.querySelector('[data-role="atk-num"]');
@@ -1656,7 +1564,7 @@
       },
       render(t) {
         const cx = W * 0.5;
-        const cy = H * 0.46;
+        const cy = H * 0.44;
         const diag = Math.hypot(W, H);
 
         if (t >= tCrackEnd && !vibratedRip) {
@@ -1737,7 +1645,6 @@
               const sz = sp.size * (1 - rp * 0.52);
               if (sz > 0.6) {
                 if (sp.isPaperShard) {
-                  // 炸碎飞散的灰白假标纸片
                   ctx.save();
                   ctx.translate(px, py);
                   ctx.rotate(sp.rot0 + sec * 7);
@@ -1764,11 +1671,6 @@
 
         if (rootEl) {
           rootEl.style.opacity = exitAlpha.toFixed(3);
-          if (quoteEl) {
-            const qp = easeOutQuart(clamp(t / 120, 0, 1));
-            quoteEl.style.opacity = clamp(t / 60, 0, 1).toFixed(3);
-            quoteEl.style.transform = 'translate3d(' + lerp(-60, 0, qp).toFixed(1) + 'px,0,0) skewX(-6deg)';
-          }
 
           if (t < tCrackEnd) {
             const p = t / Math.max(1, tCrackEnd);
@@ -1779,13 +1681,11 @@
               ghostEl.style.transform = 'translate(-50%,-50%) translate3d(' + jx.toFixed(1) + 'px,' + jy.toFixed(1) + 'px,0) rotate(' + (-6 + jx * 0.4).toFixed(1) + 'deg) scale(' + (1 + p * 0.16).toFixed(3) + ')';
             }
             if (r1El) r1El.style.opacity = '0';
-            if (r2El) r2El.style.opacity = '0';
             if (cardEl) cardEl.style.opacity = '0';
             if (metaEl) metaEl.style.opacity = '0';
           } else if (t < tFlashEnd) {
             if (ghostEl) ghostEl.style.opacity = '0';
             if (r1El) r1El.style.opacity = '0';
-            if (r2El) r2El.style.opacity = '0';
             if (cardEl) cardEl.style.opacity = '0';
             if (metaEl) metaEl.style.opacity = '0';
           } else {
@@ -1802,24 +1702,19 @@
             if (r1El) {
               const p1 = easeOutQuart(clamp(rt / 150, 0, 1));
               r1El.style.opacity = clamp(rt / 50, 0, 1).toFixed(3);
-              r1El.style.transform = 'translate3d(' + lerp(-420, 0, p1).toFixed(1) + 'px,0,0) rotate(-7deg)';
-            }
-            if (r2El) {
-              const p2 = easeOutQuart(clamp((rt - 30) / 150, 0, 1));
-              r2El.style.opacity = clamp((rt - 25) / 50, 0, 1).toFixed(3);
-              r2El.style.transform = 'translate3d(' + lerp(420, 0, p2).toFixed(1) + 'px,0,0) rotate(5deg)';
+              r1El.style.transform = 'translate3d(' + lerp(-420, 0, p1).toFixed(1) + 'px,0,0) rotate(-4deg)';
             }
             if (cardEl) {
               const cp = easeOutBack(clamp(rt / 210, 0, 1), 1.85);
-              const sc = lerp(1.78, 1.0, cp);
+              const sc = lerp(1.72, 1.0, cp);
               const rot = lerp(-12, -2, cp);
               cardEl.style.opacity = clamp(rt / 45, 0, 1).toFixed(3);
               cardEl.style.transform = 'scale(' + sc.toFixed(3) + ') rotate(' + rot.toFixed(2) + 'deg)';
             }
             if (metaEl) {
-              const mp = easeOutQuart(clamp((rt - 70) / 160, 0, 1));
-              metaEl.style.opacity = clamp((rt - 65) / 60, 0, 1).toFixed(3);
-              metaEl.style.transform = 'translate3d(0,' + lerp(32, 0, mp).toFixed(1) + 'px,0)';
+              const mp = easeOutQuart(clamp((rt - 65) / 155, 0, 1));
+              metaEl.style.opacity = clamp((rt - 60) / 55, 0, 1).toFixed(3);
+              metaEl.style.transform = 'translate3d(0,' + lerp(28, 0, mp).toFixed(1) + 'px,0)';
             }
           }
         }

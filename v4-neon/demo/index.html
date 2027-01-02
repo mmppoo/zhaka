@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>《这卡我炸定了》全卡牌战斗极简 Demo · 万神牌桌版</title>
+  <link rel="stylesheet" href="./demo.css" />
+</head>
+<body>
+  <main id="demo-root">
+    <!-- 1. 顶部三栏：关卡盲注与对手微气泡 | 传世神器法宝席(左加右乘) | 秘卷消耗席 -->
+    <header class="zk-top-bar">
+      <section class="zk-panel zk-blind-box">
+        <div class="zk-stage-head">
+          <span id="stage-badge" class="zk-stage-badge">1-1 第1赛段</span>
+          <span id="stage-title" class="zk-stage-title">旧院石桌 · 初试锋芒</span>
+        </div>
+        <div class="zk-progress-wrap">
+          <div id="progress-fill" class="zk-progress-fill"></div>
+          <div id="progress-text" class="zk-progress-text">0 / 800 分</div>
+        </div>
+        <div class="zk-rival-row">
+          <img id="rival-avatar" class="zk-rival-avatar" src="../assets/rivals/r0.webp" alt="对手" />
+          <div id="rival-quote" class="zk-rival-quote">“我这两块死平铁板卡，你扇断手也吹不动！”</div>
+        </div>
+      </section>
+
+      <section class="zk-panel zk-shelf-box">
+        <div class="zk-shelf-header">
+          <span><strong>传世神器 / 镇场法宝席</strong> (<span id="artifact-count">0/5</span>)</span>
+          <span class="zk-order-tip">铁律：从左到右触发（左放+底/+倍 ➔ 右放×独立乘区）</span>
+        </div>
+        <div id="artifact-slots" class="zk-artifact-slots"></div>
+      </section>
+
+      <section class="zk-panel zk-shelf-box">
+        <div class="zk-shelf-header">
+          <span><strong>秘卷消耗席</strong> (<span id="cons-count">0/2</span>)</span>
+        </div>
+        <div id="cons-slots" class="zk-cons-slots"></div>
+      </section>
+    </header>
+
+    <!-- 2. 中上：《小丑牌》式算分碰撞黑板 + 战意猎人槽 -->
+    <section class="zk-panel zk-hud-strip">
+      <div class="zk-formula-bar">
+        <div class="zk-form-badge">
+          <div id="form-title" class="zk-form-title">未结阵（请选 1~5 张牌）</div>
+          <div id="form-sub" class="zk-form-sub">对子=重劈破厚卡 · 4连星=旋切破滑膜 · 5同国=狂风席卷翘卡</div>
+        </div>
+        <div id="box-chips" class="zk-math-box chips"><small>底劲 Chips</small>0</div>
+        <span class="zk-math-op">×</span>
+        <div id="box-mult" class="zk-math-box mult"><small>倍率 Mult</small>0</div>
+        <span class="zk-math-op">×</span>
+        <div id="box-flipx" class="zk-math-box flipx"><small>连翻乘区</small>×0</div>
+      </div>
+
+      <div id="step-log" class="zk-step-log">点选下方 1~5 张人物结阵 · 掀翻敌卡才可爆分！</div>
+
+      <div class="zk-rage-box">
+        <div class="zk-rage-meter" title="破甲或掀翻敌卡积攒战意，满 100% 可开启不耗拍数的【10秒猎人狂拍】！">
+          <div id="rage-fill" class="zk-rage-fill"></div>
+          <div id="rage-label" class="zk-rage-label">战意 0%</div>
+        </div>
+        <button id="btn-hunter" type="button" class="zk-hunter-btn" hidden>⚡10秒猎人狂拍!</button>
+      </div>
+    </section>
+
+    <!-- 3. 正中央：2.5D 实体敌方靶卡物理舞台 + 第1关手把手聚光灯教程浮条 -->
+    <section class="zk-arena-wrap">
+      <div id="boss-banner" class="zk-boss-banner" hidden></div>
+
+      <div id="tutorial-bar" class="zk-tutorial-bar" hidden>
+        <span id="tut-step" class="zk-tut-step">教学 1/4</span>
+        <div id="tut-msg" class="zk-tut-msg"></div>
+        <div class="zk-tut-actions">
+          <button id="btn-tut-assist" type="button" class="zk-tut-btn">帮我选对子</button>
+          <button id="btn-tut-skip" type="button" class="zk-tut-skip">跳过教程</button>
+        </div>
+      </div>
+
+      <canvas id="table-canvas"></canvas>
+    </section>
+
+    <!-- 4. 底部：8 张五大神系全人物手牌席 + 操作台 -->
+    <footer class="zk-panel zk-hand-dock">
+      <div class="zk-card-inspect-line">
+        <div id="inspect-line">悬停或点选人物卡查看神系典故与物理兵种（锤=猛将破厚卡 · 刃=奇袭切滑膜 · 扇=法神扩狂风）</div>
+        <div id="val-deck-count" style="font-weight:800;color:#fcd34d;flex-shrink:0;">牌库 16/24</div>
+      </div>
+
+      <div id="hand-row" class="zk-hand-row"></div>
+
+      <div class="zk-control-bar">
+        <div class="zk-res-pills">
+          <div class="zk-res-pill shots">出击拍数 <b id="val-shots">4</b></div>
+          <div class="zk-res-pill discards">换牌次数 <b id="val-discards">3</b></div>
+          <div class="zk-res-pill coins">铜钱 <b id="val-coins">$5</b></div>
+        </div>
+
+        <div class="zk-main-btns">
+          <button id="btn-slap" type="button" class="zk-btn zk-btn-slap" disabled>拍卡出击</button>
+          <button id="btn-discard" type="button" class="zk-btn zk-btn-discard" disabled>换牌重摸</button>
+          <button id="btn-clear" type="button" class="zk-btn zk-btn-ghost" disabled>清空重选</button>
+        </div>
+
+        <div class="zk-sub-btns">
+          <button id="btn-sort" type="button" class="zk-btn zk-btn-ghost">理牌：按神系</button>
+          <button id="btn-guide" type="button" class="zk-btn zk-btn-ghost">战阵&物理表</button>
+          <button id="btn-deck" type="button" class="zk-btn zk-btn-ghost">全牌库</button>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <!-- 5. 赛后全卡牌【万界卡铺】 -->
+  <div id="shop-overlay" class="zk-overlay" hidden>
+    <div class="zk-modal-card">
+      <div class="zk-shop-header">
+        <div>
+          <div class="zk-shop-title">🏮 万界卡铺 · 赛间构筑休整</div>
+          <div id="shop-reward-note" class="zk-shop-sub"></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="zk-res-pill coins" style="font-size:14px;">持有铜钱 <b id="shop-coins">$10</b></div>
+          <button id="btn-reroll" type="button" class="zk-btn zk-btn-ghost">刷新货架 ($2)</button>
+          <button id="btn-next-stage" type="button" class="zk-btn zk-btn-slap">迎战下一关 ▶</button>
+        </div>
+      </div>
+
+      <div class="zk-shop-grid">
+        <div>
+          <div class="zk-shop-section-title">✦ 明牌神物与名将单卡（法宝左加右乘 · 精兵提纯牌库）</div>
+          <div id="shop-singles" class="zk-shop-singles"></div>
+        </div>
+        <div>
+          <div class="zk-shop-section-title">✦ 密封铝箔盲盒匣（丝绒特写撕包 3 选 1）</div>
+          <div id="shop-packs" class="zk-shop-packs"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. 丝绒聚光灯拆包特写舞台 -->
+  <div id="pack-overlay" class="zk-overlay" hidden>
+    <div class="zk-pack-stage">
+      <div style="text-align:center;">
+        <div id="pack-stage-title" class="zk-shop-title">✦ 万国神将盲盒包 ✦</div>
+        <div id="pack-stage-sub" class="zk-shop-sub">划开金色封口虚线，撕开铝箔包装！</div>
+      </div>
+      <div id="pack-stage-body" style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;width:100%;"></div>
+      <button id="btn-pack-skip" type="button" class="zk-btn zk-btn-ghost">放弃选取并返回卡铺</button>
+    </div>
+  </div>
+
+  <!-- 7. 华夏蒙尘废卡当场真名破封仪式弹窗 -->
+  <div id="awaken-overlay" class="zk-overlay" hidden>
+    <div class="zk-awaken-card-box">
+      <div id="awaken-title" class="zk-shop-title">✦ 华夏真名破封 ✦</div>
+      <div id="awaken-desc" class="zk-shop-sub" style="color:#fef9c3;line-height:1.5;"></div>
+      <div id="awaken-card-slot" style="margin:8px 0;"></div>
+      <button id="btn-awaken-ok" type="button" class="zk-btn zk-btn-slap">真神归位 · 继续结算！</button>
+    </div>
+  </div>
+
+  <!-- 8. 通用速查表 / 全牌库 / 战局结算弹窗 -->
+  <div id="modal-overlay" class="zk-overlay" hidden>
+    <div class="zk-modal-card">
+      <div class="zk-shop-header">
+        <div id="modal-title" class="zk-shop-title">速查</div>
+        <button id="btn-modal-close" type="button" class="zk-btn zk-btn-ghost">关闭 ✕</button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- 复用 18 段真实物理采样拟音底座（离线 file:// 零跨域报错） -->
+  <script src="../assets/foley.js"></script>
+  <script src="../sfx.js"></script>
+  <script src="./math-core.js"></script>
+  <script src="./card-render.js"></script>
+  <script src="./table-physics.js"></script>
+  <script src="./demo-app.js"></script>
+</body>
+</html>

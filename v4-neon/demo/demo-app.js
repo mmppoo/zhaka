@@ -1,18 +1,17 @@
 /**
- * 《这卡我炸定了》全卡牌战斗极简 Demo · 主控循环、4步交互教程、小丑牌算分演出与万界卡铺 (demo-app.js)
+ * 《这卡我炸定了》全卡牌战斗极简 Demo · 主控逻辑 (demo-app.js)
+ * 【100% 大白话人话版】：零黑话、零中二造词，每一步提示都像朋友在旁边用一句大白话教你打牌！
  */
 (function (global) {
   'use strict';
 
   const {
     NATIONS,
-    ROLES,
     FORMATIONS,
     HERO_CATALOG,
     ARTIFACT_POOL,
     CONSUMABLE_POOL,
     STAGES,
-    calcFlipMultiplier,
     instantiateHero,
     createStarterDeck,
     getCardEffective,
@@ -55,26 +54,22 @@
     shotsLeft: 4,
     discardsLeft: 3,
     rage: 0,
-    sortMode: 'nation', // 'nation' | 'stars'
+    sortMode: 'nation',
     busy: false,
 
-    // 10秒猎人时刻状态
     hunterActive: false,
     hunterSecLeft: 0,
     hunterTimer: null,
     hunterFlips: 0,
 
-    // 第 1 关牌桌内 4 步交互教程状态
     tutorialEnabled: true,
-    tutorialStep: 1, // 1:选双将劈扣 -> 2:拍卡破厚卡 -> 3:选异国卡换牌 -> 4:凑举国狂风带废卡清台破封 -> 0:完成
+    tutorialStep: 1,
 
-    // 万界卡铺状态
     rerollCost: 2,
     shopSingles: [],
     shopPacks: [],
     cullBoughtThisShop: false,
 
-    // 拆包舞台状态
     activePack: null
   };
 
@@ -114,7 +109,8 @@
       'tutorial-bar', 'tut-step', 'tut-msg', 'btn-tut-assist', 'btn-tut-skip',
       'table-canvas', 'inspect-line', 'hand-row',
       'val-shots', 'val-discards', 'val-coins', 'val-deck-count',
-      'btn-slap', 'btn-discard', 'btn-clear', 'btn-sort', 'btn-guide', 'btn-deck',
+      'btn-slap', 'btn-discard', 'btn-clear', 'btn-howto', 'btn-sort', 'btn-guide', 'btn-deck',
+      'howto-overlay', 'btn-start-play',
       'shop-overlay', 'shop-reward-note', 'shop-coins', 'shop-singles', 'shop-packs',
       'btn-reroll', 'btn-next-stage',
       'pack-overlay', 'pack-stage-title', 'pack-stage-sub', 'pack-stage-body', 'btn-pack-skip',
@@ -130,7 +126,7 @@
     state.coins = 5;
     state.deck = createStarterDeck();
     state.artifacts = [];
-    // 开局赠送 1 卷《八阵借风图》，让玩家第 1 关随时体验捏碎秘卷升级战阵！
+    // 开局送 1 张《升级【同阵营】》道具卡，点“使用”立刻升1级！
     state.consumables = [
       { ...CONSUMABLE_POOL.find((c) => c.id === 'c_book_nation') }
     ];
@@ -149,12 +145,11 @@
     state.shotsLeft = st.shots;
     state.discardsLeft = st.discards;
     state.rage = 0;
-    state.selectedUids.clear(); // 铁律：每关开局严格 0 张勾选！
+    state.selectedUids.clear();
     state.discardPile = [];
     state.busy = false;
     stopHunterMode();
 
-    // 若是第 1 关且开启新手教程，精心编排前 12 张牌序，确保玩家 100% 流畅体验【劈扣破厚卡 -> 换牌凑狂风 -> 村夫破封诸葛亮】！
     if (idx === 0 && state.tutorialEnabled && state.tutorialStep === 1) {
       const findCard = (id) => state.deck.find((c) => c.id === id);
       const firstHandIds = ['hx_qin1', 'hx_qin2', 'hx_baima1', 'hx_nu', 'hx_zhuge', 'ws_sparta', 'jp_kappa', 'in_naga'];
@@ -175,7 +170,7 @@
     physics.setPreviewPhysType(null);
 
     el['rival-quote'].textContent = st.quoteStart;
-    el['step-log'].textContent = '点选下方 1~5 张人物结阵 · 掀翻敌卡才可爆分！';
+    el['step-log'].textContent = '把桌上反扣的牌【拍翻过来】才算分！没翻开 = 0 分';
     el['shop-overlay'].hidden = true;
     renderAll();
   }
@@ -207,13 +202,12 @@
   function renderAll() {
     const st = STAGES[state.stageIdx];
 
-    // 1. 盲注与对手面板
-    el['stage-badge'].textContent = `${st.code} ${st.isBoss ? '首领盲注' : `第${st.ante}赛段`}`;
+    el['stage-badge'].textContent = `${st.code}${st.isBoss ? '·首领' : ''}`;
     el['stage-badge'].className = `zk-stage-badge ${st.isBoss ? 'is-boss' : ''}`;
     el['stage-title'].textContent = st.name;
     const pct = Math.min(100, Math.round((state.score / st.target) * 100));
     el['progress-fill'].style.width = `${pct}%`;
-    el['progress-text'].textContent = `${state.score.toLocaleString()} / ${st.target.toLocaleString()} 分`;
+    el['progress-text'].textContent = `目标分数：${state.score.toLocaleString()} / ${st.target.toLocaleString()} 分`;
     el['rival-avatar'].src = st.rivalAvatar;
 
     if (st.bossRuleDesc) {
@@ -223,58 +217,53 @@
       el['boss-banner'].hidden = true;
     }
 
-    // 2. 顶栏法宝特等席 (0/5)
     el['artifact-count'].textContent = `${state.artifacts.length}/${MAX_ARTIFACTS}`;
     const artCells = [];
     for (let i = 0; i < MAX_ARTIFACTS; i++) {
       if (state.artifacts[i]) {
         artCells.push(renderArtifactCardHTML(state.artifacts[i], i, state.artifacts.length, state.sacrificedCount, { inSlot: true }));
       } else {
-        artCells.push(`<div class="zk-empty-slot"><span>法宝槽 ${i + 1}</span><small>${i < 2 ? '宜放+底/+倍' : '宜放×乘区'}</small></div>`);
+        artCells.push(`<div class="zk-empty-slot"><span>空装备位 ${i + 1}</span><small>${i < 2 ? '推荐放+分/+倍' : '推荐放×翻倍'}</small></div>`);
       }
     }
     el['artifact-slots'].innerHTML = artCells.join('');
 
-    // 3. 右上消耗席 (0/2)
     el['cons-count'].textContent = `${state.consumables.length}/${MAX_CONSUMABLES}`;
     const consCells = [];
     for (let i = 0; i < MAX_CONSUMABLES; i++) {
       if (state.consumables[i]) {
         consCells.push(renderConsumableCardHTML(state.consumables[i], i, { inSlot: true }));
       } else {
-        consCells.push(`<div class="zk-empty-slot"><span>秘卷槽 ${i + 1}</span><small>阵书/军令/禁卷</small></div>`);
+        consCells.push(`<div class="zk-empty-slot"><span>空道具位 ${i + 1}</span><small>商店购买道具</small></div>`);
       }
     }
     el['cons-slots'].innerHTML = consCells.join('');
 
-    // 4. 实时战阵识别与算分预览
     const selected = getSelectedCards();
     const evalRes = evaluateHandSelection(selected, state.formationLevels, state.artifacts);
     if (evalRes) {
-      el['form-title'].textContent = `${evalRes.formation.name} Lv.${evalRes.lv}`;
-      el['form-sub'].textContent = `【${evalRes.formation.physName}】${evalRes.formation.physDesc}`;
-      el['box-chips'].innerHTML = `<small>底劲 Chips</small>${evalRes.fChips}`;
-      el['box-mult'].innerHTML = `<small>倍率 Mult</small>${evalRes.fMult}`;
-      el['box-flipx'].innerHTML = `<small>连翻乘区</small>待拍翻`;
+      el['form-title'].textContent = `当前牌型：${evalRes.formation.name} Lv.${evalRes.lv}（${evalRes.formation.physName}）`;
+      el['form-sub'].textContent = evalRes.formation.physDesc;
+      el['box-chips'].innerHTML = `<small>基础分</small>${evalRes.fChips}`;
+      el['box-mult'].innerHTML = `<small>倍数</small>${evalRes.fMult}`;
+      el['box-flipx'].innerHTML = `<small>翻牌奖励</small>翻越多越高`;
       physics.setPreviewPhysType(evalRes.physType);
-      el['btn-slap'].textContent = `拍卡出击 · ${evalRes.formation.physName}`;
+      el['btn-slap'].textContent = `出牌拍卡（${evalRes.formation.physName}）`;
     } else {
-      el['form-title'].textContent = '未结阵（请选 1~5 张牌）';
-      el['form-sub'].textContent = '对子=重劈破厚卡 · 4连星=旋切破滑膜 · 5同国(羽扇4)=狂风席卷翘卡';
-      el['box-chips'].innerHTML = `<small>底劲 Chips</small>0`;
-      el['box-mult'].innerHTML = `<small>倍率 Mult</small>0`;
-      el['box-flipx'].innerHTML = `<small>连翻乘区</small>×0`;
+      el['form-title'].textContent = '还没选牌（点下方选 1~5 张牌）';
+      el['form-sub'].textContent = '对子=重砸厚牌 · 顺子=横削滑牌 · 同阵营5张=扇大风吹翻所有翘边牌';
+      el['box-chips'].innerHTML = `<small>基础分</small>0`;
+      el['box-mult'].innerHTML = `<small>倍数</small>0`;
+      el['box-flipx'].innerHTML = `<small>翻牌奖励</small>×0`;
       physics.setPreviewPhysType(null);
-      el['btn-slap'].textContent = '拍卡出击';
+      el['btn-slap'].textContent = '出牌拍卡';
     }
 
-    // 5. 战意槽与 10 秒猎人按钮
     const ragePct = Math.min(100, Math.round(state.rage));
     el['rage-fill'].style.width = `${ragePct}%`;
-    el['rage-label'].textContent = state.hunterActive ? `⚡猎人 ${state.hunterSecLeft}s!` : `战意 ${ragePct}%`;
+    el['rage-label'].textContent = state.hunterActive ? `⚡狂拍剩余 ${state.hunterSecLeft}秒!` : `怒气 ${ragePct}%`;
     el['btn-hunter'].hidden = !(ragePct >= 100 && !state.hunterActive && !state.busy);
 
-    // 6. 底部 8 张全人物手牌席（精确标注每张选中卡是【参战计分】【观摩破封】还是【未入阵】！）
     const scoringUidSet = new Set(evalRes ? evalRes.scoringCards.map((c) => c.uid) : []);
     el['hand-row'].innerHTML = state.hand
       .map((card) => {
@@ -289,17 +278,15 @@
       })
       .join('');
 
-    // 7. 底部资源胶囊与按钮可用态
     el['val-shots'].textContent = `${state.shotsLeft}`;
     el['val-discards'].textContent = `${state.discardsLeft}`;
-    el['val-coins'].textContent = `$${state.coins}`;
-    el['val-deck-count'].textContent = `牌库 ${state.drawPile.length}/${state.deck.length}`;
+    el['val-coins'].textContent = `${state.coins}`;
+    el['val-deck-count'].textContent = `剩余牌库 ${state.drawPile.length}/${state.deck.length}`;
 
     el['btn-slap'].disabled = state.busy || state.hunterActive || selected.length === 0 || state.shotsLeft <= 0;
     el['btn-discard'].disabled = state.busy || state.hunterActive || selected.length === 0 || state.discardsLeft <= 0 || state.drawPile.length === 0;
     el['btn-clear'].disabled = state.busy || selected.length === 0;
 
-    // 8. 教程横幅同步
     renderTutorialBanner(evalRes);
   }
 
@@ -314,8 +301,8 @@
       if (evalRes && evalRes.formKey === 'pair') {
         state.tutorialStep = 2;
       } else {
-        el['tut-step'].textContent = '教学 1/4 · 认准破甲';
-        el['tut-msg'].textContent = '桌上有 2 张【0°死平重甲卡】，扇风吹不动！请先点选下方 2 张 1★ 猛将（秦锐士+藤甲盾兵）结成【双将劈扣】！';
+        el['tut-step'].textContent = '新手第 1/4 步';
+        el['tut-msg'].textContent = '桌上右边有 2 张【厚铁牌】风吹不动！先点下面两张 1星牌（秦军步兵+藤甲盾兵）凑个【对子】';
         el['btn-tut-assist'].hidden = false;
         el['btn-tut-assist'].textContent = '帮我选对子';
         return;
@@ -323,30 +310,29 @@
     }
 
     if (state.tutorialStep === 2) {
-      el['tut-step'].textContent = '教学 2/4 · 劈扣破厚卡';
-      el['tut-msg'].textContent = '已结成【双将劈扣】！按住上方牌桌死平重甲卡拖拽松手（或直点橙色【拍卡出击】），把铁板震翘至 22°！';
+      el['tut-step'].textContent = '新手第 2/4 步';
+      el['tut-msg'].textContent = '凑好【对子】了！直接点下面橙色【出牌拍卡】，先把那 2 张厚铁牌砸翘边！';
       el['btn-tut-assist'].hidden = false;
-      el['btn-tut-assist'].textContent = '立即劈扣破甲';
+      el['btn-tut-assist'].textContent = '帮我拍出去';
       return;
     }
 
     if (state.tutorialStep === 3) {
-      el['tut-step'].textContent = '教学 3/4 · 换牌凑同国';
-      el['tut-msg'].textContent = '看！死平重甲已被震翘起 22°！现在勾选 2~3 张外域杂兵（西/鬼/梵），点【换牌重摸】摸出大夏主力！';
+      el['tut-step'].textContent = '新手第 3/4 步';
+      el['tut-msg'].textContent = '看！厚铁牌被砸翘边了！现在选 3 张外国杂牌（西方/日本/印度），点【弃牌重抽】换中国红框牌';
       el['btn-tut-assist'].hidden = false;
-      el['btn-tut-assist'].textContent = '帮我换掉杂兵';
+      el['btn-tut-assist'].textContent = '帮我换掉杂牌';
       return;
     }
 
     if (state.tutorialStep === 4) {
-      el['tut-step'].textContent = '教学 4/4 · 狂风清台&废卡破封';
-      el['tut-msg'].textContent = '高潮时刻！点选 5 张【夏】大夏卡（或4张大夏+灰色《坐木车村夫》随军试炼），一记狂风连掀清台并唤醒诸葛卧龙！';
+      el['tut-step'].textContent = '新手第 4/4 步';
+      el['tut-msg'].textContent = '最后一步！选 4 张【历史】红框牌 + 最右边的【？神秘村夫】，一扇大风全吹翻过关，村夫还会觉醒成诸葛亮！';
       el['btn-tut-assist'].hidden = false;
-      el['btn-tut-assist'].textContent = '帮我凑大夏狂风';
+      el['btn-tut-assist'].textContent = '帮我选好大招';
     }
   }
 
-  // 教程一键辅助按钮（新手懒得点牌也能一键看懂每步效果）
   function handleTutorialAssist() {
     if (state.busy) return;
     sfx('choose');
@@ -368,7 +354,6 @@
       renderAll();
       handleDiscard();
     } else if (state.tutorialStep === 4) {
-      // 优先选中 4 张大夏主力 + 《坐木车村夫》，一拍借东风清台并当场觉醒诸葛亮 + 触发赵云诸葛【宿命合击】！
       state.selectedUids.clear();
       const huaxiaCards = state.hand.filter((c) => getCardEffective(c).nation === 'huaxia');
       const zhuge = state.hand.find((c) => c.id === 'hx_zhuge' && !c.awakened);
@@ -383,7 +368,6 @@
     }
   }
 
-  // 点击手牌选/取消（最多选 5 张）
   function toggleCardSelection(uid) {
     if (state.busy || state.hunterActive) return;
     const card = state.hand.find((c) => c.uid === uid);
@@ -394,7 +378,7 @@
       sfx('tap');
     } else {
       if (state.selectedUids.size >= 5) {
-        el['step-log'].textContent = '单拍最多出战 5 张人物卡！';
+        el['step-log'].textContent = '一次最多只能选 5 张牌！';
         sfx('clack');
         return;
       }
@@ -404,12 +388,11 @@
 
     const eff = getCardEffective(card);
     const nat = NATIONS[eff.nation] || NATIONS.none;
-    const role = ROLES[eff.role] || ROLES.vanguard;
-    el['inspect-line'].innerHTML = `<span><strong>${eff.displayName}</strong> [${nat.name} · ${eff.stars}★ · ${role.name}]：${card.lore || ''}</span>`;
+    const starTxt = eff.stars > 0 ? `${eff.stars}星` : '未觉醒';
+    el['inspect-line'].innerHTML = `<span><strong>${eff.displayName}</strong>（${nat.name} · ${starTxt}）：${card.lore || ''}</span>`;
     renderAll();
   }
 
-  // 换牌重摸（限 3 次，打进弃牌堆不洗回）
   function handleDiscard() {
     if (state.busy || state.discardsLeft <= 0) return;
     const selected = getSelectedCards();
@@ -431,11 +414,10 @@
     if (state.stageIdx === 0 && state.tutorialStep === 3) {
       state.tutorialStep = 4;
     }
-    el['step-log'].textContent = `已换 ${drawCnt} 张新牌（本关剩余换牌 ${state.discardsLeft} 次）`;
+    el['step-log'].textContent = `已换来 ${drawCnt} 张新牌（本关还能换 ${state.discardsLeft} 次）`;
     renderAll();
   }
 
-  // 快捷按钮拍卡出击
   function triggerQuickSlap() {
     if (state.busy || state.hunterActive) return;
     const selected = getSelectedCards();
@@ -445,7 +427,6 @@
     handleExecuteShot(aim);
   }
 
-  // 核心出牌拍击 -> 2.5D物理破防翻转 -> 废卡破封判定 -> 《小丑牌》逐卡弹跳算分！
   async function handleExecuteShot({ aimX, aimY, sweetSpot }) {
     if (state.busy || state.hunterActive) return;
     const selected = getSelectedCards();
@@ -456,7 +437,6 @@
     const evalRes = evaluateHandSelection(selected, state.formationLevels, state.artifacts);
     renderAll();
 
-    // 1. 执行中央牌桌 2.5D 物理碰撞与翻转动画
     const physRes = await physics.executeShot({
       evalRes,
       artifacts: state.artifacts,
@@ -466,12 +446,10 @@
       aimY
     });
 
-    // 对手实时情绪气泡反应
     if (physRes.priedCount > 0 && physRes.flippedCount <= 1) {
       el['rival-quote'].textContent = st.quoteArmorBreak;
     }
 
-    // 2. 华夏蒙尘废卡实战试炼进度累积（随军出战加破防张数，留手观摩本拍有破甲/连翻则感悟+1！）
     const newlyAwakened = [];
     const gain = physRes.flippedCount + physRes.priedCount;
     if (gain > 0) {
@@ -490,14 +468,12 @@
       }
     }
 
-    // 若有废卡当场破封，立即上演真名觉醒金光仪式，并重算当前出战面板！
     for (const awkCard of newlyAwakened) {
       await showAwakenCeremony(awkCard);
     }
 
     const finalEval = evaluateHandSelection(selected, state.formationLevels, state.artifacts);
 
-    // 3. 计算并逐拍播放《小丑牌》式算分碰撞动画
     const timeline = computeScoringTimeline({
       evalRes: finalEval,
       handCards: state.hand,
@@ -513,12 +489,10 @@
 
     state.score += timeline.totalScore;
 
-    // 4. 积攒战意槽（破甲每张 +24，掀翻每张 +12，风火轮 +30%）
     const hasWheel = state.artifacts.some((a) => a.id === 'a_wheel');
     const rageGain = (physRes.priedCount * 24 + physRes.flippedCount * 12) * (hasWheel ? 1.3 : 1.0);
     state.rage = Math.min(100, state.rage + rageGain);
 
-    // 5. 狂暴琉璃碎裂判定（高倍高风险）
     const brokenGlassNames = [];
     for (const c of finalEval.scoringCards) {
       if (c.glass && Math.random() < 0.15) {
@@ -529,11 +503,10 @@
     }
     if (brokenGlassNames.length) {
       sfx('potShatter');
-      el['step-log'].textContent = `💥【狂暴琉璃碎裂】${brokenGlassNames.join('、')} 化作星屑（湿婆鼓成长+1）！`;
+      el['step-log'].textContent = `💥【高倍贴纸碎了】${brokenGlassNames.join('、')} 消失了（献祭战鼓永久加倍）！`;
       await sleep(450);
     }
 
-    // 6. 消耗已打出卡牌进弃牌堆，并从抽牌堆补满 8 张手牌（绝不洗回！）
     const playedSet = new Set(selected.map((c) => c.uid));
     state.discardPile.push(...selected.filter((c) => state.deck.some((d) => d.uid === c.uid)));
     state.hand = state.hand.filter((c) => !playedSet.has(c.uid));
@@ -547,14 +520,12 @@
 
     state.shotsLeft--;
 
-    // 教程步骤推进
     if (state.stageIdx === 0 && state.tutorialStep === 2) {
       state.tutorialStep = 3;
     } else if (state.stageIdx === 0 && state.tutorialStep === 4) {
       state.tutorialStep = 0;
     }
 
-    // 7. 检查是否已过关！
     if (state.score >= st.target) {
       el['rival-quote'].textContent = st.quoteDefeat;
       renderAll();
@@ -563,9 +534,8 @@
       return;
     }
 
-    // 若桌面敌卡被全部掀光但分数还没够，立即刷新下一波敌阵并奖励 +28 战意！
     if (physRes.allCleared) {
-      el['step-log'].textContent = '★ 清台刷新敌阵！战意暴涨 +28%！';
+      el['step-log'].textContent = '★ 桌上全拍翻了！自动铺上新的一波牌，怒气 +28%！';
       state.rage = Math.min(100, state.rage + 28);
       physics.setBoard(st.enemies);
     } else if (st.bossRule === 'wind_flatten' && Math.random() < 0.65) {
@@ -575,10 +545,9 @@
     state.busy = false;
     renderAll();
 
-    // 若拍数耗尽且战意满了，给玩家最后一次开【10秒猎人狂拍】逆天改命的机会！
     if (state.shotsLeft <= 0 || state.hand.length === 0) {
       if (state.rage >= 100) {
-        el['step-log'].textContent = '⚡ 绝境满战意！快点击右侧【10秒猎人狂拍】逆转胜局！';
+        el['step-log'].textContent = '⚡ 没出牌次数了，但怒气满了！快点右边【免费狂拍10秒】逆转过关！';
       } else {
         await sleep(420);
         showRunEndModal(false);
@@ -588,7 +557,7 @@
 
   async function playScoringTimeline(timeline) {
     if (timeline.totalScore === 0) {
-      el['box-flipx'].innerHTML = `<small>连翻乘区</small>×0`;
+      el['box-flipx'].innerHTML = `<small>翻牌奖励</small>×0`;
       el['step-log'].textContent = timeline.steps[0].label;
       sfx('clack');
       await sleep(420);
@@ -598,13 +567,12 @@
     let stepIdx = 0;
     for (const step of timeline.steps) {
       el['step-log'].textContent = step.label;
-      el['box-chips'].innerHTML = `<small>底劲 Chips</small>${Math.round(step.chips)}`;
-      el['box-mult'].innerHTML = `<small>倍率 Mult</small>${Number((step.mult * step.xMult).toFixed(1))}`;
+      el['box-chips'].innerHTML = `<small>基础分</small>${Math.round(step.chips)}`;
+      el['box-mult'].innerHTML = `<small>倍数</small>${Number((step.mult * step.xMult).toFixed(1))}`;
       if (step.flipMult) {
-        el['box-flipx'].innerHTML = `<small>连翻乘区</small>×${step.flipMult}`;
+        el['box-flipx'].innerHTML = `<small>翻牌奖励</small>×${step.flipMult}`;
       }
 
-      // 对应实体卡牌弹跳发光
       let domNode = null;
       if (step.cardUid) {
         domNode = el['hand-row'].querySelector(`[data-uid="${step.cardUid}"]`);
@@ -622,17 +590,16 @@
       if (domNode) domNode.classList.remove('is-popping');
     }
 
-    el['step-log'].textContent = `🔥 本拍轰出 +${timeline.totalScore.toLocaleString()} 分！`;
+    el['step-log'].textContent = `🔥 这一拍拿到 +${timeline.totalScore.toLocaleString()} 分！`;
     sfx('bankPot');
     await sleep(260);
   }
 
-  // 华夏蒙尘废卡当场真名破封仪式
   function showAwakenCeremony(card) {
     return new Promise((resolve) => {
       sfx('trueNameAwaken');
-      el['awaken-title'].textContent = `✦ 华夏真名破封 · ${card.trueName} ✦`;
-      el['awaken-desc'].textContent = `外域神使弃如敝履的《${card.name}》泥封碎裂，化作 ${card.trueStars}★ 真神名将（+${card.trueChips}底劲 +${card.trueMult}倍率）！`;
+      el['awaken-title'].textContent = `✦ 隐藏神卡觉醒：${card.trueName}！✦`;
+      el['awaken-desc'].textContent = `别人不识货的《${card.name}》觉醒真身，永久变成 ${card.trueStars}星【${card.trueName}】（+${card.trueChips}分 +${card.trueMult}倍）！`;
       el['awaken-card-slot'].innerHTML = renderHeroCardHTML(card, {});
       el['awaken-overlay'].hidden = false;
 
@@ -645,7 +612,6 @@
     });
   }
 
-  /* ==================== 10秒猎人狂拍逆转系统 ==================== */
   function startHunterMode() {
     if (state.rage < 100 || state.hunterActive) return;
     state.rage = 0;
@@ -654,7 +620,7 @@
     state.hunterFlips = 0;
     physics.setHunterMode(true);
     sfx('hunterStart');
-    el['step-log'].textContent = '⚡【10秒猎人时刻】狂点牌桌上的敌卡！不扣拍数强行掀翻清台！';
+    el['step-log'].textContent = '⚡【免费狂拍 10 秒】快连点桌面上反扣的牌！不用花出牌次数直接拍翻！';
     renderAll();
 
     state.hunterTimer = setInterval(() => {
@@ -683,7 +649,6 @@
     const res = physics.hunterSlapTarget(target);
     if (res && res.flipped) {
       state.hunterFlips++;
-      // 若全桌面掀光了，直接提前结算猎人大爆发！
       if (physics.targets.every((t) => t.flipped)) {
         setTimeout(() => finishHunterBurst(), 260);
       }
@@ -697,7 +662,6 @@
     const st = STAGES[state.stageIdx];
 
     if (state.hunterFlips > 0) {
-      // 取当前手牌最强 5 张自动按最高战阵结算一次猎人追击伤害！
       const sample = state.hand.slice(0, Math.min(5, state.hand.length));
       const ev = evaluateHandSelection(sample, state.formationLevels, state.artifacts) || {
         fChips: 25, fMult: 3, maxNation: 3, scoringCards: [], scoringEffs: []
@@ -714,7 +678,7 @@
       });
       const burst = Math.max(260, Math.floor(tl.totalScore * 0.85));
       state.score += burst;
-      el['step-log'].textContent = `⚡ 猎人狂拍连掀 ${state.hunterFlips} 张！逆转追击 +${burst.toLocaleString()} 分！`;
+      el['step-log'].textContent = `⚡ 免费狂拍翻开 ${state.hunterFlips} 张牌！追击拿到 +${burst.toLocaleString()} 分！`;
       sfx('bankPot');
       renderAll();
       await sleep(550);
@@ -737,7 +701,6 @@
     }
   }
 
-  /* ==================== 顶栏法宝调序/典当 & 消耗秘卷捏碎施展 ==================== */
   function shiftArtifact(idx, dir) {
     const targetIdx = idx + dir;
     if (targetIdx < 0 || targetIdx >= state.artifacts.length) return;
@@ -745,7 +708,7 @@
     state.artifacts[idx] = state.artifacts[targetIdx];
     state.artifacts[targetIdx] = tmp;
     sfx('tap');
-    el['step-log'].textContent = '已调整法宝触发顺序（记住：左加 +底/+倍 ➔ 右乘 ×独立乘区！）';
+    el['step-log'].textContent = '已调整装备顺序（加分的放左边，总分翻倍的放右边！）';
     renderAll();
   }
 
@@ -764,23 +727,21 @@
     const item = state.consumables[idx];
     if (!item) return;
 
-    // 1) 阵书秘笈（星球牌）：直接升级战阵等级！
     if (item.cat === 'book') {
       const fk = item.targetForm;
       state.formationLevels[fk] = (state.formationLevels[fk] || 1) + 1;
       state.consumables.splice(idx, 1);
       sfx('scrollLevelUp');
       const f = FORMATIONS[fk];
-      el['step-log'].textContent = `📜 研读${item.name}！【${f.name}】升至 Lv.${state.formationLevels[fk]}！`;
+      el['step-log'].textContent = `⬆️ 使用成功！【${f.name}】永久升到 Lv.${state.formationLevels[fk]}！`;
       renderAll();
       return;
     }
 
-    // 2) 需要勾选目标手牌的军令修行符与洪荒禁卷
     const selected = getSelectedCards();
     if (selected.length < (item.needSelect || 1) || selected.length > (item.maxSelect || 1)) {
       sfx('clack');
-      el['step-log'].textContent = `⚠️ 施展【${item.name}】前，请先在下方手牌勾选 ${item.needSelect === item.maxSelect ? item.needSelect : `${item.needSelect}~${item.maxSelect}`} 张目标卡！`;
+      el['step-log'].textContent = `⚠️ 要用【${item.name}】，请先在下面点选 ${item.needSelect === item.maxSelect ? item.needSelect : `${item.needSelect}~${item.maxSelect}`} 张手牌！`;
       return;
     }
 
@@ -792,7 +753,7 @@
       state.selectedUids.clear();
       const drawCnt = Math.min(HAND_SIZE - state.hand.length, state.drawPile.length);
       if (drawCnt > 0) state.hand.push(...state.drawPile.splice(0, drawCnt));
-      el['step-log'].textContent = `✂️ 已永久裁撤 ${selected.length} 张杂兵！牌库精简至 ${state.deck.length} 张！`;
+      el['step-log'].textContent = `✂️ 已永久删掉 ${selected.length} 张杂牌！牌库只剩 ${state.deck.length} 张，更好抽好牌了！`;
     } else if (item.action === 'toHuaxia') {
       selected.forEach((c) => {
         c.overrideNation = 'huaxia';
@@ -800,26 +761,26 @@
         if (d) d.overrideNation = 'huaxia';
       });
       state.selectedUids.clear();
-      el['step-log'].textContent = `🚩 已将 ${selected.length} 名神将归化【大夏历史】阵营！`;
+      el['step-log'].textContent = `🚩 已把 ${selected.length} 张牌永久变成【中国历史】红框阵营！`;
     } else if (item.action === 'copper') {
       selected[0].copper = true;
       const d = state.deck.find((x) => x.uid === selected[0].uid);
       if (d) d.copper = true;
       state.selectedUids.clear();
-      el['step-log'].textContent = `🛡️【${getCardEffective(selected[0]).displayName}】披挂督战铜皮（留手自动 ×1.30）！`;
+      el['step-log'].textContent = `🛡️【${getCardEffective(selected[0]).displayName}】贴上留手翻倍（留在手里不出就 ×1.3倍）！`;
     } else if (item.action === 'glass') {
       selected[0].glass = true;
       const d = state.deck.find((x) => x.uid === selected[0].uid);
       if (d) d.glass = true;
       state.selectedUids.clear();
-      el['step-log'].textContent = `💎【${getCardEffective(selected[0]).displayName}】铭刻狂暴琉璃（参战 ×1.45）！`;
+      el['step-log'].textContent = `💎【${getCardEffective(selected[0]).displayName}】贴上高倍贴纸（打出时 ×1.45倍）！`;
     } else if (item.action === 'redSeal') {
       selected[0].sealRed = true;
       const d = state.deck.find((x) => x.uid === selected[0].uid);
       if (d) d.sealRed = true;
       state.coins = Math.max(0, state.coins - 2);
       state.selectedUids.clear();
-      el['step-log'].textContent = `🔴 禁卷成！【${getCardEffective(selected[0]).displayName}】盖上双响朱砂火漆印（参战连发2次）！`;
+      el['step-log'].textContent = `🔴【${getCardEffective(selected[0]).displayName}】盖上连算2次印章（每次打出算2遍分）！`;
     } else if (item.action === 'devour') {
       const [victim, host] = selected;
       const ve = getCardEffective(victim);
@@ -834,7 +795,7 @@
       state.hand = state.hand.filter((x) => x.uid !== victim.uid);
       state.sacrificedCount++;
       state.selectedUids.clear();
-      el['step-log'].textContent = `⚡ 斩神夺格！【${getCardEffective(host).displayName}】吞噬了 ${ve.displayName} 的全部神力！`;
+      el['step-log'].textContent = `⚡ 合体成功！【${getCardEffective(host).displayName}】吸收了 ${ve.displayName} 的全部分数和倍数！`;
     } else if (item.action === 'summon6') {
       const victim = selected[0];
       state.deck = state.deck.filter((x) => x.uid !== victim.uid);
@@ -846,7 +807,7 @@
       state.hand.push(saintCard);
       state.selectedUids.clear();
       sfx('trueNameAwaken');
-      el['step-log'].textContent = `🌌 封神榜震动！6★洪荒至圣【${saintCard.name}】降临手牌！`;
+      el['step-log'].textContent = `🌌 召唤成功！6星洪荒圣人【${saintCard.name}】直接加入你的手牌！`;
     }
 
     state.consumables.splice(idx, 1);
@@ -855,7 +816,6 @@
     renderAll();
   }
 
-  /* ==================== 赛后结算与全卡牌【万界卡铺】 ==================== */
   function onStageVictory() {
     state.busy = false;
     const st = STAGES[state.stageIdx];
@@ -873,7 +833,7 @@
 
     sfx('bankPot');
     el['shop-reward-note'].textContent =
-      `攻克【${st.name}】！赏金 +$${st.reward} · 余拍奖 +$${shotBonus} · 存款利息 +$${interest}（共入账 +$${totalGain}）`;
+      `${st.code}过关！过关奖 +${st.reward}币 · 剩余出牌奖 +${shotBonus}币 · 存钱利息 +${interest}币（共得 +${totalGain}币）`;
 
     generateShopInventory();
     renderShop();
@@ -894,8 +854,8 @@
     state.shopPacks = [
       {
         id: 'pack_heroes',
-        name: '万国神将盲盒包',
-        desc: '撕包翻开 3 张各国 3★~5★ 名将/主神，任选 1 张入队（含附魔闪卡概率！）',
+        name: '名将神仙卡包',
+        desc: '撕开翻出 3 张 3星~5星强力人物（有概率自带翻倍贴纸），3 选 1 带走！',
         price: 4,
         img: '../assets/pack-v6-destiny.webp',
         packType: 'hero',
@@ -904,8 +864,8 @@
       state.stageIdx >= 2
         ? {
             id: 'pack_spectral',
-            name: '洪荒禁卷幻灵匣',
-            desc: '【高风险逆天改命】撕开 3 卷洪荒禁卷/高阶阵书，任选 1 卷当场带走！',
+            name: '洪荒神卡卡包',
+            desc: '撕开翻出 3 张强力改造卡（含召唤 6星洪荒圣人、连算2次印章），3 选 1！',
             price: 6,
             img: '../assets/pack-v5-mecha.webp',
             packType: 'spectral',
@@ -914,8 +874,8 @@
           }
         : {
             id: 'pack_scrolls',
-            name: '奇门阵书秘笈匣',
-            desc: '撕开 3 卷阵书秘笈与军令修行符，任选 1 卷强化战阵或提纯牌库！',
+            name: '升级与删牌卡包',
+            desc: '撕开翻出 3 张【升级牌型】或【删牌/改阵营】道具卡，3 选 1！',
             price: 4,
             img: '../assets/pack-v5-foil.webp',
             packType: 'cons',
@@ -925,14 +885,14 @@
   }
 
   function renderShop() {
-    el['shop-coins'].textContent = `$${state.coins}`;
-    el['btn-reroll'].textContent = `刷新货架 ($${state.rerollCost})`;
+    el['shop-coins'].textContent = `${state.coins}币`;
+    el['btn-reroll'].textContent = `换一批 (${state.rerollCost}币)`;
     el['btn-reroll'].disabled = state.coins < state.rerollCost;
 
     el['shop-singles'].innerHTML = state.shopSingles
       .map((slot, idx) => {
         if (slot.sold) {
-          return `<div class="zk-empty-slot" style="width:142px;height:186px;"><span>已购入</span></div>`;
+          return `<div class="zk-empty-slot" style="width:146px;height:172px;"><span>已买走</span></div>`;
         }
         let cardHTML = '';
         if (slot.kind === 'hero') cardHTML = renderHeroCardHTML(slot.data, { showPrice: true, price: slot.price });
@@ -944,7 +904,7 @@
           <div class="zk-shop-item-wrap">
             ${cardHTML}
             <button type="button" class="zk-btn zk-btn-slap" style="padding:5px 12px;font-size:11.5px;" data-buy-single="${idx}" ${!canAfford ? 'disabled' : ''}>
-              购入 ($${slot.price})
+              购买 (${slot.price}币)
             </button>
           </div>
         `;
@@ -954,17 +914,17 @@
     el['shop-packs'].innerHTML = state.shopPacks
       .map((pack, idx) => {
         if (pack.sold) {
-          return `<div class="zk-empty-slot" style="width:138px;height:186px;"><span>已拆封</span></div>`;
+          return `<div class="zk-empty-slot" style="width:148px;height:218px;"><span>已拆完</span></div>`;
         }
         const canAfford = state.coins >= pack.price;
         return `
           <div class="zk-foil-pack ${pack.isSpectral ? 'pack-spectral' : ''}" data-buy-pack="${idx}">
-            <div class="zk-price-tag">$${pack.price}</div>
+            <div class="zk-price-tag">${pack.price}币</div>
             <img class="zk-pack-img" src="${pack.img}" alt="${pack.name}" draggable="false"/>
             <div class="zk-pack-name">${pack.name}</div>
             <div class="zk-pack-desc">${pack.desc}</div>
             <button type="button" class="zk-btn zk-btn-slap" style="padding:4px 10px;font-size:11px;width:100%;" ${!canAfford ? 'disabled' : ''}>
-              撕包抽选
+              买包拆开
             </button>
           </div>
         `;
@@ -978,11 +938,10 @@
 
     if (slot.kind === 'artifact' && state.artifacts.length >= MAX_ARTIFACTS) {
       sfx('clack');
-      alert('顶栏法宝槽已满(5/5)！可先在顶栏悬停旧法宝典当腾出槽位。');
+      alert('上面被动装备槽满了(5/5)！可以把鼠标移到旧装备上卖掉腾位置。');
       return;
     }
     if (slot.kind === 'cons' && state.consumables.length >= MAX_CONSUMABLES) {
-      // 若是阵书秘笈且槽满，贴心允许直接当场研读升级！
       if (slot.data.cat === 'book') {
         state.coins -= slot.price;
         slot.sold = true;
@@ -994,7 +953,7 @@
         return;
       }
       sfx('clack');
-      alert('右上秘卷消耗槽已满(2/2)！请下一关施展后再购入。');
+      alert('右上角道具位满了(2/2)！下一关用掉再来买吧。');
       return;
     }
 
@@ -1003,7 +962,6 @@
     if (slot.kind === 'hero') {
       state.deck.push(slot.data);
     } else if (slot.kind === 'artifact') {
-      // 自动帮玩家遵循“左加右乘”习惯插入（+底/+倍放左，×乘倍放右）
       if (slot.data.kind === 'xmult' || slot.data.kind === 'grow') state.artifacts.push(slot.data);
       else state.artifacts.unshift(slot.data);
     } else if (slot.kind === 'cons') {
@@ -1016,7 +974,6 @@
     renderAll();
   }
 
-  /* ==================== 丝绒聚光灯拆卡包特写舞台 ==================== */
   function buyAndOpenPack(idx) {
     const pack = state.shopPacks[idx];
     if (!pack || pack.sold || state.coins < pack.price) return;
@@ -1025,13 +982,11 @@
     renderShop();
     renderAll();
 
-    // 生成包内 3 张候选实体卡
     let options = [];
     if (pack.packType === 'hero') {
       const pool = shuffle(HERO_CATALOG.filter((h) => !h.disguised && !h.specialOnly && h.stars >= 3));
       options = pool.slice(0, 3).map((tpl) => {
         const inst = instantiateHero(tpl.id);
-        // 35% 概率自带附魔闪卡惊喜！
         const roll = Math.random();
         if (roll < 0.16) inst.copper = true;
         else if (roll < 0.30) inst.glass = true;
@@ -1063,10 +1018,10 @@
     el['pack-stage-title'].textContent = `✦ ${ap.pack.name} ✦`;
 
     if (!ap.torn) {
-      el['pack-stage-sub'].textContent = '点击或划过下方金色封口虚线，亲手撕开铝箔包装！';
+      el['pack-stage-sub'].textContent = '点一下卡包上面的虚线，撕开包装！';
       el['pack-stage-body'].innerHTML = `
         <div class="zk-tear-box" id="btn-tear-foil">
-          <div class="zk-tear-line">✂ 划此撕开铝箔封口 ✂</div>
+          <div class="zk-tear-line">✂ 点这里撕开卡包 ✂</div>
           <img src="${ap.pack.img}" alt="${ap.pack.name}" style="width:108px;height:132px;object-fit:cover;border-radius:10px;margin-top:34px;border:1px solid rgba(253,224,71,0.5);"/>
           <div style="font-size:13px;font-weight:900;color:#fef08a;">${ap.pack.name}</div>
         </div>
@@ -1084,8 +1039,8 @@
 
     const allFlipped = ap.flippedFlags.every(Boolean);
     el['pack-stage-sub'].textContent = allFlipped
-      ? '请从 3 张神箓卡中任选 1 张收入囊中！'
-      : '点击玄金星盘卡背逐张翻开（或点下方一键全翻）！';
+      ? '从这 3 张卡里选 1 张带走！'
+      : '点卡背翻开看看是什么卡（也可以点一键全翻）！';
 
     const cardsHTML = ap.options
       .map((opt, i) => {
@@ -1103,8 +1058,8 @@
               </div>
             </div>
             ${flipped
-              ? `<button type="button" class="zk-btn zk-btn-slap" style="padding:5px 14px;font-size:11.5px;" data-pick-pack="${i}">选这张入库</button>`
-              : `<button type="button" class="zk-btn zk-btn-ghost" data-flip-btn="${i}">翻开此卡</button>`
+              ? `<button type="button" class="zk-btn zk-btn-slap" style="padding:5px 14px;font-size:11.5px;" data-pick-pack="${i}">就要这张</button>`
+              : `<button type="button" class="zk-btn zk-btn-ghost" data-flip-btn="${i}">翻开</button>`
             }
           </div>
         `;
@@ -1137,7 +1092,6 @@
       sfx('choose');
     } else if (opt.kind === 'cons') {
       if (opt.data.cat === 'book') {
-        // 阵书当场研读升级，不占槽位更爽快！
         const fk = opt.data.targetForm;
         state.formationLevels[fk] = (state.formationLevels[fk] || 1) + 1;
         sfx('scrollLevelUp');
@@ -1146,7 +1100,6 @@
         state.consumables.push(opt.data);
         sfx('choose');
       } else {
-        // 消耗槽已满则替换第 1 槽
         state.consumables[0] = opt.data;
         sfx('choose');
       }
@@ -1158,10 +1111,9 @@
     renderAll();
   }
 
-  /* ==================== 战阵速查表 & 牌库全览弹窗 & 终局结算 ==================== */
   function showFormationsGuideModal() {
     sfx('tap');
-    el['modal-title'].textContent = '📖 七大战阵 × 2.5D 物理破防速查表';
+    el['modal-title'].textContent = '📖 所有牌型与拍卡效果一览';
     const rows = Object.values(FORMATIONS)
       .map((f) => {
         const lv = state.formationLevels[f.id] || 1;
@@ -1170,7 +1122,7 @@
         return `
           <tr>
             <td><strong style="color:${f.color}">${f.name} Lv.${lv}</strong><br/><small style="color:#94a3b8">${f.rule}</small></td>
-            <td><span style="color:#60a5fa;font-weight:800;">${ch} 底</span> × <span style="color:#fb7185;font-weight:800;">${mu} 倍</span></td>
+            <td><span style="color:#60a5fa;font-weight:800;">${ch}分</span> × <span style="color:#fb7185;font-weight:800;">${mu}倍</span></td>
             <td><strong>【${f.physName}】</strong>${f.physDesc}</td>
           </tr>
         `;
@@ -1179,10 +1131,10 @@
 
     el['modal-body'].innerHTML = `
       <div style="font-size:12.5px;color:#fde047;margin-bottom:8px;">
-        ★ 生死铁律：不掀翻敌卡 = 0 分！连翻乘区 Φ(1)=1.0x · Φ(2)=1.8x · Φ(3)=2.9x · Φ(4)=4.3x · Φ(5)=6.0x！
+        ★ 翻牌奖励：没翻开牌=0分 · 翻1张=×1倍 · 翻2张=×1.8倍 · 翻3张=×2.9倍 · 翻4张=×4.3倍 · 翻5张=×6倍！
       </div>
       <table class="zk-guide-table">
-        <thead><tr><th>战阵与组牌规则</th><th>当前等级数值</th><th>2.5D 物理克制效果</th></tr></thead>
+        <thead><tr><th>牌型（怎么凑）</th><th>当前基础分×倍数</th><th>打出去能翻什么牌</th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
     `;
@@ -1191,11 +1143,11 @@
 
   function showDeckModal() {
     sfx('tap');
-    el['modal-title'].textContent = `🗂️ 当前全人物牌库总览（共 ${state.deck.length} 张 · 本关抽牌堆余 ${state.drawPile.length} 张）`;
+    el['modal-title'].textContent = `🗂️ 我的全部卡牌（共 ${state.deck.length} 张 · 本关还能抽 ${state.drawPile.length} 张）`;
     const sorted = state.deck.slice().sort((a, b) => getCardEffective(b).stars - getCardEffective(a).stars);
     el['modal-body'].innerHTML = `
       <div style="font-size:12px;color:#cbd5e1;text-align:center;">
-        提示：通过【精兵裁军令】裁撤异国低星杂兵，可将凑出 5 张大夏【举国狂风】的概率从 18.5% 提纯至 93.4%+！
+        小窍门：在商店买【删牌卡】删掉低星外国杂牌，每把就都能轻松摸到 5 张同阵营大风牌了！
       </div>
       <div class="zk-deck-grid">
         ${sorted.map((c) => renderHeroCardHTML(c, {})).join('')}
@@ -1206,16 +1158,16 @@
 
   function showRunEndModal(won) {
     const st = STAGES[state.stageIdx];
-    el['modal-title'].textContent = won ? '🏆 万神翻覆 · 大夏神谱重登绝巅！' : `💔 折戟于【${st.code} ${st.name}】`;
+    el['modal-title'].textContent = won ? '🏆 恭喜通关全部 9 关！' : `💔 差一点过关（停在 ${st.code}）`;
     el['modal-body'].innerHTML = `
       <div style="text-align:center;padding:16px 8px;display:flex;flex-direction:column;align-items:center;gap:14px;">
         <div style="font-size:15px;color:#fef08a;font-weight:800;">
           ${won
-            ? '恭喜通关全部 3 大赛段 9 场国运神战！你用跨拍物理破防与华夏真神羁绊正面掀翻了众神圣坛！'
-            : `本关得分 ${state.score.toLocaleString()} / 目标 ${st.target.toLocaleString()} 分。记住：遇 0°死平重甲先用【双将劈扣】破甲震翘，遇妖膜用【梯队旋切/奇袭】，再起【举国狂风】清台！`
+            ? '太强了！你把 9 关全部对手的反扣牌都掀翻了！'
+            : `本关拿了 ${state.score.toLocaleString()} 分（目标 ${st.target.toLocaleString()} 分）。记住窍门：遇到厚铁牌先用【对子】砸翘边，下一把再凑【同阵营】扇风一次全吹翻！`
           }
         </div>
-        <button type="button" class="zk-btn zk-btn-slap" id="btn-restart-run">开启新一轮牌桌征程</button>
+        <button type="button" class="zk-btn zk-btn-slap" id="btn-restart-run">再来一局</button>
       </div>
     `;
     el['modal-overlay'].hidden = false;
@@ -1228,9 +1180,17 @@
     }
   }
 
-  /* ==================== 全局事件绑定 ==================== */
   function bindUIEvents() {
-    // 手牌点击与悬停检视
+    el['btn-start-play'].addEventListener('click', () => {
+      sfx('choose');
+      el['howto-overlay'].hidden = true;
+    });
+
+    el['btn-howto'].addEventListener('click', () => {
+      sfx('tap');
+      el['howto-overlay'].hidden = false;
+    });
+
     el['hand-row'].addEventListener('click', (e) => {
       const cardEl = e.target.closest('.zk-hero-card');
       if (!cardEl) return;
@@ -1244,11 +1204,10 @@
       if (!card) return;
       const eff = getCardEffective(card);
       const nat = NATIONS[eff.nation] || NATIONS.none;
-      const role = ROLES[eff.role] || ROLES.vanguard;
-      el['inspect-line'].innerHTML = `<span><strong>${eff.displayName}</strong> [${nat.name} · ${eff.stars}★ · ${role.name}]：${card.lore || ''}</span>`;
+      const starTxt = eff.stars > 0 ? `${eff.stars}星` : '未觉醒';
+      el['inspect-line'].innerHTML = `<span><strong>${eff.displayName}</strong>（${nat.name} · ${starTxt}）：${card.lore || ''}</span>`;
     });
 
-    // 顶栏法宝调序与典当
     el['artifact-slots'].addEventListener('click', (e) => {
       const shiftBtn = e.target.closest('[data-shift]');
       if (shiftBtn) {
@@ -1261,7 +1220,6 @@
       }
     });
 
-    // 右上秘卷捏碎施展
     el['cons-slots'].addEventListener('click', (e) => {
       const useBtn = e.target.closest('[data-use-cons]');
       if (useBtn) {
@@ -1269,7 +1227,6 @@
       }
     });
 
-    // 底部主控按钮
     el['btn-slap'].addEventListener('click', triggerQuickSlap);
     el['btn-discard'].addEventListener('click', handleDiscard);
     el['btn-clear'].addEventListener('click', () => {
@@ -1279,7 +1236,7 @@
     });
     el['btn-sort'].addEventListener('click', () => {
       state.sortMode = state.sortMode === 'nation' ? 'stars' : 'nation';
-      el['btn-sort'].textContent = state.sortMode === 'nation' ? '理牌：按神系' : '理牌：按星级';
+      el['btn-sort'].textContent = state.sortMode === 'nation' ? '按阵营排' : '按星级排';
       sortHandInPlace();
       sfx('tap');
       renderAll();
@@ -1288,7 +1245,6 @@
     el['btn-deck'].addEventListener('click', showDeckModal);
     el['btn-hunter'].addEventListener('click', startHunterMode);
 
-    // 教程辅助与跳过
     el['btn-tut-assist'].addEventListener('click', handleTutorialAssist);
     el['btn-tut-skip'].addEventListener('click', () => {
       state.tutorialEnabled = false;
@@ -1297,7 +1253,6 @@
       renderAll();
     });
 
-    // 万界卡铺事件
     el['shop-singles'].addEventListener('click', (e) => {
       const btn = e.target.closest('[data-buy-single]');
       if (btn) buySingleItem(Number(btn.dataset.buySingle));
@@ -1323,7 +1278,6 @@
       startStage(state.stageIdx + 1);
     });
 
-    // 丝绒聚光撕包舞台事件
     el['pack-stage-body'].addEventListener('click', (e) => {
       const pickBtn = e.target.closest('[data-pick-pack]');
       if (pickBtn) {
@@ -1362,7 +1316,7 @@
       onHunterSlap: (target) => onHunterSlapCard(target),
       onNeedSelectHint: () => {
         sfx('clack');
-        el['step-log'].textContent = '请先从下方点选 1~5 张人物结成战阵，再拍击桌面敌卡！';
+        el['step-log'].textContent = '先从下面选 1~5 张手牌，再来拍桌上的牌！';
       }
     });
 

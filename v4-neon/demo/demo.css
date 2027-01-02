@@ -1370,6 +1370,36 @@ body::before {
   gap: 12px;
 }
 
+/* 开局 3 秒看懂玩法大白话卡片 */
+.zk-howto-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.zk-howto-item {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  border-radius: 11px;
+  padding: 12px 14px;
+}
+
+.zk-howto-num {
+  font-size: 14px;
+  font-weight: 900;
+  color: #fde047;
+  margin-bottom: 5px;
+}
+
+.zk-howto-txt {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #e2e8f0;
+}
+.zk-howto-txt b {
+  color: #fef08a;
+}
+
 /* 战阵与牌库速查表格 */
 .zk-guide-table {
   width: 100%;

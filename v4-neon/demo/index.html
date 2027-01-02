@@ -3,26 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>《这卡我炸定了》全卡牌战斗 Demo</title>
+  <title>《这卡我炸定了》双向多敌对战 Demo</title>
   <link rel="stylesheet" href="./demo.css" />
 </head>
 <body>
   <main id="demo-root">
-    <!-- 1. 顶栏：关卡目标分 | 被动装备槽 | 一次性道具槽 -->
+    <!-- 1. 顶栏：我方生命&护盾 | 被动装备槽(左加右乘) | 一次性道具槽 -->
     <header class="zk-top-bar">
-      <section class="zk-panel zk-blind-box">
+      <section class="zk-panel zk-player-box">
         <div class="zk-stage-head">
           <span id="stage-badge" class="zk-stage-badge">第1关</span>
-          <span id="stage-title" class="zk-stage-title">小区牌桌 · 新手热身</span>
+          <span id="stage-title" class="zk-stage-title">小区石桌 · 双人对决</span>
         </div>
-        <div class="zk-progress-wrap">
-          <div id="progress-fill" class="zk-progress-fill"></div>
-          <div id="progress-text" class="zk-progress-text">目标分数：0 / 800 分</div>
+
+        <!-- 我方生命血条 + 护盾格挡条 -->
+        <div class="zk-hp-row">
+          <div class="zk-hp-bar-wrap">
+            <div id="player-hp-fill" class="zk-hp-bar-fill"></div>
+            <div id="player-hp-text" class="zk-hp-bar-text">❤️ 我方生命 85 / 85</div>
+          </div>
+          <div id="player-shield-pill" class="zk-shield-pill">🛡️ 0 盾</div>
         </div>
-        <div class="zk-rival-row">
-          <img id="rival-avatar" class="zk-rival-avatar" src="../assets/rivals/r0.webp" alt="对手" />
-          <div id="rival-quote" class="zk-rival-quote">“桌上有 2 张厚铁牌，直接扇风吹不动的！看你怎么把它们拍翻！”</div>
-        </div>
+
+        <div id="turn-status-note" class="zk-turn-note">第 1 回合 · 点对面敌人可切换集火目标</div>
       </section>
 
       <section class="zk-panel zk-shelf-box">
@@ -41,24 +44,24 @@
       </section>
     </header>
 
-    <!-- 2. 中间算分条：清清楚楚写【基础分 × 倍数 × 翻牌奖励】 -->
+    <!-- 2. 中间算分条：小丑牌式【攻击基础分 × 倍数 = 预计伤害 + 叠盾】 -->
     <section class="zk-panel zk-hud-strip">
       <div class="zk-formula-bar">
         <div class="zk-form-badge">
           <div id="form-title" class="zk-form-title">还没选牌（点下方选 1~5 张牌）</div>
-          <div id="form-sub" class="zk-form-sub">对子=重砸厚牌 · 顺子=横削滑牌 · 同阵营5张=扇大风吹翻所有翘边牌</div>
+          <div id="form-sub" class="zk-form-sub">对子/三条=重砸单人碎盾打晕 · 顺子/同阵营=横扫全场所有敌人！</div>
         </div>
-        <div id="box-chips" class="zk-math-box chips"><small>基础分</small>0</div>
+        <div id="box-chips" class="zk-math-box chips"><small>基础攻击</small>0</div>
         <span class="zk-math-op">×</span>
-        <div id="box-mult" class="zk-math-box mult"><small>倍数</small>0</div>
-        <span class="zk-math-op">×</span>
-        <div id="box-flipx" class="zk-math-box flipx"><small>翻牌奖励</small>×0</div>
+        <div id="box-mult" class="zk-math-box mult"><small>总倍数</small>0</div>
+        <span class="zk-math-op">=</span>
+        <div id="box-dmg" class="zk-math-box flipx"><small>轰炸伤害</small>0</div>
       </div>
 
-      <div id="step-log" class="zk-step-log">把桌上反扣的牌【拍翻过来】才算分！没翻开 = 0 分</div>
+      <div id="step-log" class="zk-step-log">套厚盾的敌人先用【对子】砸碎盾打晕，蓄红光大招的敌人直接重创打断！</div>
 
       <div class="zk-rage-box">
-        <div class="zk-rage-meter" title="砸翘或拍翻牌能攒怒气，满 100% 可以免费狂拍桌面 10 秒！">
+        <div class="zk-rage-meter" title="破盾、杀敌或挨打会攒怒气，满 100% 可开启不耗回合的【免费狂拍 10 秒】！">
           <div id="rage-fill" class="zk-rage-fill"></div>
           <div id="rage-label" class="zk-rage-label">怒气 0%</div>
         </div>
@@ -66,12 +69,10 @@
       </div>
     </section>
 
-    <!-- 3. 中央牌桌：反扣的目标牌 + 第1关一步一句大白话引导 -->
-    <section class="zk-arena-wrap">
-      <div id="boss-banner" class="zk-boss-banner" hidden></div>
-
+    <!-- 3. 正中央对战牌桌：1~3 张活生生的敌方角色实体卡 + 顶层飞卡特效 Canvas -->
+    <section id="arena-stage" class="zk-arena-wrap">
       <div id="tutorial-bar" class="zk-tutorial-bar" hidden>
-        <span id="tut-step" class="zk-tut-step">新手第1步</span>
+        <span id="tut-step" class="zk-tut-step">新手引导</span>
         <div id="tut-msg" class="zk-tut-msg"></div>
         <div class="zk-tut-actions">
           <button id="btn-tut-assist" type="button" class="zk-tut-btn">帮我选好</button>
@@ -79,27 +80,27 @@
         </div>
       </div>
 
-      <canvas id="table-canvas"></canvas>
+      <div id="enemy-lineup" class="zk-enemy-lineup"></div>
+      <canvas id="fx-canvas" class="zk-fx-canvas"></canvas>
     </section>
 
-    <!-- 4. 底部手牌区与直白操作按钮 -->
+    <!-- 4. 底部手牌席与操作栏 -->
     <footer class="zk-panel zk-hand-dock">
       <div class="zk-card-inspect-line">
-        <div id="inspect-line">点选下方 1~5 张人物牌凑牌型（相同星级=对子/三条 · 连续星级=顺子 · 相同颜色阵营=同阵营扇风）</div>
-        <div id="val-deck-count" style="font-weight:800;color:#fcd34d;flex-shrink:0;">剩余牌库 16/24</div>
+        <div id="inspect-line">点击上方敌方卡牌可切换瞄准目标 · 带 🛡️ 图标的我方武将打出时自动给你加护盾挡反击！</div>
+        <div id="val-deck-count" style="font-weight:800;color:#fcd34d;flex-shrink:0;">抽牌堆 16 / 弃牌 0</div>
       </div>
 
       <div id="hand-row" class="zk-hand-row"></div>
 
       <div class="zk-control-bar">
         <div class="zk-res-pills">
-          <div class="zk-res-pill shots">剩余出牌 <b id="val-shots">4</b></div>
-          <div class="zk-res-pill discards">剩余换牌 <b id="val-discards">3</b></div>
+          <div class="zk-res-pill discards">本回合换牌 <b id="val-discards">2</b></div>
           <div class="zk-res-pill coins">金币 <b id="val-coins">5</b></div>
         </div>
 
         <div class="zk-main-btns">
-          <button id="btn-slap" type="button" class="zk-btn zk-btn-slap" disabled>出牌拍卡</button>
+          <button id="btn-slap" type="button" class="zk-btn zk-btn-slap" disabled>出牌轰炸</button>
           <button id="btn-discard" type="button" class="zk-btn zk-btn-discard" disabled>弃牌重抽</button>
           <button id="btn-clear" type="button" class="zk-btn zk-btn-ghost" disabled>取消选择</button>
         </div>
@@ -114,54 +115,66 @@
     </footer>
   </main>
 
-  <!-- 开局 3 秒看懂怎么玩卡片（极简 3 条大白话） -->
+  <!-- 开局 3 秒看懂玩法 -->
   <div id="howto-overlay" class="zk-overlay">
     <div class="zk-modal-card" style="max-width:640px;">
       <div class="zk-shop-header">
-        <div class="zk-shop-title">🎮 3 秒看懂怎么玩（《小丑牌》+ 拍卡翻面）</div>
+        <div class="zk-shop-title">⚔️ 3 秒看懂怎么玩（双向多敌攻防 × 小丑牌组牌）</div>
       </div>
       <div class="zk-howto-cards">
         <div class="zk-howto-item">
-          <div class="zk-howto-num">1. 怎么过关</div>
-          <div class="zk-howto-txt">每关给你 <b>4 次出牌机会</b> 和 <b>3 次换牌机会</b>，只要凑够左上角的 <b>目标分数</b> 就过关，去商店买更强的神仙和被动装备！</div>
+          <div class="zk-howto-num">1. 双向回合对决：对面是活人，会还手打你！</div>
+          <div class="zk-howto-txt">每回合你先换牌、选 1~5 张牌轰炸敌人；没死也没晕的敌人随后会<b>飞过来反炸扣你的血</b>（打出带 <b>🛡️护盾</b> 的武将能帮你挡住伤害）！</div>
         </div>
         <div class="zk-howto-item">
-          <div class="zk-howto-num">2. 唯一铁律：把桌上的牌【拍翻过来】才算分！</div>
-          <div class="zk-howto-txt">桌子中间反扣着几张牌。<b>一张没拍翻 = 0 分！</b> 一次同时拍翻的牌越多，奖励倍数越高（连翻 4 张直接 <b>×4.3 倍</b>）！</div>
-        </div>
-        <div class="zk-howto-item">
-          <div class="zk-howto-num">3. 选什么牌能拍翻？（跟打扑克一样简单）</div>
+          <div class="zk-howto-num">2. 一眼看弱点（不用背任何规则）</div>
           <div class="zk-howto-txt">
-            • 桌上<b>【厚铁牌】</b>太重吹不动 ➔ 先选星级一样的<b>【对子 / 三条】</b>把它<b>砸翘起边</b>！<br/>
-            • 砸翘边之后 ➔ 选 5 张颜色一样的<b>【同阵营】</b>扇出大风，一口气<b>全吹翻爆高分</b>！<br/>
-            • 遇到<b>【滑溜牌】</b> ➔ 选 1-2-3-4星连续的<b>【顺子】</b>贴桌削翻它！
+            • 敌人套着<b>厚金属护盾壳 🛡️</b> ➔ 凑<b>【对子 / 三条】</b>单点重砸，一锤<b>砸碎护盾直接把他震晕</b>（眩晕1回合不打你，且受伤×1.5倍）！<br/>
+            • 敌人闪<b>红光蓄力大招 ⚡</b> ➔ 全身空门大开，集火打他直接<b>打断大招并震晕</b>！
           </div>
+        </div>
+        <div class="zk-howto-item">
+          <div class="zk-howto-num">3. 炸翻夺卡：把对手的王牌直接赢过来！</div>
+          <div class="zk-howto-txt">凑 <b>【顺子 / 同阵营 5 张 / 搭档合击】</b> 可全场横扫所有敌人！一击打空血条直接把敌卡 <b>180° 炸翻扣死</b>，用高伤<b>超杀炸翻</b>还能在战后把敌人的卡直接赢进你的牌库！</div>
         </div>
       </div>
       <div style="text-align:center;margin-top:16px;">
-        <button id="btn-start-play" type="button" class="zk-btn zk-btn-slap" style="font-size:15px;padding:10px 28px;">懂了，开始打第 1 关！</button>
+        <button id="btn-start-play" type="button" class="zk-btn zk-btn-slap" style="font-size:15px;padding:10px 28px;">开打第 1 关！</button>
       </div>
     </div>
   </div>
 
-  <!-- 5. 过关商店 -->
+  <!-- 战后【炸翻夺卡战利品】二选一弹窗 -->
+  <div id="loot-overlay" class="zk-overlay" hidden>
+    <div class="zk-awaken-card-box" style="max-width:490px;">
+      <div class="zk-shop-title">🎉 超杀炸翻夺卡！你赢走了对手的牌！</div>
+      <div id="loot-desc" class="zk-shop-sub" style="color:#fef9c3;line-height:1.5;"></div>
+      <div id="loot-card-slot" style="margin:8px 0;"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+        <button id="btn-loot-take" type="button" class="zk-btn zk-btn-slap">收进我的牌库！</button>
+        <button id="btn-loot-salvage" type="button" class="zk-btn zk-btn-ghost">不要此卡，换 +3金币 & 回10血</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 过关商店 -->
   <div id="shop-overlay" class="zk-overlay" hidden>
     <div class="zk-modal-card">
       <div class="zk-shop-header">
         <div>
-          <div class="zk-shop-title">🛒 过关商店 · 买装备强化牌库</div>
+          <div class="zk-shop-title">🛒 过关商店 · 补血买装备</div>
           <div id="shop-reward-note" class="zk-shop-sub"></div>
         </div>
         <div style="display:flex;align-items:center;gap:10px;">
           <div class="zk-res-pill coins" style="font-size:14px;">当前金币 <b id="shop-coins">10</b></div>
           <button id="btn-reroll" type="button" class="zk-btn zk-btn-ghost">换一批 (2币)</button>
-          <button id="btn-next-stage" type="button" class="zk-btn zk-btn-slap">进入下一关 ▶</button>
+          <button id="btn-next-stage" type="button" class="zk-btn zk-btn-slap">迎战下一关 ▶</button>
         </div>
       </div>
 
       <div class="zk-shop-grid">
         <div>
-          <div class="zk-shop-section-title">✦ 直接买单卡（被动装备 / 高星人物 / 改造道具）</div>
+          <div class="zk-shop-section-title">✦ 直接买单卡（被动装备 / 高星神将 / 强化回血）</div>
           <div id="shop-singles" class="zk-shop-singles"></div>
         </div>
         <div>
@@ -172,7 +185,7 @@
     </div>
   </div>
 
-  <!-- 6. 拆卡包舞台 -->
+  <!-- 拆卡包舞台 -->
   <div id="pack-overlay" class="zk-overlay" hidden>
     <div class="zk-pack-stage">
       <div style="text-align:center;">
@@ -184,17 +197,17 @@
     </div>
   </div>
 
-  <!-- 7. 隐藏神卡觉醒弹窗 -->
+  <!-- 隐藏神卡觉醒弹窗 -->
   <div id="awaken-overlay" class="zk-overlay" hidden>
     <div class="zk-awaken-card-box">
       <div id="awaken-title" class="zk-shop-title">✦ 隐藏神卡觉醒真身！✦</div>
       <div id="awaken-desc" class="zk-shop-sub" style="color:#fef9c3;line-height:1.5;"></div>
       <div id="awaken-card-slot" style="margin:8px 0;"></div>
-      <button id="btn-awaken-ok" type="button" class="zk-btn zk-btn-slap">太爽了，继续算分！</button>
+      <button id="btn-awaken-ok" type="button" class="zk-btn zk-btn-slap">真神归位 · 继续轰炸！</button>
     </div>
   </div>
 
-  <!-- 8. 牌型说明 / 牌库查看 / 通关结算弹窗 -->
+  <!-- 通用弹窗 -->
   <div id="modal-overlay" class="zk-overlay" hidden>
     <div class="zk-modal-card">
       <div class="zk-shop-header">

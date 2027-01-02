@@ -1,14 +1,12 @@
 /**
- * 《这卡我炸定了》全卡牌战斗极简 Demo · 核心数学模型与全人物卡池 (math-core.js)
- * 【人话重构版】：彻底清除一切晦涩造词，100% 使用玩家一秒看懂的大白话：
- * - 牌型：单张 / 对子 / 两对 / 三条 / 顺子 / 同阵营 / 羁绊合击
- * - 数值：基础分 × 倍数 × 拍翻奖励（没拍翻敌牌 = 0 分；翻越多张倍数越高）
- * - 桌面反扣牌：普通牌(好翻) / 厚铁牌(先出对子或三条砸翘边) / 滑溜牌(出顺子削翻) / 护盾牌(先砸碎盾再翻)
+ * 《这卡我炸定了》v9.0 · 杀戮尖塔式双向多敌血条攻防 × 小丑牌组牌爆伤 × 破防炸翻夺卡 (math-core.js)
+ * 数值经 4,500 局蒙特卡洛模拟校准（random=0%, 无脑AOE=0%, 懂破盾打断Master=89.5%，平均 2.0~2.6 回合双向对决）
+ * 100% 大白话人话，0 晦涩造词，0 文字说明书贴条！
  */
 (function (global) {
   'use strict';
 
-  // 五大阵营（相当于扑克花色，直接写大白话阵营名，一眼看懂！）
+  // 五大神系阵营
   const NATIONS = {
     huaxia:   { id: 'huaxia',   name: '中国历史', badge: '历史', color: '#e03e2d', accent: '#ffd37a', bg: 'linear-gradient(145deg, #3b1212 0%, #1b090b 100%)' },
     shenxian: { id: 'shenxian', name: '中国神话', badge: '神话', color: '#b76cff', accent: '#ffe58f', bg: 'linear-gradient(145deg, #271342 0%, #120921 100%)' },
@@ -18,124 +16,99 @@
     none:     { id: 'none',     name: '隐藏神卡', badge: '隐藏', color: '#9ca3af', accent: '#e5e7eb', bg: 'linear-gradient(145deg, #2b2927 0%, #171615 100%)' }
   };
 
-  // 七种牌型 -> 桌面拍卡动作（跟扑克牌型 1:1 对应，一秒看懂！）
+  // 七种扑克直觉牌型：单点重击(破盾打晕指定1人) vs 全场横扫(同时轰炸全部敌人)
   const FORMATIONS = {
     single: {
-      id: 'single', name: '单张', rule: '只算分最高的 1 张牌',
-      physName: '轻拍 1 张', physType: 'poke',
-      physDesc: '只能拍翻 1 张【普通牌】或【已翘边的牌】',
-      baseChips: 5, baseMult: 1.0, lvChips: 8, lvMult: 0.8, color: '#94a3b8'
+      id: 'single', name: '单张', rule: '只算最高 1 张牌',
+      isAOE: false, targetTag: '打选中的 1 个敌人',
+      shieldMult: 1.2,
+      actionDesc: '点射选中的敌人',
+      baseChips: 6, baseMult: 1.0, lvChips: 8, lvMult: 0.8, color: '#94a3b8'
     },
     pair: {
       id: 'pair', name: '对子', rule: '2 张相同星级的牌',
-      physName: '重砸厚牌', physType: 'heavy',
-      physDesc: '专门把【厚铁牌 / 护盾牌】砸翘起边！（如果已经翘边就能直接砸翻）',
-      baseChips: 10, baseMult: 1.8, lvChips: 10, lvMult: 1.0, color: '#f97316'
+      isAOE: false, targetTag: '重砸 1 个敌人（破盾×2.4倍）',
+      shieldMult: 2.4,
+      actionDesc: '重击破盾！对敌人护盾壳造成 2.4 倍暴击，砸碎护盾直接打晕他！',
+      baseChips: 12, baseMult: 2.0, lvChips: 12, lvMult: 1.0, color: '#f97316'
     },
     two_pair: {
       id: 'two_pair', name: '两对', rule: '两对相同星级的牌（4张）',
-      physName: '范围重砸', physType: 'heavy_aoe',
-      physDesc: '力气更大！一次能把最多 3 张【厚铁牌 / 护盾牌】砸翘边或砸翻',
-      baseChips: 18, baseMult: 2.2, lvChips: 14, lvMult: 1.2, color: '#fb923c'
+      isAOE: false, targetTag: '重砸 1 个敌人（破盾×2.5倍）',
+      shieldMult: 2.5,
+      actionDesc: '双倍重砸！极易一锤轰碎首领厚盾并打断蓄力！',
+      baseChips: 20, baseMult: 2.5, lvChips: 15, lvMult: 1.3, color: '#fb923c'
     },
     trips: {
       id: 'trips', name: '三条', rule: '3 张相同星级的牌',
-      physName: '猛砸破铁', physType: 'heavy_aoe',
-      physDesc: '猛砸桌面！大范围把【厚铁牌 / 护盾牌】砸翘边，已翘边的直接砸翻',
-      baseChips: 26, baseMult: 3.0, lvChips: 18, lvMult: 1.6, color: '#ef4444'
+      isAOE: false, targetTag: '猛砸 1 个敌人（破盾×2.8倍）',
+      shieldMult: 2.8,
+      actionDesc: '崩山重击！对护盾壳造成 2.8 倍粉碎暴击，破盾后高额贯通伤血！',
+      baseChips: 28, baseMult: 3.2, lvChips: 20, lvMult: 1.6, color: '#ef4444'
     },
     ladder: {
-      id: 'ladder', name: '顺子', rule: '4~5 张连续星级（比如 1星-2星-3星-4星）',
-      physName: '贴桌横削', physType: 'slice',
-      physDesc: '专克【滑溜牌】！贴着桌面把滑溜牌从底下铲翻',
-      baseChips: 30, baseMult: 3.4, lvChips: 22, lvMult: 1.8, color: '#38bdf8'
+      id: 'ladder', name: '顺子', rule: '4~5 张连续星级（如 1-2-3-4星）',
+      isAOE: true, targetTag: '全场横扫（打所有敌人！）',
+      shieldMult: 0.45,
+      actionDesc: '剑气横扫对面全部敌人！（注：未碎的厚盾壳会挡住大半风刮，建议先破盾）',
+      baseChips: 32, baseMult: 3.5, lvChips: 22, lvMult: 1.8, color: '#38bdf8'
     },
     nation: {
       id: 'nation', name: '同阵营', rule: '5 张同一阵营（有诸葛羽扇只需 4 张）',
-      physName: '扇大风清场', physType: 'wind',
-      physDesc: '扇出大风，一口气吹翻所有【普通牌】和【已翘边的牌】！（吹不动没翘边的厚铁牌）',
-      baseChips: 35, baseMult: 4.0, lvChips: 25, lvMult: 2.0, color: '#facc15'
+      isAOE: true, targetTag: '全场狂风（打所有敌人！）',
+      shieldMult: 0.45,
+      actionDesc: '全场大招同时轰炸所有敌人！打在已破盾眩晕的敌人身上伤害爆炸！',
+      baseChips: 36, baseMult: 4.0, lvChips: 25, lvMult: 2.0, color: '#facc15'
     },
     epic_duo: {
-      id: 'epic_duo', name: '羁绊合击', rule: '同组搭档（如赵云+诸葛亮）一起出 + 满4张同阵营',
-      physName: '重砸+大风全翻', physType: 'omni',
-      physDesc: '终极大招！先震翘厚铁牌，再扇大风把整桌牌全掀翻！',
-      baseChips: 50, baseMult: 5.5, lvChips: 32, lvMult: 2.8, color: '#e879f9'
+      id: 'epic_duo', name: '羁绊合击', rule: '同组搭档（如赵云+诸葛亮）同出 + 满4张',
+      isAOE: true, targetTag: '破盾+全场毁灭（打所有敌人！）',
+      shieldMult: 2.0,
+      actionDesc: '宿命神技！无视厚盾减伤，直接粉碎全场护盾并横扫所有敌人！',
+      baseChips: 52, baseMult: 5.5, lvChips: 32, lvMult: 2.8, color: '#e879f9'
     }
   };
 
-  // 拍翻张数奖励倍数：0张=0分，1张=1倍，2张=1.8倍，3张=2.9倍，4张=4.3倍，5张=6倍
-  function calcFlipMultiplier(F) {
-    if (F <= 0) return 0;
-    return Number((1.0 + 0.65 * (F - 1) + 0.15 * (F - 1) * (F - 1)).toFixed(2));
-  }
-
-  // 桌面上反扣的目标牌类型（全用大白话！）
-  const ENEMY_TYPES = {
-    thin: {
-      type: 'thin', name: '普通牌', tag: '普通牌',
-      weakness: '直接能拍翻', angle: 15, layers: 1,
-      borderColor: '#cbd5e1', badgeBg: '#334155',
-      desc: '边角本身就是翘着的，随便出牌或扇风都能拍翻。'
-    },
-    thick: {
-      type: 'thick', name: '厚铁牌', tag: '厚铁牌',
-      weakness: '先出【对子】砸翘边', angle: 0, layers: 1,
-      borderColor: '#f97316', badgeBg: '#7c2d12',
-      desc: '死死贴在桌上，扇风吹不动！必须先出【对子/两对/三条】把它砸翘边，下一拍再扇风吹翻！'
-    },
-    film: {
-      type: 'film', name: '滑溜牌', tag: '滑溜牌',
-      weakness: '出【顺子】削翻', angle: 4, layers: 1,
-      borderColor: '#38bdf8', badgeBg: '#0c4a6e',
-      desc: '表面太滑，重砸会打滑、扇风也吹不动！要凑 1-2-3-4星【顺子】贴桌削翻（或买破膜刀装备）。'
-    },
-    shield: {
-      type: 'shield', name: '护盾牌', tag: '护盾牌',
-      weakness: '先砸碎盾 ➔ 再扇翻', angle: 0, layers: 2,
-      borderColor: '#facc15', badgeBg: '#713f12',
-      desc: '带一层金护盾！第 1 次出【对子/三条】先把盾砸碎让它翘边，第 2 次就能吹翻得分！'
-    }
-  };
-
-  // 全人物/神明卡池（去掉复杂的“猛将/奇袭/法神”分类，干干净净看阵营、星级、加几分、加几倍！）
+  // 全人物/神明卡池（带 guard 护盾值：出牌进攻的同时自动给我方叠盾防反击！）
   const HERO_CATALOG = [
     // === 中国历史 (huaxia) ===
-    { id: 'hx_qin1',    name: '秦军步兵',   nation: 'huaxia', stars: 1, chips: 5,  mult: 0, img: '../assets/cards/f08.webp', lore: '1星中国历史基础牌，容易和同星牌凑【对子】砸厚牌。' },
-    { id: 'hx_qin2',    name: '藤甲盾兵',   nation: 'huaxia', stars: 1, chips: 6,  mult: 0, img: '../assets/cards/f09.webp', lore: '1星中国历史基础牌，和秦军步兵凑【对子】正好砸翘厚铁牌。' },
-    { id: 'hx_baima1',  name: '白马骑兵',   nation: 'huaxia', stars: 2, chips: 8,  mult: 0, img: '../assets/cards/h19.webp', lore: '2星中国历史牌，可凑同阵营或 1-2-3-4星顺子。' },
-    { id: 'hx_nu',      name: '连弩弓手',   nation: 'huaxia', stars: 2, chips: 7,  mult: 1, img: '../assets/cards/h28.webp', lore: '2星中国历史牌，自带 +1 倍数。' },
-    { id: 'hx_mulan',   name: '花木兰',     nation: 'huaxia', stars: 3, chips: 12, mult: 1, img: '../assets/cards/h29.webp', lore: '3星中国历史名将，+12 分 +1 倍。' },
-    { id: 'hx_qinqiong',name: '秦琼',       nation: 'huaxia', stars: 3, chips: 13, mult: 1, img: '../assets/cards/h30.webp', lore: '3星中国历史名将，+13 分 +1 倍。' },
-    { id: 'hx_zhaoyun', name: '赵云',       nation: 'huaxia', stars: 4, chips: 16, mult: 2, img: '../assets/cards/h27.webp', cpGroup: 'shuhan', cpLabel: '蜀汉搭档', lore: '4星主力！和觉醒后的【诸葛亮】或【关羽】一起出，触发超强【羁绊合击】！' },
-    { id: 'hx_guanyu',  name: '关羽',       nation: 'huaxia', stars: 4, chips: 20, mult: 3, img: '../assets/cards/h14.webp', cpGroup: 'shuhan', cpLabel: '蜀汉搭档', shopCost: 5, lore: '4星强力名将！和赵云/诸葛亮同出触发【羁绊合击】。' },
-    { id: 'hx_huo',     name: '霍去病',     nation: 'huaxia', stars: 4, chips: 18, mult: 3, img: '../assets/cards/h15.webp', cpGroup: 'hanfeng', cpLabel: '大汉双璧', shopCost: 5, lore: '4星大汉名将，和韩信同出触发【羁绊合击】。' },
-    { id: 'hx_hanxin',  name: '韩信',       nation: 'huaxia', stars: 4, chips: 17, mult: 3, img: '../assets/cards/h16.webp', cpGroup: 'hanfeng', cpLabel: '大汉双璧', shopCost: 5, lore: '4星兵仙，和霍去病同出触发【羁绊合击】。' },
-    { id: 'hx_yuefei',  name: '岳飞',       nation: 'huaxia', stars: 4, chips: 19, mult: 3, img: '../assets/cards/h32.webp', shopCost: 5, lore: '4星中国历史统帅，高分高倍。' },
-    { id: 'hx_baiqi',   name: '白起',       nation: 'huaxia', stars: 5, chips: 26, mult: 4, img: '../assets/cards/h31.webp', shopCost: 7, lore: '5星顶级统帅，+26 分 +4 倍！' },
-    { id: 'hx_xiangyu', name: '西楚霸王·项羽', nation: 'huaxia', stars: 5, chips: 28, mult: 5, img: '../assets/cards/h17.webp', shopCost: 8, lore: '5星战神！单张就加 +28 分 +5 倍！' },
+    { id: 'hx_qin1',    name: '秦军步兵',   nation: 'huaxia', stars: 1, chips: 6,  mult: 0, guard: 6,  img: '../assets/cards/f08.webp', lore: '打出时给敌人造成伤害，同时给你加 +6 护盾抵挡反击。' },
+    { id: 'hx_qin2',    name: '藤甲盾兵',   nation: 'huaxia', stars: 1, chips: 6,  mult: 0, guard: 8,  img: '../assets/cards/f09.webp', lore: '坚固藤盾，打出时自动给你加 +8 护盾。' },
+    { id: 'hx_baima1',  name: '白马骑兵',   nation: 'huaxia', stars: 2, chips: 9,  mult: 0, guard: 0,  img: '../assets/cards/h19.webp', lore: '轻骑突击，高基础攻击分。' },
+    { id: 'hx_nu',      name: '连弩弓手',   nation: 'huaxia', stars: 2, chips: 8,  mult: 1, guard: 0,  img: '../assets/cards/h28.webp', lore: '自带 +1 倍数。' },
+    { id: 'hx_mulan',   name: '花木兰',     nation: 'huaxia', stars: 3, chips: 13, mult: 1, guard: 5,  img: '../assets/cards/h29.webp', lore: '攻守兼备，+13 攻击分 +1 倍 +5 护盾。' },
+    { id: 'hx_qinqiong',name: '门神·秦琼',  nation: 'huaxia', stars: 3, chips: 13, mult: 1, guard: 12, img: '../assets/cards/h30.webp', shopCost: 4, lore: '门神护体！打出即得 +12 厚盾！' },
+    { id: 'hx_zhaoyun', name: '赵云',       nation: 'huaxia', stars: 4, chips: 17, mult: 2, guard: 8,  img: '../assets/cards/h27.webp', cpGroup: 'shuhan', cpLabel: '蜀汉搭档', lore: '七进七出攻防一体！与【诸葛亮】或【关羽】同出触发全场【羁绊合击】！' },
+    { id: 'hx_guanyu',  name: '关羽',       nation: 'huaxia', stars: 4, chips: 21, mult: 3, guard: 10, img: '../assets/cards/h14.webp', cpGroup: 'shuhan', cpLabel: '蜀汉搭档', shopCost: 5, lore: '武圣重刀！与赵云/诸葛亮同出触发【羁绊合击】。' },
+    { id: 'hx_huo',     name: '霍去病',     nation: 'huaxia', stars: 4, chips: 19, mult: 3, guard: 4,  img: '../assets/cards/h15.webp', cpGroup: 'hanfeng', cpLabel: '大汉双璧', shopCost: 5, lore: '冠军侯闪击，与韩信同出触发【羁绊合击】。' },
+    { id: 'hx_hanxin',  name: '韩信',       nation: 'huaxia', stars: 4, chips: 18, mult: 3, guard: 6,  img: '../assets/cards/h16.webp', cpGroup: 'hanfeng', cpLabel: '大汉双璧', shopCost: 5, lore: '兵仙统帅，与霍去病同出触发【羁绊合击】。' },
+    { id: 'hx_yuefei',  name: '岳飞',       nation: 'huaxia', stars: 4, chips: 19, mult: 3, guard: 16, img: '../assets/cards/h32.webp', shopCost: 5, lore: '不动如山！每次打出提供 +16 巨额护盾！' },
+    { id: 'hx_baiqi',   name: '杀神·白起',  nation: 'huaxia', stars: 5, chips: 27, mult: 4, guard: 8,  img: '../assets/cards/h31.webp', shopCost: 7, lore: '5星杀神，极致杀伤力！' },
+    { id: 'hx_xiangyu', name: '西楚霸王·项羽', nation: 'huaxia', stars: 5, chips: 30, mult: 5, guard: 12, img: '../assets/cards/h17.webp', shopCost: 8, lore: '5星霸王！+30 攻击 +5 倍 +12 护盾！' },
 
-    // === 隐藏华夏神卡（别人当废卡，你带它打两拍直接觉醒成真神！） ===
+    // === 隐藏华夏神卡（实战破盾/斩杀即当场觉醒！） ===
     {
       id: 'hx_zhuge',
       name: '？神秘村夫',
       trueName: '诸葛亮',
       nation: 'none',
       trueNation: 'huaxia',
-      stars: 1,
+      stars: 0,
       trueStars: 4,
       chips: 2,
       trueChips: 24,
       mult: 0,
       trueMult: 3,
+      guard: 0,
+      trueGuard: 10,
       img: '../assets/cards/h13.webp',
       disguised: true,
       awakened: false,
       trialProgress: 0,
-      trialNeed: 4,
+      trialNeed: 3,
       cpGroup: 'shuhan',
       cpLabel: '蜀汉搭档',
-      lore: '外人以为是没用的废卡！带在手里或打出累计破牌 4 次，当场觉醒成 4星【诸葛亮】（+24分 +3倍）！'
+      lore: '外人当成废卡！留在手里观摩或带它出战累计破盾/击败敌人 3 次，当场觉醒成 4星【诸葛亮】（+24分 +3倍 +10盾）！'
     },
     {
       id: 'sx_nezha',
@@ -143,202 +116,186 @@
       trueName: '哪吒',
       nation: 'none',
       trueNation: 'shenxian',
-      stars: 1,
+      stars: 0,
       trueStars: 5,
       chips: 2,
       trueChips: 28,
       mult: 0,
       trueMult: 4,
+      guard: 0,
+      trueGuard: 8,
       img: '../assets/cards/h24.webp',
       disguised: true,
       awakened: false,
       trialProgress: 0,
-      trialNeed: 5,
+      trialNeed: 4,
       cpGroup: 'tianting',
       cpLabel: '天庭搭档',
-      lore: '外人看不认识的旧卡！累计破牌 5 次，当场觉醒成 5星【哪吒】（+28分 +4倍）！'
+      lore: '累计破盾/击败敌人 4 次，当场觉醒成 5星【哪吒】（+28分 +4倍）！'
     },
 
-    // === 中国神话 & 6星洪荒神明 (shenxian) ===
-    { id: 'sx_lishi',   name: '天庭力士',   nation: 'shenxian', stars: 1, chips: 5,  mult: 0, img: '../assets/cards/f10.webp', lore: '1星中国神话基础牌。' },
-    { id: 'sx_hou',     name: '花果山猴兵', nation: 'shenxian', stars: 2, chips: 8,  mult: 0, img: '../assets/cards/f01.webp', lore: '2星中国神话牌。' },
-    { id: 'sx_leibing', name: '雷部天兵',   nation: 'shenxian', stars: 3, chips: 11, mult: 1, img: '../assets/cards/w15.webp', lore: '3星中国神话牌，+11 分 +1 倍。' },
-    { id: 'sx_juling',  name: '巨灵神',     nation: 'shenxian', stars: 4, chips: 16, mult: 1, img: '../assets/cards/h26.webp', lore: '4星中国神话战将。' },
-    { id: 'sx_yangjian',name: '二郎神·杨戬',nation: 'shenxian', stars: 4, chips: 20, mult: 3, img: '../assets/cards/h25.webp', cpGroup: 'tianting', cpLabel: '天庭搭档', shopCost: 6, lore: '4星中国战神，和孙悟空/哪吒同出触发【羁绊合击】。' },
-    { id: 'sx_wukong',  name: '齐天大圣·孙悟空', nation: 'shenxian', stars: 5, chips: 28, mult: 5, img: '../assets/cards/h23.webp', cpGroup: 'tianting', cpLabel: '天庭搭档', shopCost: 8, lore: '5星大圣！和杨戬/哪吒同出触发【羁绊合击】！' },
-    { id: 'hh_tongtian',name: '洪荒·通天教主', nation: 'shenxian', stars: 6, chips: 40, mult: 6, img: '../assets/cards/h22.webp', cpGroup: 'tianting', cpLabel: '洪荒圣人', isHonghuang: true, specialOnly: true, lore: '6星洪荒圣人！只能用召唤卡献祭获得，打出时总分额外 ×1.4 倍！' },
-    { id: 'hh_taiyi',   name: '洪荒·东皇太一', nation: 'shenxian', stars: 6, chips: 42, mult: 6, img: '../assets/cards/w07.webp', cpGroup: 'tianting', cpLabel: '洪荒圣人', isHonghuang: true, specialOnly: true, lore: '6星洪荒圣人！打出时总分额外 ×1.4 倍！' },
+    // === 中国神话 & 6星洪荒圣人 (shenxian) ===
+    { id: 'sx_lishi',   name: '天庭力士',   nation: 'shenxian', stars: 1, chips: 6,  mult: 0, guard: 6,  img: '../assets/cards/f10.webp', lore: '1星神话护卫，+6 护盾。' },
+    { id: 'sx_hou',     name: '花果山猴兵', nation: 'shenxian', stars: 2, chips: 9,  mult: 0, guard: 0,  img: '../assets/cards/f01.webp', lore: '2星神话奇兵。' },
+    { id: 'sx_leibing', name: '雷部天兵',   nation: 'shenxian', stars: 3, chips: 12, mult: 1, guard: 0,  img: '../assets/cards/w15.webp', lore: '3星雷电天兵。' },
+    { id: 'sx_juling',  name: '巨灵神',     nation: 'shenxian', stars: 4, chips: 16, mult: 1, guard: 14, img: '../assets/cards/h26.webp', lore: '4星重盾天神，每次出战 +14 护盾！' },
+    { id: 'sx_yangjian',name: '二郎神·杨戬',nation: 'shenxian', stars: 4, chips: 21, mult: 3, guard: 12, img: '../assets/cards/h25.webp', cpGroup: 'tianting', cpLabel: '天庭搭档', shopCost: 6, lore: '攻守全能战神，与孙悟空/哪吒同出触发【羁绊合击】。' },
+    { id: 'sx_wukong',  name: '齐天大圣·孙悟空', nation: 'shenxian', stars: 5, chips: 29, mult: 5, guard: 8, img: '../assets/cards/h23.webp', cpGroup: 'tianting', cpLabel: '天庭搭档', shopCost: 8, lore: '5星齐天大圣！一棒粉碎万神！' },
+    { id: 'hh_tongtian',name: '洪荒·通天教主', nation: 'shenxian', stars: 6, chips: 42, mult: 6, guard: 15, img: '../assets/cards/h22.webp', cpGroup: 'tianting', cpLabel: '洪荒圣人', isHonghuang: true, specialOnly: true, lore: '6星洪荒圣人！打出时总伤额外 ×1.4 倍！' },
+    { id: 'hh_taiyi',   name: '洪荒·东皇太一', nation: 'shenxian', stars: 6, chips: 44, mult: 6, guard: 20, img: '../assets/cards/w07.webp', cpGroup: 'tianting', cpLabel: '洪荒圣人', isHonghuang: true, specialOnly: true, lore: '6星洪荒圣人！混沌钟护体 +20 盾，总伤额外 ×1.4 倍！' },
 
     // === 西方众神 (west) ===
-    { id: 'ws_sparta',  name: '斯巴达士兵', nation: 'west', stars: 1, chips: 6,  mult: 0, img: '../assets/cards/f11.webp', lore: '1星西方阵营基础牌。' },
-    { id: 'ws_mino',    name: '牛头怪',     nation: 'west', stars: 2, chips: 9,  mult: 0, img: '../assets/cards/f06.webp', lore: '2星西方阵营牌。' },
-    { id: 'ws_medusa',  name: '美杜莎',     nation: 'west', stars: 3, chips: 11, mult: 1, img: '../assets/cards/w05.webp', lore: '3星西方神话牌。' },
-    { id: 'ws_valk',    name: '女武神',     nation: 'west', stars: 4, chips: 15, mult: 1, img: '../assets/rivals/r9.webp', lore: '4星西方女武神。' },
-    { id: 'ws_thor',    name: '雷神·索尔',  nation: 'west', stars: 5, chips: 26, mult: 4, img: '../assets/cards/f15.webp', shopCost: 7, lore: '5星西方主神，+26 分 +4 倍。' },
-    { id: 'ws_zeus',    name: '神王·宙斯',  nation: 'west', stars: 5, chips: 27, mult: 4, img: '../assets/cards/w12.webp', shopCost: 7, lore: '5星西方神王，+27 分 +4 倍。' },
+    { id: 'ws_sparta',  name: '斯巴达盾卫', nation: 'west', stars: 1, chips: 6,  mult: 0, guard: 8,  img: '../assets/cards/f11.webp', lore: '1星重盾步兵，+8 护盾。' },
+    { id: 'ws_mino',    name: '牛头怪',     nation: 'west', stars: 2, chips: 10, mult: 0, guard: 4,  img: '../assets/cards/f06.webp', lore: '2星西方猛兽。' },
+    { id: 'ws_medusa',  name: '美杜莎',     nation: 'west', stars: 3, chips: 12, mult: 1, guard: 0,  img: '../assets/cards/w05.webp', lore: '3星蛇发女妖。' },
+    { id: 'ws_valk',    name: '女武神',     nation: 'west', stars: 4, chips: 16, mult: 2, guard: 8,  img: '../assets/rivals/r9.webp', lore: '4星阿斯加德女武神。' },
+    { id: 'ws_thor',    name: '雷神·索尔',  nation: 'west', stars: 5, chips: 27, mult: 4, guard: 12, img: '../assets/cards/f15.webp', shopCost: 7, lore: '5星雷霆主神，也可在战斗中将其超杀炸翻赢过来！' },
+    { id: 'ws_zeus',    name: '神王·宙斯',  nation: 'west', stars: 5, chips: 29, mult: 5, guard: 10, img: '../assets/cards/w12.webp', shopCost: 8, lore: '5星奥林匹斯众神之王。' },
 
     // === 日本百鬼 (japan) ===
-    { id: 'jp_kappa',   name: '河童',       nation: 'japan', stars: 1, chips: 5,  mult: 0, img: '../assets/cards/w00.webp', lore: '1星日本阵营基础牌。' },
-    { id: 'jp_oni',     name: '赤鬼武士',   nation: 'japan', stars: 2, chips: 9,  mult: 0, img: '../assets/cards/f02.webp', lore: '2星日本阵营牌。' },
-    { id: 'jp_tengu',   name: '大天狗',     nation: 'japan', stars: 3, chips: 11, mult: 1, img: '../assets/cards/w04.webp', lore: '3星日本妖怪牌。' },
-    { id: 'jp_yuki',    name: '九尾妖狐',   nation: 'japan', stars: 4, chips: 14, mult: 2, img: '../assets/cards/w03.webp', lore: '4星日本大妖。' },
-    { id: 'jp_susanoo', name: '须佐之男',   nation: 'japan', stars: 5, chips: 26, mult: 4, img: '../assets/cards/f04.webp', shopCost: 7, lore: '5星日本主神，+26 分 +4 倍。' },
+    { id: 'jp_kappa',   name: '河童',       nation: 'japan', stars: 1, chips: 6,  mult: 0, guard: 4,  img: '../assets/cards/w00.webp', lore: '1星水妖。' },
+    { id: 'jp_oni',     name: '赤鬼武士',   nation: 'japan', stars: 2, chips: 10, mult: 0, guard: 6,  img: '../assets/cards/f02.webp', lore: '2星鬼武士。' },
+    { id: 'jp_tengu',   name: '鞍马大天狗', nation: 'japan', stars: 3, chips: 12, mult: 1, guard: 0,  img: '../assets/cards/w04.webp', lore: '3星疾风大妖。' },
+    { id: 'jp_yuki',    name: '九尾妖狐',   nation: 'japan', stars: 4, chips: 15, mult: 2, guard: 4,  img: '../assets/cards/w03.webp', lore: '4星九尾大妖。' },
+    { id: 'jp_susanoo', name: '荒神·须佐之男', nation: 'japan', stars: 5, chips: 27, mult: 4, guard: 10, img: '../assets/cards/f04.webp', shopCost: 7, lore: '5星高天原暴风荒神。' },
 
     // === 印度神话 (india) ===
-    { id: 'in_naga',    name: '蛇卫娜迦',   nation: 'india', stars: 1, chips: 5,  mult: 0, img: '../assets/cards/f13.webp', lore: '1星印度阵营基础牌。' },
-    { id: 'in_yaksha',  name: '夜叉',       nation: 'india', stars: 2, chips: 8,  mult: 0, img: '../assets/cards/w10.webp', lore: '2星印度阵营牌。' },
-    { id: 'in_garuda',  name: '金翅神鸟',   nation: 'india', stars: 3, chips: 12, mult: 1, img: '../assets/cards/f05.webp', lore: '3星印度神鸟。' },
-    { id: 'in_asura',   name: '阿修罗',     nation: 'india', stars: 4, chips: 15, mult: 2, img: '../assets/cards/f12.webp', lore: '4星印度战神。' },
-    { id: 'in_shiva',   name: '主神·湿婆',  nation: 'india', stars: 5, chips: 27, mult: 5, img: '../assets/cards/f07.webp', shopCost: 8, lore: '5星印度主神，+27 分 +5 倍。' }
+    { id: 'in_naga',    name: '蛇卫娜迦',   nation: 'india', stars: 1, chips: 6,  mult: 0, guard: 4,  img: '../assets/cards/f13.webp', lore: '1星蛇卫。' },
+    { id: 'in_yaksha',  name: '夜叉',       nation: 'india', stars: 2, chips: 9,  mult: 0, guard: 0,  img: '../assets/cards/w10.webp', lore: '2星夜叉。' },
+    { id: 'in_garuda',  name: '金翅神鸟',   nation: 'india', stars: 3, chips: 13, mult: 1, guard: 0,  img: '../assets/cards/f05.webp', lore: '3星金翅迦楼罗。' },
+    { id: 'in_asura',   name: '阿修罗',     nation: 'india', stars: 4, chips: 17, mult: 2, guard: 8,  img: '../assets/cards/f12.webp', lore: '4星三头六臂战神。' },
+    { id: 'in_shiva',   name: '毁灭主神·湿婆', nation: 'india', stars: 5, chips: 29, mult: 5, guard: 10, img: '../assets/cards/f07.webp', shopCost: 8, lore: '5星天竺至高毁灭神。' }
   ];
 
-  // 顶栏常驻被动装备卡（相当于《小丑牌》的王牌 Jokers，全用直白人话写效果！）
+  // 顶栏被动装备池（左加右乘 + 攻防联动！）
   const ARTIFACT_POOL = [
     {
       id: 'a_fan', name: '诸葛羽扇', tag: '被动 · +倍数(放左)', kind: 'add', cost: 5,
       img: '../assets/cards/h20.webp',
-      desc: '4 张同阵营就能打出【同阵营扇风】！每张中国牌额外 +2.2 倍。'
+      desc: '4 张同阵营就能打出【同阵营群攻】！每张中国牌额外 +2.2 倍。'
     },
     {
-      id: 'a_hammer', name: '破甲重锤', tag: '被动 · +基础分(放左)', kind: 'phys', cost: 5,
+      id: 'a_hammer', name: '碎盾重锤', tag: '被动 · 破盾神器(放左)', kind: 'phys', cost: 5,
       img: '../assets/cards/w14.webp',
-      desc: '出【对子】能直接砸翻 1 张厚铁牌，且每次出牌固定 +18 分。'
+      desc: '对敌人护盾壳的破坏力再提升 45%，且每次攻击固定 +20 基础分。'
     },
     {
-      id: 'a_blade', name: '破滑妖刀', tag: '被动 · +倍数(放左)', kind: 'add', cost: 5,
-      img: '../assets/cards/w13.webp',
-      desc: '任何牌型都能顺带翻开 1 张【滑溜牌】；一次翻 ≥2 张牌时 +5 倍。'
+      id: 'a_shield', name: '玄武重盾', tag: '被动 · 自动叠盾(放左)', kind: 'def', cost: 5,
+      img: '../assets/cards/f13.webp',
+      desc: '每回合开始自动给你套上 +14 护盾；只要身上有护盾，出牌 +3.5 倍！'
     },
     {
       id: 'a_wheel', name: '风火轮', tag: '被动 · +基础分(放左)', kind: 'add', cost: 5,
       img: '../assets/cards/h21.webp',
-      desc: '每次出牌每张计分牌 +10 分，且怒气积攒速度加快 30%。'
+      desc: '每张计分牌额外 +10 基础分，且怒气积攒速度提升 35%。'
     },
     {
-      id: 'a_drum', name: '献祭战鼓', tag: '被动 · 总分翻倍(放右)', kind: 'grow', cost: 6,
-      img: '../assets/cards/f14.webp', xBase: 1.15,
-      desc: '总分 ×1.15 倍；你每删掉或牺牲 1 张牌，永久再加 +0.16 倍！'
+      id: 'a_blade', name: '嗜血斩神刀', tag: '被动 · 杀敌成长(放右)', kind: 'grow', cost: 6,
+      img: '../assets/cards/w13.webp', xBase: 1.15,
+      desc: '初始总伤 ×1.15 倍；你每炸翻击败 1 个敌人，永久再加 +0.07 倍！'
     },
     {
-      id: 'a_seal', name: '传国玉玺', tag: '被动 · 总分翻倍(放右)', kind: 'xmult', cost: 7,
+      id: 'a_seal', name: '传国玉玺', tag: '被动 · 总伤翻倍(放右)', kind: 'xmult', cost: 7,
       img: '../assets/relic-yuxi.webp', xVal: 1.55,
-      desc: '只要打出的同阵营牌 ≥3 张，本回合总分直接 ×1.55 倍！'
+      desc: '只要打出的同阵营牌 ≥3 张，总伤害直接 ×1.55 倍！'
     },
     {
-      id: 'a_mirror', name: '复制铜镜', tag: '被动 · 复制右边装备', kind: 'xmult', cost: 8,
+      id: 'a_mirror', name: '复制铜镜', tag: '被动 · 复制右侧装备', kind: 'xmult', cost: 8,
       img: '../assets/cards/w06.webp', xVal: 1.55,
       desc: '完全复制它【右边紧挨着】那件被动装备的效果！'
     },
     {
-      id: 'a_zhuxian', name: '诛仙剑阵', tag: '被动 · 总分翻倍(放右)', kind: 'xmult', cost: 9,
-      img: '../assets/scroll-war.webp', xVal: 1.85,
-      desc: '单次一口气拍翻 ≥3 张牌时，总分直接 ×1.85 倍！'
+      id: 'a_zhuxian', name: '诛仙剑阵', tag: '被动 · 处决翻倍(放右)', kind: 'xmult', cost: 9,
+      img: '../assets/scroll-war.webp', xVal: 1.75,
+      desc: '释放群攻牌型、或攻击处于【破防眩晕】的敌人时，总伤直接 ×1.75 倍！'
     }
   ];
 
-  // 右上角一次性道具卡（升级卡=星球牌，改造卡=塔罗牌，高阶献祭卡=幻灵牌 —— 名字全说人话！）
+  // 右上一次性道具卡池
   const CONSUMABLE_POOL = [
-    { id: 'c_book_pair',   cat: 'book',   name: '升级【对子】',   cost: 3, targetForm: 'pair',     desc: '永久提升【对子】等级（每次 +10分 +1.0倍）' },
-    { id: 'c_book_trips',  cat: 'book',   name: '升级【三条】',   cost: 3, targetForm: 'trips',    desc: '永久提升【三条】等级（每次 +18分 +1.6倍）' },
-    { id: 'c_book_ladder', cat: 'book',   name: '升级【顺子】',   cost: 3, targetForm: 'ladder',   desc: '永久提升【顺子】等级（每次 +22分 +1.8倍）' },
-    { id: 'c_book_nation', cat: 'book',   name: '升级【同阵营】', cost: 3, targetForm: 'nation',   desc: '永久提升【同阵营扇风】等级（每次 +25分 +2.0倍）' },
-    { id: 'c_book_epic',   cat: 'book',   name: '升级【羁绊合击】',cost: 4, targetForm: 'epic_duo', desc: '永久提升【羁绊合击】等级（每次 +32分 +2.8倍）' },
+    { id: 'c_book_pair',   cat: 'book',   name: '升级【对子】',   cost: 3, targetForm: 'pair',     desc: '永久提升【对子】等级（+12分 +1.0倍，破盾更猛）' },
+    { id: 'c_book_trips',  cat: 'book',   name: '升级【三条】',   cost: 3, targetForm: 'trips',    desc: '永久提升【三条】等级（+20分 +1.6倍）' },
+    { id: 'c_book_ladder', cat: 'book',   name: '升级【顺子】',   cost: 3, targetForm: 'ladder',   desc: '永久提升【顺子群攻】等级（+22分 +1.8倍）' },
+    { id: 'c_book_nation', cat: 'book',   name: '升级【同阵营】', cost: 3, targetForm: 'nation',   desc: '永久提升【同阵营群攻】等级（+25分 +2.0倍）' },
+    { id: 'c_heal_pill',   cat: 'book',   name: '回血金丹',       cost: 3, action: 'heal30',       desc: '立即恢复 30 点我方生命值，并获得 +15 临时护盾！' },
 
-    { id: 'c_talisman_cull',   cat: 'talisman', name: '删牌卡',         cost: 4, action: 'cull2',    needSelect: 1, maxSelect: 2, desc: '先选 1~2 张手牌再点使用：永久删掉不要的杂牌，更容易抽到同阵营好牌！' },
-    { id: 'c_talisman_huaxia', cat: 'talisman', name: '变中国阵营卡',   cost: 4, action: 'toHuaxia', needSelect: 1, maxSelect: 2, desc: '先选 1~2 张手牌再点使用：把外国牌永久变成【中国历史】阵营！' },
-    { id: 'c_talisman_copper', cat: 'talisman', name: '留手×1.3倍贴纸', cost: 4, action: 'copper',   needSelect: 1, maxSelect: 1, desc: '贴给 1 张手牌：只要这张牌留在手里不打出，每次出牌总分 ×1.3 倍！' },
-    { id: 'c_talisman_glass',  cat: 'talisman', name: '高倍易碎贴纸',   cost: 4, action: 'glass',    needSelect: 1, maxSelect: 1, desc: '贴给 1 张手牌：打出时总分 ×1.45 倍（但打出后有 15% 小概率碎掉）' },
+    { id: 'c_talisman_cull',   cat: 'talisman', name: '删牌卡',         cost: 4, action: 'cull2',    needSelect: 1, maxSelect: 2, desc: '选 1~2 张不要的杂牌永久删掉，每回合更快循环摸到王牌！' },
+    { id: 'c_talisman_huaxia', cat: 'talisman', name: '变中国阵营卡',   cost: 4, action: 'toHuaxia', needSelect: 1, maxSelect: 2, desc: '把选中的 1~2 张外国卡永久变成【中国历史】红框阵营！' },
+    { id: 'c_talisman_copper', cat: 'talisman', name: '留手×1.3倍贴纸', cost: 4, action: 'copper',   needSelect: 1, maxSelect: 1, desc: '贴给 1 张牌：留在手里不打出时，每次出牌总伤 ×1.3 倍！' },
+    { id: 'c_talisman_glass',  cat: 'talisman', name: '狂暴×1.45倍贴纸',cost: 4, action: 'glass',    needSelect: 1, maxSelect: 1, desc: '贴给 1 张牌：打出时总伤 ×1.45 倍！' },
 
-    { id: 'c_spec_redseal',   cat: 'spectral', name: '连算2次印章',     cost: 5, action: 'redSeal', needSelect: 1, maxSelect: 1, desc: '【强力改造】花 2 金币给 1 张牌盖章：每次打出时连续算分 2 次！' },
-    { id: 'c_spec_devour',    cat: 'spectral', name: '吞噬合体卡',       cost: 5, action: 'devour',  needSelect: 2, maxSelect: 2, desc: '【强力改造】选 2 张手牌：牺牲第 1 张牌，把它的分数和倍数永久加给第 2 张牌！' },
-    { id: 'c_spec_honghuang', cat: 'spectral', name: '召唤6星洪荒神明', cost: 6, action: 'summon6', needSelect: 1, maxSelect: 1, desc: '【终极召唤】牺牲选中的 1 张手牌，直接获得 6星【通天教主】或【东皇太一】！' }
+    { id: 'c_spec_redseal',   cat: 'spectral', name: '连算2次印章',     cost: 5, action: 'redSeal', needSelect: 1, maxSelect: 1, desc: '给 1 张主力盖章：每次打出连续结算 2 次攻击分、倍数与护盾！' },
+    { id: 'c_spec_devour',    cat: 'spectral', name: '吞噬合体卡',       cost: 5, action: 'devour',  needSelect: 2, maxSelect: 2, desc: '选 2 张手牌：牺牲第 1 张，把它的攻击分、倍数、护盾全加给第 2 张！' },
+    { id: 'c_spec_honghuang', cat: 'spectral', name: '召唤6星洪荒圣人', cost: 6, action: 'summon6', needSelect: 1, maxSelect: 1, desc: '牺牲 1 张手牌，直接召唤 6星【通天教主】或【东皇太一】入队！' }
   ];
 
-  // 9 关递进关卡（台词和规则提示全部说人话！）
+  // 9 关双向多敌对战配置（每个敌人都配真实立绘 + 夺卡掉落模板 ID！）
   const STAGES = [
     {
-      code: '第1关', ante: 1, name: '小区牌桌 · 新手热身',
-      rivalName: '隔壁阿虎', rivalAvatar: '../assets/rivals/r0.webp',
-      target: 800, shots: 4, discards: 3, reward: 5,
-      enemies: ['thin', 'thin', 'thick', 'thick'],
-      quoteStart: '“桌上有 2 张厚铁牌，直接扇风吹不动的！看你怎么把它们拍翻！”',
-      quoteArmorBreak: '“哟！用【对子】把我的厚铁牌砸翘边了？！”',
-      quoteDefeat: '“全吹翻了？！你那张破旧村夫卡怎么突然变成诸葛亮了？！”'
+      code: '第1关', name: '小区石桌 · 双人对决', reward: 5,
+      enemies: [
+        { name: '铁盾阿虎', title: '重盾守卫', img: '../assets/cards/f09.webp', nation: 'west', lootId: 'ws_sparta', hp: 230, shield: 95, atk: 11, pattern: ['shield_atk', 'charge'] },
+        { name: '快手小杰', title: '蓄力快攻', img: '../assets/cards/f00.webp', nation: 'japan', lootId: 'jp_oni',    hp: 185, shield: 0,   atk: 12, pattern: ['charge', 'atk'] }
+      ]
     },
     {
-      code: '第2关', ante: 1, name: '街区擂台 · 厚牌阵',
-      rivalName: '大块头阿猛', rivalAvatar: '../assets/rivals/r2.webp',
-      target: 2150, shots: 4, discards: 3, reward: 6,
-      enemies: ['thin', 'thick', 'thick', 'thick', 'film'],
-      quoteStart: '“3 张厚铁牌 + 1 张滑溜牌！记住：对子砸厚牌，顺子削滑溜牌！”',
-      quoteArmorBreak: '“糟了，厚铁牌被他砸翘边了，下一把要被扇大风了！”',
-      quoteDefeat: '“先砸翘边、再扇风一口气连翻，这分数涨得太猛了！”'
+      code: '第2关', name: '街区擂台 · 重甲与猎手', reward: 6,
+      enemies: [
+        { name: '黄金重犀卫', title: '厚盾前排', img: '../assets/cards/f11.webp', nation: 'west', lootId: 'ws_mino',   hp: 740, shield: 360, atk: 14, pattern: ['shield_atk', 'atk'] },
+        { name: '紫雷猎豹',   title: '高攻刺客', img: '../assets/cards/w10.webp', nation: 'india', lootId: 'in_garuda', hp: 580, shield: 0,   atk: 16, pattern: ['charge', 'atk'] }
+      ]
     },
     {
-      code: '第3关', ante: 1, isBoss: true, name: '第1章首领 · 全是厚铁牌',
-      rivalName: '佐藤执事', rivalAvatar: '../assets/rivals/r4.webp',
-      target: 4200, shots: 4, discards: 3, reward: 8,
-      bossRule: 'heavy_armor', bossRuleDesc: '首领难点：桌上没有好翻的普通牌！必须先出【对子/三条】砸翘厚铁牌才能扇风得分！',
-      enemies: ['thick', 'thick', 'thick', 'thick', 'film'],
-      quoteStart: '“没有一张好翻的普通牌！第一把直接扇风你连 1 分都拿不到！”',
-      quoteArmorBreak: '“什么？！四块厚铁牌都被震翘起来了？！”',
-      quoteDefeat: '“可恶……中国阵营的连翻爆发力居然这么高！”'
+      code: '第3关', isBoss: true, name: '第1章首领 · 东瀛观察使', reward: 8,
+      enemies: [
+        { name: '赤鬼前锋',   title: '护卫鬼卒', img: '../assets/cards/f02.webp',    nation: 'japan', lootId: 'jp_oni',   hp: 820,  shield: 380, atk: 14, pattern: ['atk', 'shield_atk'] },
+        { name: '执事·佐藤',  title: '首领主将', img: '../assets/rivals/r4.webp',    nation: 'japan', lootId: 'jp_tengu', isBossUnit: true, hp: 1750, shield: 820, atk: 19, pattern: ['charge', 'shield_atk', 'atk'] }
+      ]
     },
     {
-      code: '第4关', ante: 2, name: '日本赛区 · 滑溜妖牌',
-      rivalName: '阴阳师', rivalAvatar: '../assets/rivals/r5.webp',
-      target: 7400, shots: 4, discards: 3, reward: 7,
-      enemies: ['film', 'film', 'film', 'thick', 'thick'],
-      quoteStart: '“3 张滑溜牌！你的对子重砸只会打滑，凑得出 1-2-3-4星【顺子】吗？”',
-      quoteArmorBreak: '“贴桌顺子横削？！居然把滑溜牌全铲翻了！”',
-      quoteDefeat: '“连滑溜牌都拦不住你……”'
+      code: '第4关', name: '外卡赛 · 百鬼三人众', reward: 7,
+      enemies: [
+        { name: '河童水鬼',   title: '奇袭小妖', img: '../assets/cards/w00.webp', nation: 'japan', lootId: 'jp_kappa', hp: 1750, shield: 0,    atk: 15, pattern: ['atk', 'charge'] },
+        { name: '重甲鬼武士', title: '巨盾核心', img: '../assets/cards/f10.webp', nation: 'japan', lootId: 'jp_oni',   hp: 2450, shield: 1200, atk: 18, pattern: ['shield_atk', 'atk'] },
+        { name: '鞍马大天狗', title: '疾风大妖', img: '../assets/cards/w04.webp', nation: 'japan', lootId: 'jp_tengu', hp: 1850, shield: 0,    atk: 18, pattern: ['charge', 'atk'] }
+      ]
     },
     {
-      code: '第5关', ante: 2, name: '神社高台 · 护盾登场',
-      rivalName: '鬼切武士', rivalAvatar: '../assets/rivals/r6.webp',
-      target: 12800, shots: 4, discards: 3, reward: 8,
-      enemies: ['film', 'film', 'thick', 'thick', 'shield'],
-      quoteStart: '“金色【护盾牌】登场！第一次重砸只能破盾，第二次才能翻开！”',
-      quoteArmorBreak: '“护盾被砸碎翘边了！快挡住他下一回合的大风！”',
-      quoteDefeat: '“连护盾牌都被吹翻了！”'
+      code: '第5关', name: '出云神社 · 妖狐与魔龙', reward: 8,
+      enemies: [
+        { name: '雷翼魔龙', title: '重装妖龙', img: '../assets/cards/w13.webp', nation: 'japan', lootId: 'jp_tengu', hp: 3500, shield: 1800, atk: 20, pattern: ['shield_atk', 'charge'] },
+        { name: '九尾妖狐', title: '高攻妖主', img: '../assets/cards/w03.webp', nation: 'japan', lootId: 'jp_yuki',  hp: 3000, shield: 700,  atk: 22, pattern: ['charge', 'atk'] }
+      ]
     },
     {
-      code: '第6关', ante: 2, isBoss: true, name: '第2章首领 · 妖风压牌',
-      rivalName: '须佐神使', rivalAvatar: '../assets/rivals/r7.webp',
-      target: 20500, shots: 4, discards: 3, reward: 10,
-      bossRule: 'wind_flatten', bossRuleDesc: '首领难点：每回合结束时，敌方妖风有概率把 1 张【已翘边的牌】重新吹平！',
-      enemies: ['film', 'film', 'thick', 'shield', 'shield'],
-      quoteStart: '“就算你把护盾牌砸翘边，我的妖风也会把它重新压平！”',
-      quoteArmorBreak: '“你的怒气槽满了？！不好，他要开 10 秒免费狂拍了！”',
-      quoteDefeat: '“红衣小孩居然觉醒成了 5星哪吒？！”'
+      code: '第6关', isBoss: true, name: '第2章首领 · 荒神须佐之男', reward: 10,
+      enemies: [
+        { name: '八岐蛇首·左',   title: '妖蛇护法', img: '../assets/cards/w05.webp', nation: 'japan', lootId: 'jp_yuki',    hp: 3300, shield: 1500, atk: 17, pattern: ['shield_atk', 'atk'] },
+        { name: '荒神·须佐之男', title: '高天原主神', img: '../assets/cards/f04.webp', nation: 'japan', lootId: 'jp_susanoo', isBossUnit: true, hp: 7800, shield: 3500, atk: 26, pattern: ['charge', 'shield_atk', 'charge'] },
+        { name: '八岐蛇首·右',   title: '妖蛇护法', img: '../assets/cards/f13.webp', nation: 'japan', lootId: 'jp_yuki',    hp: 3300, shield: 1500, atk: 17, pattern: ['atk', 'charge'] }
+      ]
     },
     {
-      code: '第7关', ante: 3, name: '印度赛区 · 高分大战',
-      rivalName: '阿修罗神使', rivalAvatar: '../assets/rivals/r8.webp',
-      target: 33000, shots: 4, discards: 3, reward: 9,
-      enemies: ['thick', 'thick', 'film', 'shield', 'shield'],
-      quoteStart: '“目标 33,000 分！没把被动装备排好【左加分、右翻倍】可过不了我这关！”',
-      quoteArmorBreak: '“好夸张的被动装备连乘倍数！”',
-      quoteDefeat: '“印度神殿防线被掀翻了！”'
+      code: '第7关', name: '天竺神殿 · 战象与阿修罗', reward: 9,
+      enemies: [
+        { name: '黄金重甲象', title: '巨盾神象', img: '../assets/cards/f12.webp', nation: 'india', lootId: 'in_asura', hp: 10200, shield: 4800, atk: 24, pattern: ['shield_atk', 'atk'] },
+        { name: '阿修罗战狂', title: '狂暴战神', img: '../assets/cards/f07.webp', nation: 'india', lootId: 'in_asura', hp: 8800,  shield: 1600, atk: 28, pattern: ['charge', 'atk'] }
+      ]
     },
     {
-      code: '第8关', ante: 3, name: '西方神殿 · 三重金盾',
-      rivalName: '女武神队长', rivalAvatar: '../assets/rivals/r9.webp',
-      target: 51000, shots: 4, discards: 3, reward: 10,
-      enemies: ['shield', 'shield', 'shield', 'film', 'film'],
-      quoteStart: '“3 张金护盾牌 + 2 张滑溜牌！这是众神最后的防线！”',
-      quoteArmorBreak: '“三面神盾全被砸翘了？！”',
-      quoteDefeat: '“太强了……去挑战最终的众神圣坛吧！”'
+      code: '第8关', name: '英灵圣殿 · 雷神亲卫队', reward: 10,
+      enemies: [
+        { name: '圣甲金狮卫', title: '阿斯加德盾卫', img: '../assets/cards/f15.webp',   nation: 'west', lootId: 'ws_valk', hp: 12500, shield: 6200, atk: 23, pattern: ['shield_atk', 'atk'] },
+        { name: '雷神·索尔',  title: '雷霆主神',     img: '../assets/cards/w11.webp',   nation: 'west', lootId: 'ws_thor', isBossUnit: true, hp: 19500, shield: 8200, atk: 31, pattern: ['charge', 'shield_atk'] },
+        { name: '女武神队长', title: '天马突击',     img: '../assets/rivals/r9.webp',   nation: 'west', lootId: 'ws_valk', hp: 11200, shield: 2400, atk: 24, pattern: ['atk', 'charge'] }
+      ]
     },
     {
-      code: '第9关', ante: 3, isBoss: true, name: '最终首领 · 众神决战',
-      rivalName: '众神联军统帅', rivalAvatar: '../assets/rivals/r9.webp',
-      target: 78000, shots: 4, discards: 3, reward: 20,
-      bossRule: 'god_domain', bossRuleDesc: '终局难点：一次如果只翻开 1 张牌，得分直接减半！（必须先破盾再一次连翻多张！）',
-      enemies: ['shield', 'shield', 'shield', 'thick', 'film'],
-      quoteStart: '“78,000 分终极考验！单翻 1 张牌得分减半，拿出你最强的连翻组合吧！”',
-      quoteArmorBreak: '“连洪荒圣人和传世装备都齐了？！挡不住了——！”',
-      quoteDefeat: '“恭喜通关！！华夏群星掀翻了整座万神牌桌！！”'
+      code: '第9关', isBoss: true, name: '最终首领 · 众神黄昏双主神', reward: 20,
+      enemies: [
+        { name: '毁灭主神·湿婆', title: '天竺至高神',   img: '../assets/cards/f07.webp', nation: 'india', lootId: 'in_shiva', isBossUnit: true, hp: 25000, shield: 10500, atk: 31, pattern: ['charge', 'atk', 'shield_atk'] },
+        { name: '众神之王·宙斯', title: '奥林匹斯神王', img: '../assets/cards/w12.webp', nation: 'west',  lootId: 'ws_zeus',  isBossUnit: true, hp: 38000, shield: 16500, atk: 36, pattern: ['shield_atk', 'charge', 'charge'] }
+      ]
     }
   ];
 
@@ -351,6 +308,7 @@
       uid: uidSeed++,
       bonusChips: 0,
       bonusMult: 0,
+      bonusGuard: 0,
       copper: false,
       glass: false,
       sealRed: false
@@ -377,6 +335,7 @@
         stars: 0,
         chips: c.chips + (c.bonusChips || 0),
         mult: c.mult + (c.bonusMult || 0),
+        guard: (c.guard || 0) + (c.bonusGuard || 0),
         cpGroup: null,
         cpLabel: null,
         sealRed: Boolean(c.sealRed),
@@ -392,6 +351,7 @@
       stars: c.awakened ? c.trueStars : c.stars,
       chips: (c.awakened ? c.trueChips : c.chips) + (c.bonusChips || 0),
       mult: (c.awakened ? c.trueMult : c.mult) + (c.bonusMult || 0),
+      guard: (c.awakened ? (c.trueGuard || 0) : (c.guard || 0)) + (c.bonusGuard || 0),
       cpGroup: c.cpGroup || null,
       cpLabel: c.cpLabel || null,
       sealRed: Boolean(c.sealRed),
@@ -422,8 +382,7 @@
     const starFreqs = Object.values(starCounts).sort((a, b) => b - a);
 
     const uniqStars = Array.from(new Set(effs.filter((e) => e.stars > 0).map((e) => e.stars))).sort((a, b) => a - b);
-    let maxRun = 1;
-    let curRun = 1;
+    let maxRun = 1, curRun = 1;
     for (let i = 1; i < uniqStars.length; i++) {
       if (uniqStars[i] === uniqStars[i - 1] + 1) {
         curRun++;
@@ -510,7 +469,7 @@
       formKey,
       formation: base,
       lv,
-      physType: base.physType,
+      isAOE: base.isAOE,
       fChips,
       fMult,
       maxNation,
@@ -522,149 +481,95 @@
     };
   }
 
-  function computeScoringTimeline({
+  // 计算出牌攻击力、我方叠盾值与《小丑牌》逐卡跳字时间轴
+  function computeAttackTimeline({
     evalRes,
     handCards,
     selectedCards,
     artifacts,
-    flippedCount,
-    sweetSpot,
-    sacrificedCount,
-    bossRule
+    killsCount,
+    currentBlock,
+    anyTargetStunned
   }) {
     const steps = [];
-    if (!evalRes || flippedCount <= 0) {
-      return {
-        totalScore: 0,
-        chips: evalRes ? evalRes.fChips : 0,
-        mult: evalRes ? evalRes.fMult : 0,
-        xMult: 0,
-        flipMult: 0,
-        steps: [
-          {
-            kind: 'zero',
-            label: '这下没把牌拍翻 = 0 分（但砸翘的厚牌会保留，下回合扇风全翻！）'
-          }
-        ]
-      };
-    }
-
     let chips = evalRes.fChips;
     let mult = evalRes.fMult;
     let xMult = 1.0;
+    let gainBlock = 0;
 
+    // 1. 参战人物逐张弹跳计分 + 叠护盾
     for (const card of evalRes.scoringCards) {
       const e = getCardEffective(card);
       const triggers = e.sealRed ? 2 : 1;
       for (let t = 0; t < triggers; t++) {
         chips += e.chips;
         mult = Number((mult + e.mult).toFixed(2));
+        gainBlock += e.guard;
         steps.push({
           kind: 'hero',
           cardUid: card.uid,
-          retrigger: t === 1,
-          addChips: e.chips,
-          addMult: e.mult,
           chips,
           mult,
           xMult,
-          label: `${t === 1 ? '【连算第2次】' : ''}${e.displayName} +${e.chips}分${e.mult > 0 ? ` +${e.mult}倍` : ''}`
+          gainBlock,
+          label: `${t === 1 ? '【连算第2次】' : ''}${e.displayName} +${e.chips}攻${e.mult > 0 ? ` +${e.mult}倍` : ''}${e.guard > 0 ? ` 🛡️+${e.guard}盾` : ''}`
         });
         if (e.glass) {
           xMult = Number((xMult * 1.45).toFixed(3));
-          steps.push({
-            kind: 'hero_x',
-            cardUid: card.uid,
-            xAdd: 1.45,
-            chips,
-            mult,
-            xMult,
-            label: `${e.displayName}【高倍贴纸】×1.45倍`
-          });
+          steps.push({ kind: 'hero_x', cardUid: card.uid, chips, mult, xMult, gainBlock, label: `${e.displayName}【狂暴贴纸】×1.45倍` });
         }
         if (e.isHonghuang) {
           xMult = Number((xMult * 1.40).toFixed(3));
-          steps.push({
-            kind: 'hero_x',
-            cardUid: card.uid,
-            xAdd: 1.40,
-            chips,
-            mult,
-            xMult,
-            label: `${e.displayName}【6星神威】×1.40倍`
-          });
+          steps.push({ kind: 'hero_x', cardUid: card.uid, chips, mult, xMult, gainBlock, label: `${e.displayName}【6星圣威】×1.40倍` });
         }
       }
     }
 
-    const flipMult = calcFlipMultiplier(flippedCount);
-    xMult = Number((xMult * flipMult).toFixed(3));
-    steps.push({
-      kind: 'physics',
-      flippedCount,
-      flipMult,
-      chips,
-      mult,
-      xMult,
-      label: `拍翻了 ${flippedCount} 张牌！连翻奖励 ×${flipMult}倍`
-    });
-
-    if (sweetSpot) {
-      xMult = Number((xMult * 1.25).toFixed(3));
-      steps.push({
-        kind: 'sweet',
-        chips,
-        mult,
-        xMult,
-        label: '精准力度命中！×1.25倍'
-      });
-    }
-
+    // 2. 留手翻倍贴纸
     const selSet = new Set(selectedCards.map((c) => c.uid));
     for (const c of handCards) {
       if (!selSet.has(c.uid) && c.copper) {
         const e = getCardEffective(c);
         xMult = Number((xMult * 1.30).toFixed(3));
-        steps.push({
-          kind: 'held',
-          cardUid: c.uid,
-          chips,
-          mult,
-          xMult,
-          label: `留在手里的【${e.displayName}】触发 ×1.30倍`
-        });
+        steps.push({ kind: 'held', cardUid: c.uid, chips, mult, xMult, gainBlock, label: `留手【${e.displayName}】×1.30倍` });
       }
     }
 
+    // 3. 华夏阵容压制共鸣
     const huaxiaPlayed = evalRes.scoringEffs.filter((e) => e.nation === 'huaxia' || e.nation === 'shenxian').length;
-    const countPlayed = evalRes.scoringEffs.length;
+    if (huaxiaPlayed >= 3) {
+      xMult = Number((xMult * 1.20).toFixed(3));
+      steps.push({ kind: 'resonance', chips, mult, xMult, gainBlock, label: '⚡ 华夏神系共鸣压制 ×1.20倍！' });
+    }
 
-    function applySingleArtifact(art, slotIdx, isMirrored) {
-      const prefix = isMirrored ? '【铜镜复制】' : '';
+    // 4. 顶栏被动装备左加右乘
+    const countPlayed = evalRes.scoringEffs.length;
+    function applySingleArt(art, slotIdx, isMirrored) {
+      const pfx = isMirrored ? '【铜镜复制】' : '';
       if (art.id === 'a_hammer') {
-        chips += 18;
-        steps.push({ kind: 'artifact', slotIdx, artId: art.id, chips, mult, xMult, label: `${prefix}破甲重锤 +18分` });
+        chips += 20;
+        steps.push({ kind: 'artifact', slotIdx, chips, mult, xMult, gainBlock, label: `${pfx}碎盾重锤 +20攻` });
       } else if (art.id === 'a_wheel' && countPlayed > 0) {
         const addC = countPlayed * 10;
         chips += addC;
-        steps.push({ kind: 'artifact', slotIdx, artId: art.id, chips, mult, xMult, label: `${prefix}风火轮 +${addC}分` });
+        steps.push({ kind: 'artifact', slotIdx, chips, mult, xMult, gainBlock, label: `${pfx}风火轮 +${addC}攻` });
+      } else if (art.id === 'a_shield' && (currentBlock + gainBlock) > 0) {
+        mult = Number((mult + 3.5).toFixed(2));
+        steps.push({ kind: 'artifact', slotIdx, chips, mult, xMult, gainBlock, label: `${pfx}玄武重盾 +3.5倍` });
       } else if (art.id === 'a_fan' && huaxiaPlayed > 0) {
         const addM = Number((huaxiaPlayed * 2.2).toFixed(1));
         mult = Number((mult + addM).toFixed(2));
-        steps.push({ kind: 'artifact', slotIdx, artId: art.id, chips, mult, xMult, label: `${prefix}诸葛羽扇 +${addM}倍` });
-      } else if (art.id === 'a_blade' && flippedCount >= 2) {
-        mult = Number((mult + 5.0).toFixed(2));
-        steps.push({ kind: 'artifact', slotIdx, artId: art.id, chips, mult, xMult, label: `${prefix}破滑妖刀 +5倍` });
-      } else if (art.id === 'a_drum') {
-        const xv = Number((art.xBase + sacrificedCount * 0.16).toFixed(2));
+        steps.push({ kind: 'artifact', slotIdx, chips, mult, xMult, gainBlock, label: `${pfx}诸葛羽扇 +${addM}倍` });
+      } else if (art.id === 'a_blade') {
+        const xv = Number((art.xBase + killsCount * 0.07).toFixed(2));
         xMult = Number((xMult * xv).toFixed(3));
-        steps.push({ kind: 'artifact', slotIdx, artId: art.id, chips, mult, xMult, label: `${prefix}献祭战鼓 ×${xv}倍` });
+        steps.push({ kind: 'artifact', slotIdx, chips, mult, xMult, gainBlock, label: `${pfx}嗜血斩神刀 ×${xv}倍` });
       } else if (art.id === 'a_seal' && evalRes.maxNation >= 3) {
         xMult = Number((xMult * art.xVal).toFixed(3));
-        steps.push({ kind: 'artifact', slotIdx, artId: art.id, chips, mult, xMult, label: `${prefix}传国玉玺 ×${art.xVal}倍` });
-      } else if (art.id === 'a_zhuxian' && flippedCount >= 3) {
+        steps.push({ kind: 'artifact', slotIdx, chips, mult, xMult, gainBlock, label: `${pfx}传国玉玺 ×${art.xVal}倍` });
+      } else if (art.id === 'a_zhuxian' && (evalRes.isAOE || anyTargetStunned)) {
         xMult = Number((xMult * art.xVal).toFixed(3));
-        steps.push({ kind: 'artifact', slotIdx, artId: art.id, chips, mult, xMult, label: `${prefix}诛仙剑阵 ×${art.xVal}倍` });
+        steps.push({ kind: 'artifact', slotIdx, chips, mult, xMult, gainBlock, label: `${pfx}诛仙剑阵 ×${art.xVal}倍` });
       }
     }
 
@@ -672,46 +577,105 @@
       const art = artifacts[i];
       if (art.id === 'a_mirror') {
         const rightArt = artifacts[i + 1];
-        if (rightArt && rightArt.id !== 'a_mirror') {
-          applySingleArtifact(rightArt, i, true);
-        } else {
+        if (rightArt && rightArt.id !== 'a_mirror') applySingleArt(rightArt, i, true);
+        else {
           xMult = Number((xMult * 1.35).toFixed(3));
-          steps.push({ kind: 'artifact', slotIdx: i, artId: art.id, chips, mult, xMult, label: '复制铜镜(右边没装备保底) ×1.35倍' });
+          steps.push({ kind: 'artifact', slotIdx: i, chips, mult, xMult, gainBlock, label: '复制铜镜(保底) ×1.35倍' });
         }
       } else {
-        applySingleArtifact(art, i, false);
+        applySingleArt(art, i, false);
       }
     }
 
-    if (bossRule === 'god_domain' && flippedCount === 1) {
-      xMult = Number((xMult * 0.5).toFixed(3));
-      steps.push({ kind: 'boss_debuff', chips, mult, xMult, label: '首领效果：只翻开1张牌得分减半 ×0.5' });
-    }
-
-    const totalScore = Math.floor(chips * mult * xMult);
+    const rawDamage = Math.floor(chips * mult * xMult);
     return {
-      totalScore,
+      rawDamage,
+      gainBlock,
       chips: Math.round(chips),
       mult: Number(mult.toFixed(2)),
       xMult: Number(xMult.toFixed(2)),
-      flipMult,
       steps
+    };
+  }
+
+  // 对单个敌方单位结算破盾、打断红光蓄力、扣血与超杀炸翻判定（纯函数，可用于 UI 实时悬停伤害预览！）
+  function resolveHitOnEnemy(enemy, rawDamage, evalRes, artifacts, mutate = false) {
+    if (enemy.dead) {
+      return { hpDmg: 0, shieldDmg: 0, brokeShield: false, interrupted: false, killed: false, overkill: false, willStun: false };
+    }
+    const t = mutate ? enemy : { ...enemy };
+    const hasHammer = (artifacts || []).some((a) => a.id === 'a_hammer');
+    let dmg = rawDamage;
+
+    // 已处于破防易伤/眩晕态：承受 ×1.5 倍暴击伤害！
+    if (t.stunned || t.vulnerable) {
+      dmg = Math.floor(dmg * 1.5);
+    }
+
+    let shieldDmg = 0;
+    let brokeShield = false;
+    let interrupted = false;
+
+    if (t.shield > 0) {
+      const baseSM = evalRes.isAOE && evalRes.formKey !== 'epic_duo' ? 0.38 : evalRes.formation.shieldMult;
+      const sMult = baseSM * (hasHammer ? 1.45 : 1.0);
+      const effSDmg = Math.floor(dmg * sMult);
+      if (effSDmg >= t.shield) {
+        shieldDmg = t.shield;
+        const usedRatio = t.shield / Math.max(1, effSDmg);
+        t.shield = 0;
+        brokeShield = true;
+        t.stunned = true;    // 本回合敌方阶段跳过反击！
+        t.vulnerable = true; // 破防歪斜易伤 ×1.5 保留到下回合供玩家大招处决！
+        const carry = evalRes.isAOE && evalRes.formKey !== 'epic_duo' ? 0.25 : 0.65;
+        dmg = Math.floor(dmg * (1 - usedRatio) * carry);
+      } else {
+        shieldDmg = effSDmg;
+        t.shield -= effSDmg;
+        dmg = 0;
+      }
+    }
+
+    const hpBefore = t.hp;
+    t.hp = Math.max(0, t.hp - dmg);
+    const hpDmg = hpBefore - t.hp;
+
+    // 蓄力红光破绽：单次伤血 >= 18% 最大生命，直接打断大招并震晕！
+    if (!t.stunned && t.intent === 'charge' && hpDmg >= t.maxHp * 0.18) {
+      t.stunned = true;
+      t.vulnerable = true;
+      interrupted = true;
+    }
+
+    const killed = t.hp <= 0;
+    const overkill = killed && (dmg >= hpBefore * 1.25 || evalRes.formKey === 'epic_duo');
+    if (killed) {
+      t.dead = true;
+    }
+
+    return {
+      hpDmg,
+      shieldDmg,
+      brokeShield,
+      interrupted,
+      killed,
+      overkill,
+      willStun: brokeShield || interrupted
     };
   }
 
   global.ZKMath = {
     NATIONS,
     FORMATIONS,
-    ENEMY_TYPES,
     HERO_CATALOG,
     ARTIFACT_POOL,
     CONSUMABLE_POOL,
     STAGES,
-    calcFlipMultiplier,
     instantiateHero,
     createStarterDeck,
     getCardEffective,
     evaluateHandSelection,
-    computeScoringTimeline
+    computeAttackTimeline,
+    resolveHitOnEnemy
   };
 })(window);

@@ -1,18 +1,28 @@
-/* 《这卡我炸定了》v6.0.0 · 万界灵砂 · 国运真名
- * 世界状态机、四幕 12 战真实缩放地图数据、全流程仅 6 包高珍惜经济、
- * 14 张华夏蒙尘卡真名觉醒、5 槽左加右乘压桌旧物、#18 烟火喘息与 #19 开图彩蛋
+/* 《这卡我炸定了》v7.0.0 · 华夏羁绊 · 小丑连乘
+ * 世界状态机、5 卡上阵席 × 阵营/定位双维羁绊、6 卷兵书策论等级成长、
+ * 四幕 12 战真实缩放地图、6 包智能阵营倾向高珍惜盲包、18 张华夏蒙尘卡真名觉醒、
+ * 5 槽左加右乘传世信物、#18 烟火喘息与 #19 开图彩蛋
  * 挂载：window.V4World / globalThis.V4World
  */
 (function (host) {
   'use strict';
 
-  const SAVE_KEY = 'zk.v60.p5.save';
-  const SAVE_VERSION = 6;
+  const SAVE_KEY = 'zk.v70.p5.save';
+  const SAVE_VERSION = 7;
 
   // #2 连胜浮动彩池滚雪球倍率（契约锁死：×1.0 → ×1.5 → ×2.2 → ×3.2）
   const POT_MULTIPLIERS = [1.0, 1.5, 2.2, 3.2];
   const MAX_RELIC_SLOTS = 5;
-  const HAND_SIZE = 4;
+  const HAND_SIZE = 5;
+
+  const DEFAULT_BOND_LEVELS = {
+    beast: 1,
+    sanguo: 1,
+    chuhan: 1,
+    junhun: 1,
+    role: 1,
+    shenming: 1
+  };
 
   const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 
@@ -47,21 +57,58 @@
     throw:   { id: 'throw',   name: '飞卡', short: '留场', unlockText: '甩卡留场双桩弹射共鸣' }
   };
 
-  /* ==================== 契约兜底：12 件压桌旧物（左加右乘）与 6 种改卡贴纸 ==================== */
-  const FALLBACK_RELICS = [
-    { id: 'j01_marble',    name: '铁皮弹珠罐', rarity: '普通', price: 8,  unlockAct: 1, kind: 'add',   color: '#3CE8D5', tag: '+加区·弹撞', desc: '每次卡撞卡/撞井沿 +12 底劲，碰撞≥2次 +1.5 倍率' },
-    { id: 'j02_fan',       name: '竹骨旧折扇', rarity: '普通', price: 8,  unlockAct: 1, kind: 'add',   color: '#4AF0A8', tag: '+加区·扩窗', desc: '完美巧劲窗扩宽35%，触发风吹翘边 +12 底劲 & +1.8 倍率' },
-    { id: 'j03_flint',     name: '打火石砂轮', rarity: '普通', price: 10, unlockAct: 1, kind: 'add',   color: '#FF5533', tag: '+加区·油爆', desc: '触发火炸油膜 +1.8 倍率，气爆每波及1张 +12 底劲' },
-    { id: 'j04_kettle',    name: '破洞洒水壶', rarity: '普通', price: 10, unlockAct: 1, kind: 'add',   color: '#5CE1E6', tag: '+加区·泼水', desc: '开战自动在井盖泼导电水洼；电/湿卡每张 +15 底劲，感电 +1.5 倍率' },
-    { id: 'j05_windmill',  name: '塑料小风车', rarity: '精良', price: 15, unlockAct: 1, kind: 'add',   color: '#78F5A3', tag: '+加区·成长', desc: '单拍掀翻≥2张卡时 +2.4 倍率（连战成长最高 +12 倍率）' },
-    { id: 'j06_abacus',    name: '沈婆婆算盘', rarity: '精良', price: 18, unlockAct: 2, kind: 'add',   color: '#FFD43B', tag: '+加区·彩池', desc: '未揣兜的连胜彩池每有 5毛，出拍 +2.0 倍率（上限 +60 倍率）' },
-    { id: 'j07_beads',     name: '铸铁算盘珠', rarity: '稀有', price: 22, unlockAct: 2, kind: 'add',   color: '#FFB830', tag: '+加区·转倍', desc: '结算到本槽时，当前累计每满 120 底劲自动转化为 +3.0 倍率' },
-    { id: 'j08_chalk',     name: '赛事防滑粉笔', rarity: '稀有', price: 22, unlockAct: 2, kind: 'xmult', color: '#E8F0FF', tag: '×乘区·巧劲', desc: '掐中完美巧劲窗时，额外赋予独立乘 ×1.60（叠原巧劲达 ×2.40！）' },
-    { id: 'j09_magnet',    name: '马蹄旧磁铁', rarity: '稀有', price: 25, unlockAct: 2, kind: 'xmult', color: '#FF7A45', tag: '×乘区·双桩', desc: '对厚卡破防 ×1.4；场上每有1张飞卡留场桩独立乘 ×1.55（2张=×2.40）' },
-    { id: 'j10_cracker',   name: '爆竹红纸屑', rarity: '稀有', price: 25, unlockAct: 2, kind: 'xmult', color: '#FF2E4C', tag: '×乘区·连锁', desc: '单拍触发物理反应且掀翻≥1张卡（或双反应）独立乘 ×2.10' },
-    { id: 'j11_bracer',    name: '冠军破风护腕', rarity: '秘藏', price: 35, unlockAct: 3, kind: 'xmult', color: '#B87CFF', tag: '×乘区·多掀', desc: '单拍掀翻≥2张 ×1.75、掀翻≥3张 ×2.40；清台额外爆 +1元 进彩池' },
-    { id: 'j12_stopwatch', name: '广播站秒表', rarity: '传世', price: 40, unlockAct: 3, kind: 'xmult', color: '#FFD43B', tag: '×乘区·猎人', desc: '10秒猎人延至 12.0秒；Combo≥3 时每多1连额外独立乘 ×1.22' }
+  /* ==================== 契约兜底：五大阵营、四大定位、6卷兵书策论、12件传世信物与6种改卡贴 ==================== */
+  const FALLBACK_FACTIONS = {
+    beast:    { id: 'beast',    name: '山野凡兽', short: '兽',   color: '#7EEADA', perk: '起步兽群协同：2~5兽提供稳健起手底分与倍率' },
+    sanguo:   { id: 'sanguo',   name: '三国群雄', short: '三国', color: '#FF4D3A', perk: '借风扩扇 & 翘边连掀：拱掌扇面+18%~32%，风尾流易掀邻卡' },
+    chuhan:   { id: 'chuhan',   name: '楚汉风云', short: '楚汉', color: '#B87CFF', perk: '穿透回气 & 背水狂乘：穿透动量升至88%，3人每掀1张回+0.25气' },
+    junhun:   { id: 'junhun',   name: '铁血军魂', short: '军魂', color: '#FFB830', perk: '破厚碎甲 & 震波连弹：扣角撬厚卡+6°，3人重撞震翘周围邻卡+8°' },
+    shenming: { id: 'shenming', name: '华夏诸神', short: '真神', color: '#FFD43B', isWildFaction: true, perk: '神佑大夏：自动百搭计入人数最多的华夏历史阵营，敌阵吸力-25%' }
+  };
+
+  const FALLBACK_ROLES = {
+    vanguard:   { id: 'vanguard',   name: '猛将', short: '猛', color: '#FF6B4A', desc: '重撞破甲先锋' },
+    strategist: { id: 'strategist', name: '谋圣', short: '谋', color: '#3CE8D5', desc: '借风扩窗控场' },
+    raider:     { id: 'raider',     name: '奇袭', short: '奇', color: '#B87CFF', desc: '穿透快攻回气' },
+    treasure:   { id: 'treasure',   name: '灵宝', short: '宝', color: '#FFD43B', desc: '传世仙器百搭共鸣' }
+  };
+
+  const FALLBACK_SCROLLS = [
+    { id: 'sc_beast',   name: '《山海百兽谱》', price: 6,  unlockAct: 1, targetKey: 'beast',      targetLabel: '山野凡兽',          addChips: 35,  addMult: 1.5, color: '#7EEADA', desc: '【山野凡兽】羁绊 Lv +1（永久起手 +35 底分 · +1.5 倍率）' },
+    { id: 'sc_sanguo',  name: '《武侯八阵图》', price: 12, unlockAct: 1, targetKey: 'sanguo',     targetLabel: '三国群雄',          addChips: 65,  addMult: 2.8, color: '#FF4D3A', desc: '【三国群雄】羁绊 Lv +1（永久起手 +65 底分 · +2.8 倍率）' },
+    { id: 'sc_chuhan',  name: '《淮阴兵仙策》', price: 12, unlockAct: 1, targetKey: 'chuhan',     targetLabel: '楚汉风云',          addChips: 65,  addMult: 2.8, color: '#B87CFF', desc: '【楚汉风云】羁绊 Lv +1（永久起手 +65 底分 · +2.8 倍率）' },
+    { id: 'sc_junhun',  name: '《太公六韬卷》', price: 12, unlockAct: 1, targetKey: 'junhun',     targetLabel: '铁血军魂',          addChips: 65,  addMult: 2.8, color: '#FFB830', desc: '【铁血军魂】羁绊 Lv +1（永久起手 +65 底分 · +2.8 倍率）' },
+    { id: 'sc_role',    name: '《百战奇略》',   price: 15, unlockAct: 1, targetKey: 'role',       targetLabel: '猛将/谋圣/奇袭',    addChips: 50,  addMult: 2.2, color: '#3CE8D5', desc: '【猛将 / 谋圣 / 奇袭】定位羁绊全员 Lv +1（+50 底分 · +2.2 倍率）' },
+    { id: 'sc_destiny', name: '《九州封神榜》', price: 30, unlockAct: 3, targetKey: 'all_huaxia', targetLabel: '全华夏阵营与真神', addChips: 100, addMult: 4.0, color: '#FFD43B', desc: '全华夏阵营与真神羁绊全员 Lv +1（+100 底分 · +4.0 倍率）！' }
   ];
+
+  const FALLBACK_RELICS = [
+    { id: 'j01_taoyuan',  name: '桃园结义盏', short: '桃园盏', rarity: '普通', price: 8,  unlockAct: 1, kind: 'add',   faction: 'sanguo',   color: '#FF4D3A', tag: '+加区·三国', desc: '每有 1 位【三国】上阵 +3.5 倍率（满 3 三国再 +70 底分）' },
+    { id: 'j02_pojun',    name: '破釜沉舟鼎', short: '破釜鼎', rarity: '普通', price: 8,  unlockAct: 1, kind: 'add',   faction: 'chuhan',   color: '#B87CFF', tag: '+加区·楚汉', desc: '每有 1 位【楚汉】上阵 +3.5 倍率（每耗 1 拍再 +2.0 倍率）' },
+    { id: 'j03_hubao',    name: '玄甲虎贲符', short: '虎贲符', rarity: '普通', price: 10, unlockAct: 1, kind: 'add',   faction: 'junhun',   role: 'vanguard', color: '#FFB830', tag: '+加区·军猛', desc: '每有 1 位【军魂】或【猛将】上阵 +35 底分 & +2.5 倍率' },
+    { id: 'j04_jinnang',  name: '卧龙锦囊',   short: '锦囊',   rarity: '普通', price: 10, unlockAct: 1, kind: 'add',   role: 'strategist',  color: '#3CE8D5', tag: '+加区·谋圣', desc: '每有 1 位【谋圣】上阵，巧劲窗扩宽 25% 且 +4.5 倍率' },
+    { id: 'j05_langqi',   name: '冠军狼头旗', short: '狼头旗', rarity: '精良', price: 15, unlockAct: 1, kind: 'add',   role: 'raider',      color: '#78F5A3', tag: '+加区·奇袭', desc: '每有 1 位【奇袭】上阵，掀卡回 +0.3格气 且 +4.0 倍率' },
+    { id: 'j06_abacus',   name: '沈婆婆算盘', short: '老算盘', rarity: '精良', price: 18, unlockAct: 2, kind: 'add',                        color: '#FFD43B', tag: '+加区·彩池', desc: '未揣兜的连胜彩池每有 5毛 转化为 +2.5 倍率（上限 +65）' },
+    { id: 'j07_beads',    name: '鲁班铁算珠', short: '铁算珠', rarity: '稀有', price: 22, unlockAct: 2, kind: 'add',                        color: '#FFB830', tag: '+加区·转倍', desc: '结算到本槽时，当前累计每满 120 底分 自动转 +3.0 倍率' },
+    { id: 'j08_dongfeng', name: '赤壁东风令', short: '东风令', rarity: '稀有', price: 24, unlockAct: 2, kind: 'xmult', faction: 'sanguo',   color: '#FF4D3A', tag: '×乘区·三国', desc: '激活【三国 ≥2】独立乘 ×1.95（【三国 ≥3】且掀翻翘边卡飙至 ×2.65）！' },
+    { id: 'j09_beishui',  name: '兵仙背水印', short: '背水印', rarity: '稀有', price: 24, unlockAct: 2, kind: 'xmult', faction: 'chuhan',   color: '#B87CFF', tag: '×乘区·楚汉', desc: '激活【楚汉 ≥2】独立乘 ×1.95（剩 ≤2 拍或豪赌局飙至 ×2.75）！' },
+    { id: 'j10_jingu',    name: '武穆破阵鼓', short: '破阵鼓', rarity: '稀有', price: 24, unlockAct: 2, kind: 'xmult', faction: 'junhun',   role: 'vanguard', color: '#FFB830', tag: '×乘区·军猛', desc: '激活【军魂 ≥2】或【猛将 ≥3】独立乘 ×2.25！' },
+    { id: 'j11_yuxi',     name: '传国玉玺角', short: '传国玺', rarity: '秘藏', price: 35, unlockAct: 3, kind: 'xmult', artSrc: 'assets/relic-yuxi.webp', color: '#FFD43B', tag: '×乘区·兵书', desc: '主羁绊每有 1 级（Lv），独立乘 ×(1.25 + 0.35 × Lv)（Lv.5 达 ×3.00）！' },
+    { id: 'j12_jiuzhou',  name: '镇国九州鼎', short: '九州鼎', rarity: '传世', price: 40, unlockAct: 3, kind: 'xmult',                      color: '#FFD43B', tag: '×乘区·双羁', desc: '10秒猎人延至 12秒；同时激活「阵营 + 定位」双羁绊时独立乘 ×2.50！' }
+  ];
+
+  const LEGACY_RELIC_ALIAS = {
+    j01_marble: 'j01_taoyuan',
+    j02_fan: 'j04_jinnang',
+    j03_flint: 'j03_hubao',
+    j04_kettle: 'j02_pojun',
+    j05_windmill: 'j05_langqi',
+    j08_chalk: 'j08_dongfeng',
+    j09_magnet: 'j09_beishui',
+    j10_cracker: 'j10_jingu',
+    j11_bracer: 'j11_yuxi',
+    j12_stopwatch: 'j12_jiuzhou'
+  };
 
   const FALLBACK_MODS = [
     { id: 'swallow_fold',  name: '折燕尾角',   short: '燕尾', price: 4, school: 'wind', color: '#3CE8D5', desc: '进风门槛降5°，+12 底劲，风反应 +1.0 倍率' },
@@ -76,59 +123,64 @@
     {
       id: 'pack1_coop',
       name: '合买灵砂包',
-      sub: '第 1 包 · 发小凑钱启蒙包',
+      sub: '第 1 包 · 5 张凑满初始 5 席',
+      count: 5,
       price: 0,
       priceText: '合买剧情',
       unlockAct: 1,
       shopListed: false,
       maxPurchases: 1,
       artSrc: 'assets/pack-v5-basic.webp',
-      fixedCards: ['b01_sparrow', 'b02_turtle', 'b03_frog', 'h13_zhuge'],
-      desc: '阿满拉你攒了一周零花钱合拆的 1 包灵砂盲包（内含蒙尘卧龙）'
+      fixedCards: ['b01_sparrow', 'b02_turtle', 'b03_frog', 'b04_bear', 'h13_zhuge'],
+      desc: '阿满拉你合拆的 5 张装启蒙包 · 4 张基础兽卡 + 1 位华夏阵营开山导师'
     },
     {
       id: 'pack2_yard',
       name: '老院珍藏包',
-      sub: '第 2 包 · 限购 1/1 珍藏',
+      sub: '第 2 包 · 限购 1/1 阵营倾向包',
+      count: 3,
       price: 15,
       priceText: '1元5毛',
       unlockAct: 1,
       shopListed: true,
       maxPurchases: 1,
       artSrc: 'assets/pack-v5-basic.webp',
-      fixedCards: ['h14_guanyu', 'h15_huo', 'b05_fox'],
-      desc: '沈婆婆铁盒压箱底的老院盲包 · 必出 2 张蒙尘历史名将古画'
+      fixedCards: ['h14_guanyu', 'h27_zhaoyun', 'b05_fox'],
+      desc: '沈婆婆铁盒珍藏 · 智能倾向抽出你当前主阵营同袍名将，一举凑出 2~3 同阵营羁绊！'
     },
     {
       id: 'pack3_street',
       name: '街区火漆包',
-      sub: '第 3 包 · 限购 1/1 珍藏',
+      sub: '第 3 包 · 限购 1/1 无双统帅包',
+      count: 3,
       price: 30,
       priceText: '3元',
       unlockAct: 2,
       shopListed: true,
       maxPurchases: 1,
       artSrc: 'assets/pack-v5-foil.webp',
-      fixedCards: ['h16_hanxin', 'h17_xiangyu', 'b08_ape'],
-      desc: '青藤街鉴卡铺火漆封存盲包 · 必出千古无双统帅蒙尘古卡'
+      fixedCards: ['h18_lvbu', 'h16_hanxin', 'b08_ape'],
+      desc: '青藤街鉴卡铺火漆盲包 · 必出契合你主阵营的 ⑥UR 千古无双统帅 + 未拥有人杰！'
     },
     {
       id: 'pack4_curio',
       name: '馆主奇物匣',
-      sub: '第 4 包 · 街区王庆功孤品',
+      sub: '第 4 包 · 街区王庆功百搭匣',
+      count: 3,
       price: 0,
       priceText: '首通赠礼',
       unlockAct: 2,
       shopListed: false,
       maxPurchases: 1,
       artSrc: 'assets/pack-v5-foil.webp',
-      fixedCards: ['h19_chitu', 'h20_bajiao', 'h18_lvbu'],
-      desc: '击败少年宫馆主陆峥唯一庆功礼 · 必出传世名器与无双飞将'
+      fixedCards: ['h19_chitu', 'h20_bajiao', 'h17_xiangyu'],
+      desc: '击败少年宫馆主陆峥唯一庆功礼 · 必出 2 件可凑阵营人数的 ⑦MR 传世灵宝 + 1 位 ⑥UR 人杰！'
     },
     {
       id: 'pack5_prov',
       name: '省赛黑金包',
-      sub: '第 5 包 · 限购 1/1 珍藏',
+      sub: '第 5 包 · 限购 1/1 满编决胜包',
+      count: 3,
       price: 60,
       priceText: '6元',
       unlockAct: 3,
@@ -136,12 +188,13 @@
       maxPurchases: 1,
       artSrc: 'assets/pack-v5-mecha.webp',
       fixedCards: ['h21_fenghuo', 'h22_bagua', 'b12_goldlion'],
-      desc: '江城省赛特供黑金封包 · 必出两大仙家灵宝与世家黄金战狮'
+      desc: '江城省赛特供黑金封包 · 补齐你主阵营满编人杰 + 未拥有 ⑦MR 仙家灵宝 + 黄金战狮！'
     },
     {
       id: 'pack6_destiny',
       name: '大夏国运神匣',
-      sub: '第 6 包 · 尘封三十年国运孤匣',
+      sub: '第 6 包 · 唯一 ⑧SSR 神佑百搭孤匣',
+      count: 4,
       price: 0,
       priceText: '国运开启',
       unlockAct: 4,
@@ -149,7 +202,7 @@
       maxPurchases: 1,
       artSrc: 'assets/pack-v6-destiny.webp',
       fixedCards: ['h23_wukong', 'h24_nezha', 'h25_yangjian', 'h26_xingtian'],
-      desc: '全游唯一产出 ⑧SSR 华夏神话真神！6,200 万全球直播下解封！'
+      desc: '全游唯一产出 4 位 ⑧SSR 华夏诸神（神佑大夏：百搭统领任意华夏历史阵营）！'
     }
   ];
 
@@ -163,6 +216,32 @@
       if (arr.length) return arr;
     }
     return fallback;
+  }
+
+  function getFactionMeta(factionId) {
+    const map = (host.V4Cards && host.V4Cards.FACTIONS) || FALLBACK_FACTIONS;
+    return map[factionId] || FALLBACK_FACTIONS[factionId] || { id: 'none', name: '无流派散卡', short: '散', color: '#8C92A4' };
+  }
+
+  function getRoleMeta(roleId) {
+    const map = (host.V4Cards && host.V4Cards.ROLES) || FALLBACK_ROLES;
+    return map[roleId] || FALLBACK_ROLES[roleId] || { id: 'none', name: '散修', short: '散', color: '#A9A6B2' };
+  }
+
+  function getScrollList() {
+    const raw = normalizeList(host.V4Cards && host.V4Cards.SCROLLS, FALLBACK_SCROLLS);
+    return raw.map((s) => {
+      const fb = FALLBACK_SCROLLS.find((x) => x.id === s.id);
+      return fb ? { ...fb, ...s } : s;
+    });
+  }
+
+  function getScrollById(id) {
+    if (!id) return null;
+    const direct = host.V4Cards?.SCROLL_MAP?.[id];
+    const fb = FALLBACK_SCROLLS.find((x) => x.id === id);
+    if (direct) return fb ? { ...fb, ...direct } : direct;
+    return getScrollList().find((s) => s.id === id) || fb || null;
   }
 
   function getRelicList() {
@@ -192,7 +271,11 @@
 
   function getRelicById(id) {
     if (!id) return null;
-    return getRelicList().find((r) => r.id === id) || FALLBACK_RELICS.find((r) => r.id === id) || null;
+    const mappedId = LEGACY_RELIC_ALIAS[id] || id;
+    const direct = host.V4Cards?.RELIC_MAP?.[id] || host.V4Cards?.RELIC_MAP?.[mappedId];
+    const fb = FALLBACK_RELICS.find((r) => r.id === mappedId || r.id === id);
+    if (direct) return fb ? { ...fb, ...direct } : direct;
+    return getRelicList().find((r) => r.id === id || r.id === mappedId) || fb || null;
   }
 
   function getModById(id) {
@@ -709,7 +792,7 @@
       unlockRewardText: '轰出 500万~1000万+ 终局神掌 · 定大夏百年国运无双！',
       intro: '雷霆主神使俯瞰苍穹：「六千两百万生灵瞩目！接下万神雷霆终阵，定大夏百年国运！」',
       clearedLine: '苍穹裂隙金光万丈——华夏真名响彻寰宇，大夏国运鼎盛百年！',
-      shortcutHint: '4首发配齐 SSR真神 + MR仙宝共鸣 + 5槽左加右乘，10秒猎人自动轮转轰穿 480万 HP！'
+      shortcutHint: '5席配齐 ⑧SSR 真神百搭统领华夏名将 + 5槽左加右乘传世信物，10秒猎人轰穿 480万 HP！'
     }
   ];
 
@@ -1139,7 +1222,16 @@
     if (!cardId) return false;
     const def = host.V4Cards?.CARD_MAP?.[cardId];
     if (def) return Boolean(def.isDisguisedCard || def.isFake);
-    return /^h(1[3-9]|2[0-6])_/.test(String(cardId));
+    return /^h(1[3-9]|2[0-9]|3[0-2])_/.test(String(cardId));
+  }
+
+  function sanitizeBondLevels(raw) {
+    const src = raw && typeof raw === 'object' ? raw : {};
+    const out = {};
+    for (const k of Object.keys(DEFAULT_BOND_LEVELS)) {
+      out[k] = Math.max(1, Math.round(Number(src[k]) || 1));
+    }
+    return out;
   }
 
   function makeCollectionEntry(cardId, overrides = {}) {
@@ -1195,6 +1287,8 @@
       collection: [],
       handIds: [],
       activeSlot: 0,
+      bondLevels: { ...DEFAULT_BOND_LEVELS },
+      scrollsUsed: 0,
       relics: [],           // 上限 5 槽，严格按数组顺序从左到右结算：左加右乘！
       purchasedPacks: [],   // 已拆卡包 ID（全流程仅 6 包，每包限 1 次）
       pendingGiftPacks: [], // 待开启的庆功赠匣 ID
@@ -1271,7 +1365,7 @@
 
     const validRelicIds = new Set(getRelicList().map((r) => r.id));
     const relics = Array.isArray(raw.relics)
-      ? Array.from(new Set(raw.relics.filter((id) => validRelicIds.has(id)))).slice(0, MAX_RELIC_SLOTS)
+      ? Array.from(new Set(raw.relics.map((id) => LEGACY_RELIC_ALIAS[id] || id).filter((id) => validRelicIds.has(id)))).slice(0, MAX_RELIC_SLOTS)
       : [];
 
     const nodeGrades = {};
@@ -1307,6 +1401,8 @@
       collection,
       handIds: validHand.slice(0, HAND_SIZE),
       activeSlot: clamp(Number(raw.activeSlot) || 0, 0, Math.max(0, Math.min(HAND_SIZE - 1, validHand.length - 1))),
+      bondLevels: sanitizeBondLevels(raw.bondLevels),
+      scrollsUsed: Math.max(0, Math.round(Number(raw.scrollsUsed) || 0)),
       relics,
       purchasedPacks: Array.isArray(raw.purchasedPacks) ? Array.from(new Set(raw.purchasedPacks)) : [],
       pendingGiftPacks: Array.isArray(raw.pendingGiftPacks) ? Array.from(new Set(raw.pendingGiftPacks)) : [],
@@ -1371,12 +1467,21 @@
     return fresh;
   }
 
-  /* ==================== 跳过开局教学快捷初始化（二周目老手秒开打） ==================== */
-  function fastForwardOpening(state, awakenZhuge = true) {
+  /* ==================== 跳过开局教学快捷初始化（5卡初始席，支持二周目随机三大阵营导师） ==================== */
+  function fastForwardOpening(state, awakenStarter = true, opts = {}) {
     if (!state) return null;
-    const starterIds = ['h13_zhuge', 'b01_sparrow', 'b02_turtle', 'b03_frog'];
+    const mentors = ['h13_zhuge', 'h28_zhangliang', 'h29_mulan'].filter((id) => !host.V4Cards?.CARD_MAP || Boolean(host.V4Cards.CARD_MAP[id]));
+    const pickedMentor = opts.randomStarter && mentors.length > 1
+      ? mentors[Math.floor(Math.random() * mentors.length)]
+      : 'h13_zhuge';
+    const starterIds = [pickedMentor, 'b01_sparrow', 'b02_turtle', 'b03_frog', 'b04_bear'];
     for (const cid of starterIds) {
-      addCardToCollection(state, cid, { awakened: cid === 'h13_zhuge' ? !!awakenZhuge : true });
+      const isMentor = isCardDisguised(cid);
+      addCardToCollection(state, cid, { awakened: isMentor ? !!awakenStarter : true });
+      if (isMentor && awakenStarter) {
+        const ent = getCollectionEntry(state, cid);
+        if (ent) { ent.awakened = true; ent.peelStage = 1; }
+      }
     }
     if (!state.purchasedPacks.includes('pack1_coop')) {
       state.purchasedPacks.push('pack1_coop');
@@ -1384,9 +1489,303 @@
     state.handIds = starterIds.slice(0, HAND_SIZE);
     state.activeSlot = 0;
     state.openingDone = true;
-    if (awakenZhuge) state.tutorialDone = true;
+    if (awakenStarter) state.tutorialDone = true;
     saveState(state);
     return state;
+  }
+
+  /* ==================== 《小丑牌》式 5 卡牌型羁绊评估封装 + 兵书升级仪式 ==================== */
+  function buildLineupEntries(state, handIdsOverride) {
+    const ids = Array.isArray(handIdsOverride)
+      ? handIdsOverride.slice(0, HAND_SIZE)
+      : (state?.handIds || []).slice(0, HAND_SIZE);
+    return ids.map((cid, slotIdx) => {
+      const entry = getCollectionEntry(state, cid);
+      const def = host.V4Cards?.CARD_MAP?.[cid] || null;
+      const awakened = entry
+        ? Boolean(entry.awakened || (entry.peelStage || 0) >= 1)
+        : !isCardDisguised(cid);
+      return {
+        slotIdx,
+        cardId: cid,
+        id: cid,
+        def,
+        awakened,
+        peelStage: awakened ? 1 : 0,
+        modId: entry?.modId || null
+      };
+    });
+  }
+
+  function fallbackEvaluateLineupBonds(lineupEntries, rawLevels) {
+    const levels = sanitizeBondLevels(rawLevels);
+    const counts = { beast: 0, sanguo: 0, chuhan: 0, junhun: 0, shenming: 0 };
+    const roleCounts = { vanguard: 0, strategist: 0, raider: 0, treasure: 0 };
+    let wildGods = 0;
+    let wildRelics = 0;
+    const slotFactions = [];
+    const slotRoles = [];
+
+    lineupEntries.forEach((item, idx) => {
+      const def = item?.def || host.V4Cards?.CARD_MAP?.[item?.cardId];
+      const dis = def ? Boolean(def.isDisguisedCard || def.isFake) : isCardDisguised(item?.cardId);
+      const awk = item?.awakened !== undefined ? Boolean(item.awakened) : !dis;
+      if (!def || (dis && !awk)) {
+        slotFactions[idx] = 'none';
+        slotRoles[idx] = 'none';
+        return;
+      }
+      const fac = def.faction || (String(def.id || '').startsWith('b') ? 'beast' : 'none');
+      const rl = def.role || 'none';
+      slotFactions[idx] = fac;
+      slotRoles[idx] = rl;
+      if (counts[fac] !== undefined) counts[fac]++;
+      if (roleCounts[rl] !== undefined) roleCounts[rl]++;
+      if (def.isWildFaction || fac === 'shenming') wildGods++;
+      else if (def.isRelicWild) wildRelics++;
+    });
+
+    // 找人数最多的华夏历史阵营（三国/楚汉/军魂）承接百搭真神与百搭灵宝
+    const histKeys = ['sanguo', 'chuhan', 'junhun'];
+    let bestHist = 'sanguo';
+    let bestHistRaw = -1;
+    for (const hk of histKeys) {
+      if (counts[hk] > bestHistRaw) {
+        bestHistRaw = counts[hk];
+        bestHist = hk;
+      }
+    }
+    const effCounts = { ...counts };
+    if (bestHistRaw > 0) {
+      effCounts[bestHist] = Math.min(5, counts[bestHist] + wildGods + wildRelics);
+    }
+
+    let primaryFaction = 'none';
+    let primaryCount = 0;
+    const checkOrder = ['shenming', 'sanguo', 'chuhan', 'junhun', 'beast'];
+    for (const fk of checkOrder) {
+      const c = effCounts[fk] || 0;
+      if (c >= 2 && c > primaryCount) {
+        primaryCount = c;
+        primaryFaction = fk;
+      }
+    }
+
+    let activeRole = null;
+    let activeRoleCount = 0;
+    for (const rk of ['vanguard', 'strategist', 'raider']) {
+      if (roleCounts[rk] >= 2 && roleCounts[rk] > activeRoleCount) {
+        activeRole = rk;
+        activeRoleCount = roleCounts[rk];
+      }
+    }
+
+    const primaryLevel = primaryFaction !== 'none' ? (levels[primaryFaction] || 1) : 1;
+    const tierChipsTable = primaryFaction === 'beast'
+      ? { 2: 20, 3: 45, 4: 75, 5: 115 }
+      : { 2: 40, 3: 85, 4: 145, 5: 230 };
+    const tierMultTable = primaryFaction === 'beast'
+      ? { 2: 1.2, 3: 2.5, 4: 4.2, 5: 6.8 }
+      : { 2: 2.0, 3: 4.5, 4: 8.0, 5: 13.0 };
+
+    const lvStepChips = primaryFaction === 'shenming' ? 100 : primaryFaction === 'beast' ? 35 : 65;
+    const lvStepMult = primaryFaction === 'shenming' ? 4.0 : primaryFaction === 'beast' ? 1.5 : 2.8;
+
+    let bondBaseChips = primaryCount >= 2 ? (tierChipsTable[Math.min(5, primaryCount)] || 40) + (primaryLevel - 1) * lvStepChips : 0;
+    let bondBaseMult = primaryCount >= 2 ? (tierMultTable[Math.min(5, primaryCount)] || 2.0) + (primaryLevel - 1) * lvStepMult : 0;
+
+    if (activeRole && activeRoleCount >= 2) {
+      const rLv = levels.role || 1;
+      bondBaseChips += (activeRoleCount - 1) * 20 + (rLv - 1) * 50;
+      bondBaseMult += (activeRoleCount - 1) * 1.2 + (rLv - 1) * 2.2;
+    }
+    bondBaseMult = Number(bondBaseMult.toFixed(2));
+
+    const isDualBond = primaryCount >= 2 && activeRoleCount >= 2;
+    const suffixMap = { 2: '双星联手', 3: '三杰鼎立', 4: '四方虎贲', 5: '将星满堂' };
+    const facMeta = getFactionMeta(primaryFaction);
+    const roleMeta = activeRole ? getRoleMeta(activeRole) : null;
+
+    let handTypeTitle = '散兵游勇 · 无羁绊';
+    if (primaryFaction === 'shenming' && primaryCount >= 4) {
+      handTypeTitle = '华夏诸神 · 万神镇世';
+    } else if (primaryCount >= 2) {
+      handTypeTitle = `${facMeta.name} · ${suffixMap[Math.min(5, primaryCount)] || '同袍列阵'}`;
+    } else if (activeRole && activeRoleCount >= 2) {
+      handTypeTitle = `跨代同袍 · ${activeRoleCount}${roleMeta.name}齐出`;
+    }
+
+    const activeMemberSlots = [];
+    lineupEntries.forEach((item, idx) => {
+      const def = item?.def || host.V4Cards?.CARD_MAP?.[item?.cardId];
+      const sf = slotFactions[idx];
+      const sr = slotRoles[idx];
+      if (sf === 'none') return;
+      const hitFac = primaryCount >= 2 && (
+        sf === primaryFaction ||
+        Boolean(def?.isWildFaction) ||
+        (Boolean(def?.isRelicWild) && histKeys.includes(primaryFaction))
+      );
+      const hitRole = Boolean(activeRole && sr === activeRole);
+      if (hitFac || hitRole || sf === 'shenming') activeMemberSlots.push(idx);
+    });
+
+    const activeBadges = [];
+    if (primaryCount >= 2) {
+      activeBadges.push({
+        id: primaryFaction,
+        label: `${facMeta.short}${primaryCount}`,
+        count: primaryCount,
+        level: primaryLevel,
+        color: facMeta.color,
+        desc: facMeta.perk || ''
+      });
+    }
+    if (wildGods > 0 && primaryFaction !== 'shenming') {
+      activeBadges.push({
+        id: 'shenming_wild',
+        label: `神佑+${wildGods}`,
+        count: wildGods,
+        level: levels.shenming || 1,
+        color: '#FFD43B',
+        desc: '⑧SSR 真神百搭统领当前华夏历史阵营'
+      });
+    }
+    if (activeRole && activeRoleCount >= 2 && roleMeta) {
+      activeBadges.push({
+        id: activeRole,
+        label: `${roleMeta.short}${activeRoleCount}`,
+        count: activeRoleCount,
+        level: levels.role || 1,
+        color: roleMeta.color,
+        desc: roleMeta.desc || ''
+      });
+    }
+
+    return {
+      handTypeTitle,
+      primaryFaction,
+      primaryCount,
+      primaryLevel,
+      activeRole,
+      activeRoleCount,
+      godCount: wildGods,
+      isDualBond,
+      bondBaseChips,
+      bondBaseMult,
+      activeMemberSlots,
+      activeBadges
+    };
+  }
+
+  function evaluateCurrentBonds(state, handIdsOverride) {
+    const entries = buildLineupEntries(state, handIdsOverride);
+    const levels = sanitizeBondLevels(state?.bondLevels);
+    if (host.V4Cards && typeof host.V4Cards.evaluateLineupBonds === 'function') {
+      try {
+        const res = host.V4Cards.evaluateLineupBonds(entries, levels);
+        if (res && typeof res === 'object') return res;
+      } catch (_) {}
+    }
+    return fallbackEvaluateLineupBonds(entries, levels);
+  }
+
+  function getPreferredFaction(state) {
+    if (!state) return null;
+    const score = { sanguo: 0, chuhan: 0, junhun: 0 };
+    const handSet = new Set(state.handIds || []);
+    for (const e of state.collection || []) {
+      const def = host.V4Cards?.CARD_MAP?.[e.cardId];
+      const fac = def?.faction || (
+        ['h13_zhuge', 'h14_guanyu', 'h27_zhaoyun', 'h18_lvbu', 'h19_chitu'].includes(e.cardId) ? 'sanguo'
+          : ['h28_zhangliang', 'h15_huo', 'h16_hanxin', 'h17_xiangyu'].includes(e.cardId) ? 'chuhan'
+            : ['h29_mulan', 'h30_qinqiong', 'h31_baiqi', 'h32_yuefei'].includes(e.cardId) ? 'junhun'
+              : null
+      );
+      if (fac && score[fac] !== undefined) {
+        score[fac] += handSet.has(e.cardId) ? 2.2 : 1.0;
+      }
+    }
+    let best = null;
+    let bestVal = 0;
+    for (const k of ['sanguo', 'chuhan', 'junhun']) {
+      if (score[k] > bestVal) {
+        bestVal = score[k];
+        best = k;
+      }
+    }
+    return best;
+  }
+
+  function applyScrollUpgrade(state, scrollId) {
+    if (!state || !scrollId) return { ok: false, msg: '无效兵书策论' };
+    const sc = getScrollById(scrollId);
+    if (!sc) return { ok: false, msg: '未找到兵书定义' };
+    state.bondLevels = sanitizeBondLevels(state.bondLevels);
+
+    const rawName = String(sc.name || '兵书策论');
+    const cleanTitle = rawName.startsWith('《') ? rawName : `《${rawName}》`;
+    const targetKey = sc.targetKey || sc.targetFaction || sc.target || sc.faction || (
+      sc.id === 'sc_sanguo' ? 'sanguo'
+        : sc.id === 'sc_chuhan' ? 'chuhan'
+          : sc.id === 'sc_junhun' ? 'junhun'
+            : sc.id === 'sc_role' ? 'role'
+              : sc.id === 'sc_destiny' ? 'all_huaxia'
+                : 'beast'
+    );
+
+    const addChips = Number(sc.addChips || sc.addChipsPerLv || sc.chipsPerLv || sc.bonusChips) || (targetKey === 'all_huaxia' ? 100 : targetKey === 'role' ? 50 : targetKey === 'beast' ? 35 : 65);
+    const addMult = Number(sc.addMult || sc.addMultPerLv || sc.multPerLv || sc.bonusMult) || (targetKey === 'all_huaxia' ? 4.0 : targetKey === 'role' ? 2.2 : targetKey === 'beast' ? 1.5 : 2.8);
+
+    let upgradedKeys = [];
+    let targetLabel = sc.targetLabel || '';
+    let fromLv = 1;
+    let toLv = 2;
+
+    if (targetKey === 'all_huaxia' || targetKey === 'all' || sc.id === 'sc_destiny') {
+      const rawBonds = Array.isArray(sc.targetBonds) && sc.targetBonds.length ? sc.targetBonds : sc.targets;
+      upgradedKeys = Array.isArray(rawBonds) && rawBonds.length
+        ? rawBonds.filter((k) => state.bondLevels[k] !== undefined)
+        : ['sanguo', 'chuhan', 'junhun', 'shenming'];
+      const pref = getPreferredFaction(state) || 'sanguo';
+      fromLv = state.bondLevels[pref] || 1;
+      for (const k of upgradedKeys) {
+        state.bondLevels[k] = (state.bondLevels[k] || 1) + 1;
+      }
+      toLv = state.bondLevels[pref] || (fromLv + 1);
+      targetLabel = targetLabel || '全华夏阵营与真神';
+    } else {
+      const key = state.bondLevels[targetKey] !== undefined ? targetKey : 'sanguo';
+      upgradedKeys = [key];
+      fromLv = state.bondLevels[key] || 1;
+      state.bondLevels[key] = fromLv + 1;
+      toLv = state.bondLevels[key];
+      if (!targetLabel) {
+        targetLabel = key === 'role'
+          ? '猛将/谋圣/奇袭'
+          : (getFactionMeta(key)?.name || key);
+      }
+    }
+
+    state.scrollsUsed = (state.scrollsUsed || 0) + 1;
+    saveState(state);
+
+    const bannerText = `${cleanTitle}生效！【${targetLabel}】Lv.${fromLv} ➔ Lv.${toLv}！（起手 +${addChips}底分 · +${addMult.toFixed(1)}倍率）`;
+    return {
+      ok: true,
+      scroll: sc,
+      scrollId: sc.id,
+      scrollName: cleanTitle,
+      targetKey,
+      targetLabel,
+      upgradedKeys,
+      fromLv,
+      toLv,
+      addChips,
+      addMult,
+      color: sc.color || '#FFD43B',
+      bannerText
+    };
   }
 
   /* ==================== 卡牌收录、真名觉醒与首发整备 ==================== */
@@ -1561,27 +1960,84 @@
     return true;
   }
 
-  /* ==================== 5 槽压桌旧物（左加右乘自由调序 & 半价出售）与小卖部在售 3 件 ==================== */
+  /* ==================== 5 槽传世信物竹盘（左加右乘自由调序 & 半价出售）与小卖部在售（信物+兵书+改卡贴） ==================== */
+  function pickRecommendedScroll(state) {
+    const curAct = Math.max(1, Number(state?.act) || 1);
+    const bonds = evaluateCurrentBonds(state);
+    const prefFac = getPreferredFaction(state) || (['sanguo', 'chuhan', 'junhun'].includes(bonds.primaryFaction) ? bonds.primaryFaction : null);
+    const scrolls = getScrollList().filter((s) => (s.unlockAct || 1) <= curAct);
+    if (!scrolls.length) return FALLBACK_SCROLLS[1];
+
+    // 72% 高概率刷出契合玩家当前主力阵营/定位或九州封神榜的兵书，升级爽感拉满！
+    const candidates = [];
+    if (curAct >= 3) {
+      const dest = scrolls.find((s) => s.id === 'sc_destiny');
+      if (dest) candidates.push(dest);
+    }
+    if (prefFac) {
+      const facScroll = scrolls.find((s) => s.id === `sc_${prefFac}` || s.targetKey === prefFac || s.target === prefFac);
+      if (facScroll) candidates.push(facScroll, facScroll);
+    }
+    if (bonds.activeRole) {
+      const roleSc = scrolls.find((s) => s.id === 'sc_role' || s.targetKey === 'role');
+      if (roleSc) candidates.push(roleSc);
+    }
+    if (bonds.primaryFaction === 'beast' && curAct === 1 && !prefFac) {
+      const beastSc = scrolls.find((s) => s.id === 'sc_beast');
+      if (beastSc) candidates.push(beastSc);
+    }
+    const pool = (candidates.length > 0 && Math.random() < 0.78) ? candidates : scrolls;
+    return pool[Math.floor(Math.random() * pool.length)] || scrolls[0];
+  }
+
+  function pickRecommendedRelic(state, excludeIds = []) {
+    const curAct = Math.max(1, Number(state?.act) || 1);
+    const owned = new Set([...(state?.relics || []), ...excludeIds]);
+    const avail = getRelicList().filter((r) => (r.unlockAct || 1) <= Math.min(3, curAct + 1) && !owned.has(r.id));
+    if (!avail.length) return null;
+
+    const bonds = evaluateCurrentBonds(state);
+    const prefFac = getPreferredFaction(state) || bonds.primaryFaction;
+    const matched = avail.filter((r) =>
+      (prefFac && r.faction === prefFac) ||
+      (bonds.activeRole && r.role === bonds.activeRole) ||
+      (bonds.isDualBond && r.id === 'j12_jiuzhou') ||
+      (bonds.primaryLevel >= 2 && r.id === 'j11_yuxi')
+    );
+
+    const pool = (matched.length > 0 && Math.random() < 0.74) ? matched : avail;
+    return pool[Math.floor(Math.random() * pool.length)] || avail[0];
+  }
+
   function refreshShopStock(state) {
     if (!state) return [];
-    const curAct = Math.max(1, Number(state.act) || 1);
-    const ownedRelics = new Set(state.relics || []);
-    const availRelics = getRelicList().filter((r) => (r.unlockAct || 1) <= Math.min(3, curAct + (curAct === 1 ? 0 : 0)) && !ownedRelics.has(r.id));
-    const fallbackRelics = getRelicList().filter((r) => (r.unlockAct || 1) <= Math.max(2, curAct) && !ownedRelics.has(r.id));
-    const pool = availRelics.length >= 2 ? availRelics : fallbackRelics;
-
-    const shuffledR = pool.slice().sort(() => Math.random() - 0.5);
     const stock = [];
-    for (const r of shuffledR.slice(0, 2)) {
+
+    // 货位 1：契合当前阵营的传世信物 (Joker)
+    const pickedRelic = pickRecommendedRelic(state);
+    if (pickedRelic) {
       stock.push({
-        slotId: `stock_relic_${r.id}`,
+        slotId: `stock_relic_${pickedRelic.id}`,
         kind: 'relic',
-        itemId: r.id,
-        price: r.price || 10,
+        itemId: pickedRelic.id,
+        price: pickedRelic.price || 10,
         sold: false
       });
     }
 
+    // 货位 2：兵书策论 (Planet 永久升级阵营羁绊 Lv！)
+    const pickedScroll = pickRecommendedScroll(state);
+    if (pickedScroll) {
+      stock.push({
+        slotId: `stock_scroll_${pickedScroll.id}`,
+        kind: 'scroll',
+        itemId: pickedScroll.id,
+        price: pickedScroll.price || 12,
+        sold: false
+      });
+    }
+
+    // 货位 3：手工改卡贴纸 (Mod)
     const mods = getModList();
     const pickedMod = mods[Math.floor(Math.random() * mods.length)] || mods[0];
     if (pickedMod) {
@@ -1594,16 +2050,18 @@
       });
     }
 
-    // 若未拥有旧物不足 2 件，补第二张不同改卡贴纸凑齐 3 件柜台货
-    if (stock.length < 3 && mods.length > 1) {
-      const secondMod = mods.find((m) => m.id !== pickedMod?.id) || mods[1];
-      stock.push({
-        slotId: `stock_mod2_${secondMod.id}`,
-        kind: 'mod',
-        itemId: secondMod.id,
-        price: secondMod.price || 5,
-        sold: false
-      });
+    // 若信物已全部集齐导致不足 3 件，补第 2 卷不同兵书策论
+    if (stock.length < 3) {
+      const extraScroll = getScrollList().find((s) => s.id !== pickedScroll?.id) || FALLBACK_SCROLLS[4];
+      if (extraScroll) {
+        stock.splice(1, 0, {
+          slotId: `stock_scroll2_${extraScroll.id}`,
+          kind: 'scroll',
+          itemId: extraScroll.id,
+          price: extraScroll.price || 12,
+          sold: false
+        });
+      }
     }
 
     state.shopStock = stock.slice(0, 3);
@@ -1678,44 +2136,54 @@
   }
 
   function rollDraftChoices(state) {
-    const curAct = Math.max(1, Number(state?.act) || 1);
-    const ownedRelics = new Set(state?.relics || []);
-    const availRelics = getRelicList()
-      .filter((r) => (r.unlockAct || 1) <= Math.min(3, curAct + 1) && !ownedRelics.has(r.id))
-      .sort(() => Math.random() - 0.5);
-
     const choices = [];
+    const levels = sanitizeBondLevels(state?.bondLevels);
 
-    // 优先提供 2 件压桌旧物（1 件左排 +加区，1 件右排 ×独立乘区，若某类已拿完则自动顺延）
-    const addCand = availRelics.find((r) => r.kind === 'add');
-    const xCand = availRelics.find((r) => r.kind === 'xmult' && r.id !== addCand?.id);
-    const pickedRelics = [addCand, xCand].filter(Boolean);
-    for (const r of availRelics) {
-      if (pickedRelics.length >= 2) break;
-      if (!pickedRelics.some((p) => p.id === r.id)) pickedRelics.push(r);
-    }
-
-    for (const r of pickedRelics) {
+    // 1. 固定第 1 项：契合你当前阵营/定位的传世信物 (Joker)
+    const r = pickRecommendedRelic(state);
+    if (r) {
       choices.push({
         id: `draft_relic_${r.id}`,
         type: 'relic',
         relicKind: r.kind,
-        categoryLabel: r.kind === 'xmult' ? '压桌旧物 · 右排×连乘' : '压桌旧物 · 左排+加区',
+        categoryLabel: r.kind === 'xmult' ? '传世信物 · 右排×独立乘' : '传世信物 · 左排+加倍率',
         badge: r.kind === 'xmult' ? '×独立乘' : '+加倍率',
         color: r.color || (r.kind === 'xmult' ? '#FF2E4C' : '#3CE8D5'),
         title: r.name,
-        subtitle: r.kind === 'xmult' ? '建议摆竹盘右侧放大总伤' : '建议摆竹盘左侧堆高基础倍率',
+        subtitle: r.kind === 'xmult' ? '占顶栏竹盘右侧放大总伤' : '占顶栏竹盘左侧堆高倍率',
         desc: r.desc,
         relicId: r.id
       });
     }
 
-    // 提供手工改卡贴纸选项（补足至 3 项）
+    // 2. 固定第 2 项：兵书策论 (Planet —— 即选即永久升级阵营羁绊等级，不占槽位！)
+    const sc = pickRecommendedScroll(state);
+    if (sc) {
+      const tKey = sc.targetKey || sc.target || (sc.id === 'sc_destiny' ? 'all_huaxia' : sc.id.replace('sc_', ''));
+      const curLv = tKey === 'all_huaxia'
+        ? (levels[getPreferredFaction(state) || 'sanguo'] || 1)
+        : (levels[tKey] || 1);
+      const tLabel = sc.targetLabel || (tKey === 'all_huaxia' ? '全华夏阵营' : tKey === 'role' ? '定位羁绊' : getFactionMeta(tKey).name);
+      const rawName = String(sc.name || '兵书策论');
+      const cleanName = rawName.startsWith('《') ? rawName : `《${rawName}》`;
+      choices.push({
+        id: `draft_scroll_${sc.id}`,
+        type: 'scroll',
+        categoryLabel: '兵书策论 · 永久升级羁绊(不占槽)',
+        badge: `Lv.${curLv}➔Lv.${curLv + 1}`,
+        color: sc.color || '#FFD43B',
+        title: cleanName,
+        subtitle: `【${tLabel}】即刻升阶`,
+        desc: sc.desc,
+        scrollId: sc.id
+      });
+    }
+
+    // 3. 固定第 3 项：手工改卡贴纸 (Mod)
     const mods = getModList().slice().sort(() => Math.random() - 0.5);
     const handEntries = (state?.handIds || []).map((id) => getCollectionEntry(state, id)).filter(Boolean);
-    let modIdx = 0;
-    while (choices.length < 3 && modIdx < mods.length) {
-      const m = mods[modIdx++];
+    const m = mods[0];
+    if (m) {
       const targetEntry = handEntries.find((e) => e.modId !== m.id) || handEntries[0] || state?.collection?.[0];
       const targetId = targetEntry?.cardId || 'h13_zhuge';
       const targetTitle = getCardDisplayTitle(targetId, targetEntry);
@@ -1724,7 +2192,7 @@
         type: 'mod',
         categoryLabel: '手工改卡贴纸',
         badge: m.short || '贴纸',
-        color: m.color || '#FFD43B',
+        color: m.color || '#3CE8D5',
         title: m.name,
         subtitle: `贴上「${targetTitle}」卡角`,
         desc: m.desc,
@@ -1734,19 +2202,35 @@
       });
     }
 
-    // 极端兜底：满旧物时给零花钱红包
+    // 满信物时第 1 项兜底补另一卷兵书策论或红包
     while (choices.length < 3) {
-      choices.push({
-        id: `draft_cash_${choices.length}`,
-        type: 'cash',
-        categoryLabel: '街坊打赏红包',
-        badge: '+1元5毛',
-        color: '#FFD43B',
-        title: '观众喝彩打赏',
-        subtitle: '直接落袋钱包',
-        desc: '立得 1元5毛 零花钱，去沈婆婆柜台抢购限购珍藏包！',
-        cashMao: 15
-      });
+      const altScroll = getScrollList().find((s) => !choices.some((c) => c.scrollId === s.id));
+      if (altScroll) {
+        const rawName = String(altScroll.name || '兵书策论');
+        choices.unshift({
+          id: `draft_scroll_alt_${altScroll.id}`,
+          type: 'scroll',
+          categoryLabel: '兵书策论 · 永久升级羁绊(不占槽)',
+          badge: 'Lv+1',
+          color: altScroll.color || '#FFD43B',
+          title: rawName.startsWith('《') ? rawName : `《${rawName}》`,
+          subtitle: '即刻永久提升起手底分与倍率',
+          desc: altScroll.desc,
+          scrollId: altScroll.id
+        });
+      } else {
+        choices.push({
+          id: `draft_cash_${choices.length}`,
+          type: 'cash',
+          categoryLabel: '街坊打赏红包',
+          badge: '+1元5毛',
+          color: '#FFD43B',
+          title: '观众喝彩打赏',
+          subtitle: '直接落袋钱包',
+          desc: '立得 1元5毛 零花钱，去沈婆婆柜台抢购限购珍藏包与兵书！',
+          cashMao: 15
+        });
+      }
     }
 
     return choices.slice(0, 3);
@@ -1754,6 +2238,18 @@
 
   function applyDraftChoice(state, choice, opts = {}) {
     if (!choice || !choice.type) return { applied: false, summary: '无效选项' };
+
+    if (choice.type === 'scroll' && choice.scrollId) {
+      const up = applyScrollUpgrade(state, choice.scrollId);
+      if (!up.ok) return { applied: false, summary: up.msg || '兵书升级失败' };
+      return {
+        applied: true,
+        type: 'scroll',
+        scrollId: choice.scrollId,
+        scrollResult: up,
+        summary: up.bannerText
+      };
+    }
 
     if (choice.type === 'relic' && choice.relicId) {
       const res = addRelicToTray(state, choice.relicId, opts.replaceIdx !== undefined ? opts.replaceIdx : -1);
@@ -1765,10 +2261,10 @@
           applied: true,
           type: 'relic',
           relicId: choice.relicId,
-          summary: `换上「${choice.title}」（旧物折现 +${formatMoney(res.refundMao)}）！`
+          summary: `换上「${choice.title}」（旧件折现 +${formatMoney(res.refundMao)}）！`
         };
       }
-      return { applied: true, type: 'relic', relicId: choice.relicId, summary: `压桌竹盘新增「${choice.title}」！` };
+      return { applied: true, type: 'relic', relicId: choice.relicId, summary: `压桌竹盘新增传世信物「${choice.title}」！` };
     }
 
     if (choice.type === 'mod' && choice.modId) {
@@ -1827,13 +2323,15 @@
     }
     state.secretsOpened.shopIronBox = true;
     const owned = new Set(state.relics || []);
-    const xPool = ['j09_magnet', 'j10_cracker', 'j08_chalk', 'j11_bracer'];
-    const pickId = xPool.find((id) => !owned.has(id));
+    const pref = getPreferredFaction(state);
+    const prefRelic = pref === 'sanguo' ? 'j08_dongfeng' : pref === 'chuhan' ? 'j09_beishui' : pref === 'junhun' ? 'j10_jingu' : null;
+    const xPool = [prefRelic, 'j08_dongfeng', 'j09_beishui', 'j10_jingu', 'j11_yuxi', 'j12_jiuzhou'].filter(Boolean);
+    const pickId = xPool.find((id) => !owned.has(id) && Boolean(getRelicById(id)));
     let rewardText = '';
     if (pickId && (state.relics || []).length < MAX_RELIC_SLOTS) {
       const r = getRelicById(pickId);
       addRelicToTray(state, pickId);
-      rewardText = `免费获得稀有右排独立乘旧物【${r?.name || pickId}】并摆上竹盘！`;
+      rewardText = `免费获得稀有右排独立乘传世信物【${r?.name || pickId}】并摆上竹盘！`;
     } else {
       state.moneyMao = (state.moneyMao || 0) + 30;
       rewardText = '压桌竹盘已满，箱内古币折算 +3元 零花钱入袋！';
@@ -2372,6 +2870,7 @@
     POT_MULTIPLIERS,
     MAX_RELIC_SLOTS,
     HAND_SIZE,
+    DEFAULT_BOND_LEVELS,
     GRADE_ORDER,
     BATTLE_GRADES,
     RECORD_LABELS,
@@ -2385,11 +2884,23 @@
     MAP_PATHS,
     DISTANT_LANDMARKS,
     LANDMARK_MAP,
+    FALLBACK_FACTIONS,
+    FALLBACK_ROLES,
+    FALLBACK_SCROLLS,
     FALLBACK_RELICS,
     FALLBACK_MODS,
     FALLBACK_PACKS,
 
     getRivalPortrait,
+    getFactionMeta,
+    getRoleMeta,
+    getScrollList,
+    getScrollById,
+    sanitizeBondLevels,
+    buildLineupEntries,
+    evaluateCurrentBonds,
+    getPreferredFaction,
+    applyScrollUpgrade,
     createInitialState,
     sanitizeState,
     loadState,

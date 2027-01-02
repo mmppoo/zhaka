@@ -1,9 +1,9 @@
-/* 《这卡我炸定了》v6.0.0 · 全流程「仅 6 包高珍惜卡包」引擎、金红慢撕仪式 & 零像素回读真名揭印
+/* 《这卡我炸定了》v7.0.0 · 全流程「仅 6 包高珍惜 · 智能阵营倾向随机盲包」引擎、金红慢撕仪式 & 零像素回读真名揭印
  * 核心铁律：
- * 1) 全流程仅 6 包（pack1_coop / pack2_yard / pack3_street / pack4_curio / pack5_prov / pack6_destiny）；
- * 2) 每包 maxPurchases: 1，拆出卡片 100% 固定精选不重复；
- * 3) 前 5 包 SSR 产出率严格 0.00%，唯独第 6 包【大夏国运神匣】产出 4 张 ⑧SSR 华夏神话真神！
- * 4) 100% 零像素回读 API，纯离线 file:// 双击零跨域报错；内置黑金龙纹神匣等全矢量封绘兜底。
+ * 1) 全流程严格仅 6 包（pack1_coop / pack2_yard / pack3_street / pack4_curio / pack5_prov / pack6_destiny），maxPurchases: 1；
+ * 2) 从死板固定卡升级为「智能阵营倾向随机盲包」：根据玩家已拥有历史阵营最多人数（或 opts.preferredFaction）按 ~65% 高权重倾斜抽取同阵营未拥有兄弟，既每把随机不重样、又极易爽快凑齐 3~4+ 同阵营大羁绊；
+ * 3) 100% 不出已拥有重复卡！前 5 包 SSR 产出率严格 0.00% 硬件铁闸，唯独第 6 包【大夏国运神匣】产出 4 位 ⑧SSR 华夏诸神！
+ * 4) 100% 零像素回读 API，纯离线 file:// 双击零跨域报错。
  */
 (function (host) {
   'use strict';
@@ -12,19 +12,22 @@
   const fonts = '"PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",sans-serif';
   const serifFonts = '"Songti SC","STSong","Noto Serif CJK SC","SimSun",serif';
 
-  const PITY_THRESHOLD = 1; // v6 每包皆为唯一限购高珍惜精选包，张张必出核心真灵
+  const PITY_THRESHOLD = 1;
   const JACKPOT_GRADES = ['HR', 'UR', 'MR', 'SSR'];
-  const SUSPENSE_DURATION = 1.25; // 高阶真灵慢搓/翻牌心跳升温时长（秒）
+  const SUSPENSE_DURATION = 1.25;
+  const HISTORY_FACTIONS = ['sanguo', 'chuhan', 'junhun'];
+  const STARTER_MENTOR_IDS = ['h13_zhuge', 'h28_zhangliang', 'h29_mulan'];
+  const FACTION_BIAS_WEIGHT = 0.65; // ~65% 智能主阵营倾向权重
 
-  /* ==================== 1. 全流程「仅 6 包高珍惜卡包」契约定义 ==================== */
+  /* ==================== 1. 全流程「仅 6 包高珍惜智能盲包」契约定义 ==================== */
   const PACK_TYPES = [
     {
       id: 'pack1_coop',
-      sub: '第一幕 · 沈婆婆小卖部 / 开局合买启蒙包',
+      sub: '第一幕 · 沈婆婆小卖部 / 开局合买 5 席启蒙包',
       name: '合买灵砂包',
       price: 0,
       priceText: '合买剧情',
-      count: 4,
+      count: 5,
       unlockAct: 1,
       maxPurchases: 1,
       shopVisible: false,
@@ -32,18 +35,18 @@
       isDestinyPack: false,
       ssrExcluded: true,
       ssrRate: 0,
-      fixedCardIds: ['b01_sparrow', 'b02_turtle', 'b03_frog', 'h13_zhuge'],
+      fixedCardIds: ['b01_sparrow', 'b02_turtle', 'b03_frog', 'b04_bear', 'h13_zhuge'],
       art: 'assets/pack-v5-basic.webp',
       artSrc: 'assets/pack-v5-basic.webp',
       fallbackArt: 'pack',
-      theme: { bg0: '#3b2416', bg1: '#17100c', trim: '#e8b86d', seal: '#c93b2b', badge: '启蒙灵砂' },
-      allowedGrades: ['N', 'HR'],
+      theme: { bg0: '#3b2416', bg1: '#17100c', trim: '#e8b86d', seal: '#c93b2b', badge: '启蒙五席' },
+      allowedGrades: ['N', 'R', 'HR'],
       jackpotGrades: ['HR'],
-      guarantee: '限拆 1/1 · 3张启蒙兽卡 + 1张蒙尘古画（0% SSR）',
-      note: '与发小阿满凑零花钱买下的第 1 包灵砂盲包 · 世人嫌弃的古画暗藏卧龙真名',
+      guarantee: '限拆 1/1 · 4张基础兽卡 + 1张阵营开山名将凑满5席（0% SSR）',
+      note: '与阿满合买的第 1 包灵砂包 · 教学局必出卧龙诸葛亮，重开/跳过教学随机三大阵营导师',
       rates: [
-        { label: '①N 启蒙凡俗兽卡 ×3', pct: '75%' },
-        { label: '蒙尘华夏名将古画 ×1', pct: '25%' },
+        { label: '①N~②R 启蒙凡兽 ×4', pct: '80%' },
+        { label: '⑤HR 蒙尘开山名将 ×1', pct: '20%' },
         { label: '⑧SSR 神话真神', pct: '0.00%' }
       ]
     },
@@ -68,11 +71,11 @@
       theme: { bg0: '#2d1c42', bg1: '#110b1c', trim: '#e2b45a', seal: '#9c5cff', badge: '老院珍藏' },
       allowedGrades: ['R', 'HR'],
       jackpotGrades: ['HR'],
-      guarantee: '限购 1/1 · 必出 2 位蒙尘历史名将（0% SSR）',
-      note: '沈婆婆柜台压箱底的老院珍藏包 · 一次性补齐关羽、霍去病双名将',
+      guarantee: '限购 1/1 · 主阵营倾向 ⑤HR 名将 + 异派 ⑤HR 名将 + ②R 兽卡（0% SSR）',
+      note: '沈婆婆压箱底珍藏盲包 · 智能感应你的主阵营补齐 2~3 人核心羁绊',
       rates: [
-        { label: '②R 赤尾火狐 ×1', pct: '33.3%' },
-        { label: '⑤HR 蒙尘历史名将 ×2', pct: '66.7%' },
+        { label: '②R 精锐凡兽 ×1', pct: '33.3%' },
+        { label: '⑤HR 蒙尘历史名将 ×2（65%主阵营倾向）', pct: '66.7%' },
         { label: '⑧SSR 神话真神', pct: '0.00%' }
       ]
     },
@@ -90,18 +93,18 @@
       isDestinyPack: false,
       ssrExcluded: true,
       ssrRate: 0,
-      fixedCardIds: ['b08_ape', 'h16_hanxin', 'h17_xiangyu'],
+      fixedCardIds: ['b08_ape', 'h18_lvbu', 'h16_hanxin'],
       art: 'assets/pack-v5-foil.webp',
       artSrc: 'assets/pack-v5-foil.webp',
       fallbackArt: 'packtime',
       theme: { bg0: '#4a1812', bg1: '#180908', trim: '#ffbf36', seal: '#e60012', badge: '火漆秘封' },
-      allowedGrades: ['SR', 'UR'],
-      jackpotGrades: ['UR'],
-      guarantee: '限购 1/1 · 必出 2 位 ⑥UR 千古无双统帅（0% SSR）',
-      note: '文具街火漆封缄的高阶盲包 · 兵仙韩信与西楚霸王项羽横空出世',
+      allowedGrades: ['SR', 'HR', 'UR'],
+      jackpotGrades: ['HR', 'UR'],
+      guarantee: '限购 1/1 · 主阵营倾向 ⑥UR 千古无双统帅 + 未拥有人杰 + ③SR 强兽（0% SSR）',
+      note: '文具街火漆封缄高阶盲包 · 助你主阵营无双统帅入列，冲击 3~4 人大羁绊',
       rates: [
-        { label: '③SR 熔岩暴猿 ×1', pct: '33.3%' },
-        { label: '⑥UR 蒙尘千古无双 ×2', pct: '66.7%' },
+        { label: '③SR 白银强兽 ×1', pct: '33.3%' },
+        { label: '⑥UR 千古无双统帅 + ⑤HR/⑥UR 人杰', pct: '66.7%' },
         { label: '⑧SSR 神话真神', pct: '0.00%' }
       ]
     },
@@ -120,18 +123,18 @@
       isDestinyPack: false,
       ssrExcluded: true,
       ssrRate: 0,
-      fixedCardIds: ['h18_lvbu', 'h19_chitu', 'h20_bajiao'],
+      fixedCardIds: ['h19_chitu', 'h20_bajiao', 'h17_xiangyu'],
       art: 'assets/pack-v5-foil.webp',
       artSrc: 'assets/pack-v5-foil.webp',
       fallbackArt: 'packlake',
       theme: { bg0: '#0b3d36', bg1: '#071717', trim: '#32e6c5', seal: '#eab84b', badge: '馆主奇物' },
       allowedGrades: ['UR', 'MR'],
       jackpotGrades: ['UR', 'MR'],
-      guarantee: '唯一庆功木匣 · 必出飞将吕布与 2 件 ⑦MR 传世灵宝（0% SSR）',
-      note: '击败少年宫馆主陆峥获赠的古董奇物匣 · 开启名将+名器独立乘区共鸣',
+      guarantee: '唯一庆功木匣 · 2 件随机 ⑦MR 传世灵宝 + 1 位未拥有 ⑥UR 无双人杰（0% SSR）',
+      note: '击败少年宫馆主陆峥获赠的奇物匣 · 仙家百搭灵宝直助主阵营羁绊 +1 人数并开启独立乘区',
       rates: [
-        { label: '⑥UR 飞将·吕布 ×1', pct: '33.3%' },
-        { label: '⑦MR 传世灵宝 ×2', pct: '66.7%' },
+        { label: '⑥UR 千古无双人杰 ×1', pct: '33.3%' },
+        { label: '⑦MR 传世神兵仙宝 ×2', pct: '66.7%' },
         { label: '⑧SSR 神话真神', pct: '0.00%' }
       ]
     },
@@ -149,18 +152,18 @@
       isDestinyPack: false,
       ssrExcluded: true,
       ssrRate: 0,
-      fixedCardIds: ['b12_goldlion', 'h21_fenghuo', 'h22_bagua'],
+      fixedCardIds: ['b12_goldlion', 'h21_fenghuo', 'h32_yuefei'],
       art: 'assets/pack-v5-mecha.webp',
       artSrc: 'assets/pack-v5-mecha.webp',
       fallbackArt: 'packtime',
       theme: { bg0: '#241f18', bg1: '#0b0a09', trim: '#ffd24c', seal: '#d98a1c', badge: '省赛黑金' },
-      allowedGrades: ['PR', 'MR'],
-      jackpotGrades: ['MR'],
-      guarantee: '限购 1/1 · 必出世家黄金战狮与 2 件 ⑦MR 仙家灵宝（0% SSR）',
-      note: '省赛总决战前夜唯一特供黑金包 · 风火轮与兜率八卦炉静候真主',
+      allowedGrades: ['PR', 'HR', 'UR', 'MR'],
+      jackpotGrades: ['HR', 'UR', 'MR'],
+      guarantee: '限购 1/1 · 主阵营满编补强人杰 + 未拥有 ⑦MR 灵宝 + ④PR 黄金战狮（0% SSR）',
+      note: '省赛总决战前夜唯一特供黑金包 · 补齐主阵营最后拼图与传世仙宝',
       rates: [
         { label: '④PR 黄金战狮 ×1', pct: '33.3%' },
-        { label: '⑦MR 传世仙家灵宝 ×2', pct: '66.7%' },
+        { label: '主阵营未拥有 HR/UR ×1 + ⑦MR 灵宝 ×1', pct: '66.7%' },
         { label: '⑧SSR 神话真神', pct: '0.00%' }
       ]
     },
@@ -186,16 +189,15 @@
       theme: { bg0: '#2b0508', bg1: '#090507', trim: '#ffd447', seal: '#e60012', badge: '大夏国运' },
       allowedGrades: ['SSR'],
       jackpotGrades: ['SSR'],
-      guarantee: '全游唯一 · 必出 4 位 ⑧SSR 华夏神话真神！',
-      note: '大夏总署尘封三十载无人能唤响的终极神匣 · 唯穿越者唤出真名镇压诸神！',
+      guarantee: '全游唯一 · 必出 4 位 ⑧SSR 华夏诸神（神佑大夏·百搭统领人间阵营）！',
+      note: '大夏总署尘封三十载终极神匣 · 孙悟空/哪吒/杨戬/刑天降临，百搭直升满编大阵！',
       rates: [
-        { label: '⑧SSR 华夏神话真神 ×4', pct: '100%' }
+        { label: '⑧SSR 华夏诸神 ×4（神佑百搭）', pct: '100%' }
       ]
     }
   ];
 
   const PACK_MAP = Object.fromEntries(PACK_TYPES.map((p) => [p.id, p]));
-  // 旧存档/旧调用非枚举兼容映射（全部指向 0% SSR 的人间卡包，严防偷跑）
   const LEGACY_PACK_ALIASES = {
     cheap5: 'pack2_yard',
     foil10: 'pack3_street',
@@ -263,7 +265,7 @@
         return rec.img;
       }
     }
-    if (pk.isDestinyPack) return null; // 国运神匣无专门图时优先走专属黑金龙纹矢量神匣
+    if (pk.isDestinyPack) return null;
     const imgs = host.V4Cards && host.V4Cards.images;
     if (!imgs) return null;
     const fallback = imgs[pk.fallbackArt || pk.art] || imgs.pack || null;
@@ -311,7 +313,11 @@
     const set = new Set();
     if (!ownedIds) return set;
     if (ownedIds instanceof Set) {
-      ownedIds.forEach((v) => { if (typeof v === 'string') set.add(v); });
+      ownedIds.forEach((v) => {
+        if (typeof v === 'string') set.add(v);
+        else if (v && typeof v.cardId === 'string') set.add(v.cardId);
+        else if (v && typeof v.id === 'string') set.add(v.id);
+      });
       return set;
     }
     if (Array.isArray(ownedIds)) {
@@ -358,25 +364,227 @@
     g.closePath();
   }
 
-  /* ==================== 3. 100% 固定精选不重复拆包 + 前5包 0.00% SSR 硬件铁闸 ==================== */
-  function rollPackCards(packId, pityCount = 0, ownedIds = []) {
+  /* ==================== 3. 智能阵营倾向推断 + 100% 不重复拆包 + 前5包 0.00% SSR 硬件铁闸 ==================== */
+  function inferPreferredFaction(ownedIds = [], opts = {}) {
+    if (opts && typeof opts.preferredFaction === 'string' && HISTORY_FACTIONS.includes(opts.preferredFaction)) {
+      return opts.preferredFaction;
+    }
+    const rng = (opts && typeof opts.rng === 'function') ? opts.rng : Math.random;
+    const cardMap = (host.V4Cards && host.V4Cards.CARD_MAP) || {};
+    const ownedSet = normalizeOwnedSet(ownedIds);
+    const handSet = normalizeOwnedSet(opts && opts.handIds);
+
+    const counts = { sanguo: 0, chuhan: 0, junhun: 0 };
+    const handCounts = { sanguo: 0, chuhan: 0, junhun: 0 };
+
+    ownedSet.forEach((cid) => {
+      const def = cardMap[cid];
+      if (def && HISTORY_FACTIONS.includes(def.faction)) {
+        // 历史人杰权重 1.0，赤兔等阵营灵宝 0.8，确保主战人杰优先定派系
+        counts[def.faction] += def.role === 'treasure' ? 0.8 : 1.0;
+      }
+    });
+
+    handSet.forEach((cid) => {
+      const def = cardMap[cid];
+      if (def && HISTORY_FACTIONS.includes(def.faction)) {
+        handCounts[def.faction] += 1;
+      }
+    });
+
+    let bestScore = -1;
+    let candidates = [];
+    for (const f of HISTORY_FACTIONS) {
+      const score = counts[f] * 10 + handCounts[f];
+      if (score > bestScore) {
+        bestScore = score;
+        candidates = [f];
+      } else if (score === bestScore) {
+        candidates.push(f);
+      }
+    }
+
+    if (bestScore <= 0 || candidates.length === 0) {
+      return HISTORY_FACTIONS[Math.floor(rng() * HISTORY_FACTIONS.length) % HISTORY_FACTIONS.length];
+    }
+    if (candidates.length === 1) return candidates[0];
+    return candidates[Math.floor(rng() * candidates.length) % candidates.length];
+  }
+
+  function pickRandomFrom(pool, rng) {
+    if (!Array.isArray(pool) || pool.length === 0) return null;
+    const idx = Math.floor(rng() * pool.length) % pool.length;
+    return pool[Math.max(0, idx)] || pool[0];
+  }
+
+  /**
+   * 按 ~65%（biasProb）概率质量优先抽取 preferredFaction 池中的未拥有卡；
+   * 若任一侧池为空则自动无缝降级到另一侧，保证 100% 出未拥有新卡零落空。
+   */
+  function pickFactionBiased(pool, preferredFaction, biasProb, rng) {
+    if (!Array.isArray(pool) || pool.length === 0) return null;
+    if (!preferredFaction) return pickRandomFrom(pool, rng);
+    const samePool = pool.filter((c) => c.faction === preferredFaction);
+    const otherPool = pool.filter((c) => c.faction !== preferredFaction);
+    if (samePool.length > 0 && otherPool.length > 0) {
+      return rng() < biasProb
+        ? pickRandomFrom(samePool, rng)
+        : pickRandomFrom(otherPool, rng);
+    }
+    return pickRandomFrom(samePool.length > 0 ? samePool : otherPool, rng);
+  }
+
+  function rollPackCards(packId, pityCount = 0, ownedIds = [], opts = {}) {
     const packDef = resolvePack(packId);
     const id = packDef.id;
     const isDestiny = id === 'pack6_destiny';
+    const rng = (opts && typeof opts.rng === 'function') ? opts.rng : Math.random;
     const ownedSet = normalizeOwnedSet(ownedIds);
     const cardMap = (host.V4Cards && host.V4Cards.CARD_MAP) || {};
     const allCards = (host.V4Cards && Array.isArray(host.V4Cards.CARDS)) ? host.V4Cards.CARDS : [];
 
+    // 前 5 包硬件级剔除一切 SSR！
+    const safePool = isDestiny
+      ? allCards.filter((c) => c && c.grade === 'SSR')
+      : allCards.filter((c) => c && c.grade !== 'SSR');
+
     const pickedIds = new Set();
     const rawCards = [];
 
-    for (const cid of packDef.fixedCardIds) {
-      const def = cardMap[cid] || allCards.find((c) => c.id === cid);
-      if (!def || pickedIds.has(def.id)) continue;
-      // 硬件铁闸：前 5 包绝对禁止任何 SSR 混入！
-      if (!isDestiny && def.grade === 'SSR') continue;
-      pickedIds.add(def.id);
-      rawCards.push(def);
+    const canPick = (c) => Boolean(c && !pickedIds.has(c.id) && !ownedSet.has(c.id) && (isDestiny || c.grade !== 'SSR'));
+
+    const commitCard = (c) => {
+      if (!c || pickedIds.has(c.id)) return false;
+      if (!isDestiny && c.grade === 'SSR') return false;
+      pickedIds.add(c.id);
+      rawCards.push(c);
+      return true;
+    };
+
+    const preferredFaction = inferPreferredFaction(ownedIds, opts);
+    const bias = clamp(Number(opts?.biasWeight) || FACTION_BIAS_WEIGHT, 0.5, 0.95);
+
+    if (id === 'pack1_coop') {
+      // 4 张基础兽卡 b01..b04 + 1 张开山导师（默认教学局诸葛亮；opts.randomStarter/skipTutorial/ngPlus 时随机三大阵营导师）
+      const starterBeastIds = ['b01_sparrow', 'b02_turtle', 'b03_frog', 'b04_bear'];
+      for (const bid of starterBeastIds) {
+        const bDef = cardMap[bid] || safePool.find((c) => c.id === bid);
+        if (canPick(bDef)) commitCard(bDef);
+      }
+      const useRandomStarter = Boolean(opts && (opts.randomStarter || opts.skipTutorial || opts.ngPlus));
+      let mentorDef = null;
+      if (useRandomStarter) {
+        const mentorPool = STARTER_MENTOR_IDS
+          .map((mid) => cardMap[mid] || safePool.find((c) => c.id === mid))
+          .filter(canPick);
+        if (opts.preferredFaction && HISTORY_FACTIONS.includes(opts.preferredFaction)) {
+          mentorDef = pickFactionBiased(mentorPool, opts.preferredFaction, bias, rng);
+        } else {
+          mentorDef = pickRandomFrom(mentorPool, rng);
+        }
+      } else {
+        const zhuge = cardMap.h13_zhuge || safePool.find((c) => c.id === 'h13_zhuge');
+        mentorDef = canPick(zhuge)
+          ? zhuge
+          : pickRandomFrom(STARTER_MENTOR_IDS.map((mid) => cardMap[mid]).filter(canPick), rng);
+      }
+      if (mentorDef) commitCard(mentorDef);
+    } else if (id === 'pack2_yard') {
+      // 1 张未拥有 ②R 兽卡 + 1 张倾向主阵营未拥有 ⑤HR 名将 + 1 张另一派系未拥有 ⑤HR 名将
+      const rBeasts = safePool.filter((c) => canPick(c) && c.faction === 'beast' && c.grade === 'R');
+      const beastPick = pickRandomFrom(rBeasts, rng) || pickRandomFrom(safePool.filter((c) => canPick(c) && c.faction === 'beast'), rng);
+      if (beastPick) commitCard(beastPick);
+
+      const hrHeroes1 = safePool.filter((c) => canPick(c) && HISTORY_FACTIONS.includes(c.faction) && c.grade === 'HR');
+      const hero1 = pickFactionBiased(hrHeroes1, preferredFaction, bias, rng);
+      if (hero1) commitCard(hero1);
+
+      const hrHeroes2 = safePool.filter((c) => canPick(c) && HISTORY_FACTIONS.includes(c.faction) && c.grade === 'HR');
+      let hero2 = null;
+      if (hero1 && hero1.faction === preferredFaction) {
+        // 已抽到同阵营兄弟，第 2 位优先抽另一派系 HR 名将增加构筑多样性
+        const otherFactionHrs = hrHeroes2.filter((c) => c.faction !== preferredFaction);
+        hero2 = pickRandomFrom(otherFactionHrs, rng) || pickRandomFrom(hrHeroes2, rng);
+      } else {
+        // 第 1 位抽到了异派名将，第 2 位提高权重补主阵营兄弟防卡手
+        hero2 = pickFactionBiased(hrHeroes2, preferredFaction, Math.max(bias, 0.80), rng);
+      }
+      if (hero2) commitCard(hero2);
+    } else if (id === 'pack3_street') {
+      // 1 张 ③SR 强兽卡 + 1 张主阵营倾向 ⑥UR 无双统帅 + 1 张未拥有 ⑤HR/⑥UR 人杰
+      const srBeasts = safePool.filter((c) => canPick(c) && c.faction === 'beast' && c.grade === 'SR');
+      const srPick = pickRandomFrom(srBeasts, rng) || pickRandomFrom(safePool.filter((c) => canPick(c) && c.faction === 'beast'), rng);
+      if (srPick) commitCard(srPick);
+
+      const urHeroes = safePool.filter((c) => canPick(c) && HISTORY_FACTIONS.includes(c.faction) && c.grade === 'UR');
+      const urPick = pickFactionBiased(urHeroes, preferredFaction, bias, rng);
+      if (urPick) commitCard(urPick);
+
+      const heroPool = safePool.filter((c) => canPick(c) && HISTORY_FACTIONS.includes(c.faction) && (c.grade === 'HR' || c.grade === 'UR'));
+      const secondBias = (urPick && urPick.faction === preferredFaction) ? bias : Math.max(bias, 0.80);
+      const secondHero = pickFactionBiased(heroPool, preferredFaction, secondBias, rng);
+      if (secondHero) commitCard(secondHero);
+    } else if (id === 'pack4_curio') {
+      // 2 件未拥有 ⑦MR 传世灵宝 + 1 张主阵营倾向未拥有 ⑥UR 无双人杰
+      const mrPool1 = safePool.filter((c) => canPick(c) && c.grade === 'MR');
+      const mr1 = preferredFaction === 'sanguo'
+        ? pickFactionBiased(mrPool1, 'sanguo', bias, rng)
+        : pickRandomFrom(mrPool1, rng);
+      if (mr1) commitCard(mr1);
+
+      const mrPool2 = safePool.filter((c) => canPick(c) && c.grade === 'MR');
+      const mr2 = pickRandomFrom(mrPool2, rng);
+      if (mr2) commitCard(mr2);
+
+      const urPool = safePool.filter((c) => canPick(c) && HISTORY_FACTIONS.includes(c.faction) && c.grade === 'UR');
+      const urPick = pickFactionBiased(urPool, preferredFaction, bias, rng)
+        || pickFactionBiased(safePool.filter((c) => canPick(c) && HISTORY_FACTIONS.includes(c.faction)), preferredFaction, bias, rng);
+      if (urPick) commitCard(urPick);
+    } else if (id === 'pack5_prov') {
+      // 1 张补齐主阵营满编的未拥有 ⑤HR/⑥UR 人杰 + 1 件未拥有 ⑦MR 灵宝 + ④PR 黄金战狮
+      const lion = cardMap.b12_goldlion || safePool.find((c) => c.id === 'b12_goldlion');
+      if (canPick(lion)) {
+        commitCard(lion);
+      } else {
+        const altBeast = pickRandomFrom(safePool.filter((c) => canPick(c) && c.faction === 'beast'), rng);
+        if (altBeast) commitCard(altBeast);
+      }
+
+      const mrPool = safePool.filter((c) => canPick(c) && c.grade === 'MR');
+      const mrPick = preferredFaction === 'sanguo'
+        ? pickFactionBiased(mrPool, 'sanguo', bias, rng)
+        : pickRandomFrom(mrPool, rng);
+      if (mrPick) commitCard(mrPick);
+
+      const heroPool = safePool.filter((c) => canPick(c) && HISTORY_FACTIONS.includes(c.faction) && (c.grade === 'UR' || c.grade === 'HR'));
+      const heroPick = pickFactionBiased(heroPool, preferredFaction, Math.max(bias, 0.72), rng);
+      if (heroPick) commitCard(heroPick);
+    } else if (id === 'pack6_destiny') {
+      // 唯一产出全部 4 位 ⑧SSR 华夏诸神
+      for (const cid of packDef.fixedCardIds) {
+        const def = cardMap[cid] || safePool.find((c) => c.id === cid);
+        if (def && !pickedIds.has(def.id)) commitCard(def);
+      }
+    }
+
+    // 兜底补满张数（严格遵守 100% 不重复未拥有优先 & 前5包 0% SSR 铁闸）
+    const targetCount = packDef.count || 3;
+    if (rawCards.length < targetCount) {
+      const unownedRemain = safePool.filter(canPick);
+      while (rawCards.length < targetCount && unownedRemain.length > 0) {
+        const next = pickFactionBiased(unownedRemain, preferredFaction, bias, rng);
+        if (!next) break;
+        commitCard(next);
+        const idx = unownedRemain.indexOf(next);
+        if (idx >= 0) unownedRemain.splice(idx, 1);
+      }
+    }
+    if (rawCards.length < targetCount) {
+      // 极端情况全池已拿空时仍遵守同包不重样 & 前5包禁 SSR
+      for (const c of safePool) {
+        if (rawCards.length >= targetCount) break;
+        if (!pickedIds.has(c.id)) commitCard(c);
+      }
     }
 
     const items = rawCards.map((card) => {
@@ -386,7 +594,7 @@
       return {
         card,
         cardId: card.id,
-        peelStage: 0,    // 出包时一律为未唤真名表象态（待主角对话/首拍/卡册唤出真名觉醒！）
+        peelStage: 0,
         awakened: false,
         isDisguised,
         isNew,
@@ -401,6 +609,7 @@
       items,
       cards: items.map((it) => it.card),
       cardIds: items.map((it) => it.cardId),
+      preferredFaction,
       isJackpot: items.some((it) => it.isJackpot),
       isDestinyPack: isDestiny,
       ssrCount,
@@ -412,7 +621,6 @@
     };
   }
 
-  // 保留兼容函数签名（v6 小卖部已砍掉无限淘筐，仅防旧代码调用报错）
   function generateScatterBin(ownedIds = []) {
     const ownedSet = normalizeOwnedSet(ownedIds);
     const all = (host.V4Cards && Array.isArray(host.V4Cards.CARDS)) ? host.V4Cards.CARDS : [];
@@ -445,7 +653,6 @@
     g.fillStyle = grad;
     g.fillRect(x0, y0, pw, ph);
 
-    // P5 斜切暗纹底衬
     g.save();
     g.globalAlpha = pk.isDestinyPack ? 0.24 : 0.16;
     g.fillStyle = th.seal;
@@ -458,7 +665,6 @@
     g.fill();
     g.restore();
 
-    // 内外金属双边框与四角包铁
     g.strokeStyle = th.trim;
     g.lineWidth = pk.isDestinyPack ? 3.2 : 2.2;
     g.strokeRect(x0 + 6, y0 + 6, pw - 12, ph - 12);
@@ -487,7 +693,6 @@
     const midY = y0 + ph * 0.52;
 
     if (pk.isDestinyPack) {
-      // 【大夏国运神匣】黑金盘龙神印矢量图腾
       const pulse = 0.5 + 0.5 * Math.sin((now || 0) * 0.004);
       const aura = g.createRadialGradient(midX, midY - 6, 8, midX, midY - 6, pw * 0.46);
       aura.addColorStop(0, `rgba(255, 212, 71, ${(0.36 + pulse * 0.16).toFixed(3)})`);
@@ -496,7 +701,6 @@
       g.fillStyle = aura;
       g.fillRect(x0, y0, pw, ph);
 
-      // 镇国八芒神环与盘龙S形龙脊金纹
       g.save();
       g.translate(midX, midY - 8);
       g.strokeStyle = '#FFD447';
@@ -509,7 +713,6 @@
       g.arc(0, 0, pw * 0.22, 0, Math.PI * 2);
       g.stroke();
 
-      // 腾龙金纹曲线
       g.strokeStyle = '#FFE680';
       g.lineWidth = 4.2;
       g.lineCap = 'round';
@@ -518,12 +721,10 @@
       g.bezierCurveTo(-44, 6, 42, -4, 18, -34);
       g.bezierCurveTo(4, -48, -18, -40, -14, -24);
       g.stroke();
-      // 龙首金角与龙珠赤心
       drawStar4(g, 0, -2, 16, '#E60012', 0);
       drawStar4(g, 0, -2, 10, '#FFD447', Math.PI / 4);
       g.restore();
 
-      // 朱红国运敕封竖章
       g.fillStyle = '#9e000c';
       g.strokeStyle = '#FFD447';
       g.lineWidth = 1.6;
@@ -536,7 +737,6 @@
       g.fillStyle = '#FFF0A8';
       g.fillText('大夏总署 · 尘封卅载', midX, y0 + 33);
     } else {
-      // 常规 5 包专属火漆/木匣中心徽章
       g.save();
       g.translate(midX, midY - 10);
       g.fillStyle = '#0d0c10';
@@ -556,7 +756,6 @@
       g.restore();
     }
 
-    // 顶部系列签 + 底部卡包大字名牌
     g.fillStyle = 'rgba(11, 11, 15, 0.86)';
     g.strokeStyle = th.trim;
     g.lineWidth = 1.5;
@@ -604,12 +803,13 @@
       this.canvas = canvas;
       this.g = canvas.getContext('2d');
       this.callbacks = callbacks;
-      this.phase = 'idle'; // 'preview' | 'tear' | 'rub' | 'done'
+      this.phase = 'idle';
       this.packType = PACK_TYPES[0];
       this.cards = [];
       this.cardIdx = 0;
 
       this.isJackpotPack = false;
+      this.preferredFaction = 'sanguo';
       this.nextPity = 0;
       this.wasPityGuaranteed = false;
       this.pityPreview = 0;
@@ -628,7 +828,7 @@
       this.rubX = 0;
       this.rubY = 0;
       this.rubRatio = 0;
-      this.flipAnim = 0; // 点击直接 3D 翻牌进度 (0 -> 1)
+      this.flipAnim = 0;
       this.flipping = false;
       this.rebounding = false;
       this.revealed = false;
@@ -716,13 +916,14 @@
       if (this.callbacks.onStateChange) this.callbacks.onStateChange(this._stateSnapshot());
     }
 
-    startPack(packType, pityCount = 0, ownedIds = []) {
+    startPack(packType, pityCount = 0, ownedIds = [], opts = {}) {
       this._clearTearTimer();
       const resolved = resolvePack(packType);
-      const rolled = rollPackCards(resolved.id, pityCount, ownedIds);
+      const rolled = rollPackCards(resolved.id, pityCount, ownedIds, opts);
 
       this.packType = resolved;
       this.cards = rolled.items;
+      this.preferredFaction = rolled.preferredFaction || 'sanguo';
       this.isJackpotPack = rolled.isJackpot;
       this.nextPity = rolled.nextPity;
       this.wasPityGuaranteed = rolled.wasPityGuaranteed;
@@ -768,6 +969,7 @@
         const meta = {
           packType: this.packType,
           packId: this.packType.id,
+          preferredFaction: this.preferredFaction,
           isDestinyPack: Boolean(this.packType.isDestinyPack),
           isJackpot: this.isJackpotPack,
           nextPity: this.nextPity,
@@ -804,6 +1006,7 @@
       return {
         phase: this.phase,
         packType: this.packType,
+        preferredFaction: this.preferredFaction,
         cardIdx: this.cardIdx,
         total: this.cards.length,
         current: cur,
@@ -1025,7 +1228,6 @@
         this._lastPt = pt;
 
         if (this.phase === 'tear' && this.tearFly === 0 && !this.autoTearing) {
-          // 支持向右顺划或大幅横划撕开锯齿口
           const delta = Math.max(0, dx) / (this.W * 0.44);
           if (delta > 0.004) {
             this.tearProgress = clamp(this.tearProgress + delta, 0, 1);
@@ -1069,7 +1271,6 @@
 
         if (this.phase === 'tear' && this.tearFly === 0) {
           if (isTap || this.tearProgress >= 0.55) {
-            // 轻点或撕过半程松手：自动顺滑沿锯齿慢撕到底！
             this.autoTearing = true;
           }
           return;
@@ -1079,7 +1280,6 @@
           const cur = this.cards[this.cardIdx];
           const isSus = this._isSuspenseCard(cur);
           if (isTap) {
-            // 轻点卡背：直接启动顺滑 3D 翻牌检视！
             this.flipping = true;
             this.flipAnim = 0.01;
             safeSFX()?.clack?.(false, 0.55);
@@ -1112,7 +1312,6 @@
         this.coverFly = Math.min(1, this.coverFly + cdt * 3.5);
       }
 
-      // 一键/轻点顺滑锯齿自动慢撕推进
       if (this.phase === 'tear' && this.autoTearing && this.tearFly === 0) {
         const prev = this.tearProgress;
         this.tearProgress = clamp(this.tearProgress + cdt * 2.45, 0, 1);
@@ -1126,7 +1325,6 @@
         }
       }
 
-      // 轻点 3D 翻牌动画
       if (this.phase === 'rub' && this.flipping && !this.revealed) {
         this.flipAnim = Math.min(1, this.flipAnim + cdt * 3.2);
         if (this.flipAnim >= 1) {
@@ -1134,7 +1332,6 @@
         }
       }
 
-      // 慢搓偷瞄回弹插值
       if (this.phase === 'rub' && !this.revealed && this.rebounding && !this.dragging && !this.suspenseLock && !this.flipping) {
         const k = Math.min(1, cdt * 14);
         this.rubX += (0 - this.rubX) * k;
@@ -1148,7 +1345,6 @@
         }
       }
 
-      // 慢搓高潮悬念升温 + 心跳脉冲节拍
       if (this.phase === 'rub' && !this.revealed && this.pulsedSuspense && !this.flipping) {
         const cur = this.cards[this.cardIdx];
         const pal = this._suspensePalette(cur);
@@ -1335,7 +1531,6 @@
       const packImg = getPackImage(this.packType);
       const isDestiny = Boolean(this.packType.isDestinyPack);
 
-      // 高珍惜卡包暖金/国运赤金背光氛围晕
       const pulse = 0.5 + 0.5 * Math.sin(now * 0.0052);
       const rad = g.createRadialGradient(cx, cy, 24, cx, cy, pw * (0.86 + pulse * 0.1));
       if (isDestiny) {
@@ -1354,7 +1549,6 @@
       g.translate(cx, cy);
       g.rotate(tilt);
 
-      // 下半袋体（锯齿撕口与立体投影）
       g.save();
       g.shadowColor = 'rgba(10, 3, 2, 0.75)';
       g.shadowBlur = 20;
@@ -1370,7 +1564,6 @@
       this._renderPackGraphic(g, packImg, x0, y0, pw, ph, now);
       g.restore();
 
-      // 铝箔流光掠影
       if (!tearingMode || this.tearProgress < 0.15) {
         const sw = ((now * 0.00058) % 1.8) - 0.4;
         g.save();
@@ -1387,12 +1580,10 @@
         g.restore();
       }
 
-      // 锯齿慢撕金红透光裂缝 + 射出神芒光束！
       if (this.tearProgress > 0.02) {
         const slitW = (pw - 8) * this.tearProgress;
         g.save();
         g.globalCompositeOperation = 'lighter';
-        // 射向袋外的金红扇形透光光束
         const beamH = 26 + this.tearProgress * 44;
         const beamGrad = g.createLinearGradient(0, tearY + 4, 0, tearY - beamH);
         beamGrad.addColorStop(0, isDestiny ? 'rgba(255, 68, 24, 0.88)' : 'rgba(255, 206, 82, 0.80)');
@@ -1407,7 +1598,6 @@
         g.closePath();
         g.fill();
 
-        // 核心炽白+朱红裂隙线
         g.fillStyle = '#E60012';
         g.shadowColor = '#ff3818';
         g.shadowBlur = 16;
@@ -1420,7 +1610,6 @@
         g.restore();
       }
 
-      // 上半锯齿撕裂封口（随拖拽卷起剥离）
       g.save();
       const flyX = this.tearFly * 190;
       const flyY = -this.tearFly * 102;
@@ -1438,7 +1627,6 @@
       this._renderPackGraphic(g, packImg, x0, y0, pw, ph, now);
       g.restore();
 
-      // 虚线撕口引导线与高对比 P5 撕口标签
       if (this.tearFly === 0) {
         g.strokeStyle = isDestiny ? '#FFD447' : '#ffd990';
         g.lineWidth = 2;
@@ -1482,7 +1670,6 @@
       const pal = this._suspensePalette(cur);
       const susProg = clamp(this.suspenseTimer / SUSPENSE_DURATION, 0, 1);
 
-      // 1. 悬念心跳光环 & 揭晓背景圣光
       if (this.revealed || this.suspenseActive) {
         const glowColor = this.packType.isDestinyPack ? '#ff3818' : (isDisguised ? '#ffbe3d' : (cur.isJackpot ? pal.primary : gr.glow));
         const freq = this.revealed ? 0.008 : (0.009 + susProg * 0.016);
@@ -1523,7 +1710,6 @@
         }
       }
 
-      // 2. 脉冲扩散环
       for (const ring of this.pulseRings) {
         g.save();
         g.globalAlpha = ring.alpha;
@@ -1537,7 +1723,6 @@
         g.restore();
       }
 
-      // 3. 剩余卡堆厚度层
       const remain = this.cards.length - this.cardIdx - 1;
       for (let i = Math.min(3, remain); i >= 1; i--) {
         g.save();
@@ -1548,7 +1733,6 @@
         g.restore();
       }
 
-      // 4A. 若处于轻点 3D 翻牌过渡中：绘制绕 Y 轴顺滑翻转（前半程卡背收窄，后半程卡面展开）
       if (this.flipping && !this.revealed) {
         const t = this.flipAnim;
         const scaleX = Math.max(0.04, Math.abs(Math.cos(t * Math.PI)));
@@ -1566,7 +1750,6 @@
         return;
       }
 
-      // 4B. 常规慢搓偷瞄 & 揭晓检视底卡
       const popScale = this.revealed ? 1 + Math.sin(this.revealPop * Math.PI) * 0.085 : (1 + this.beatFlash * 0.018);
       const tremor = (this.suspenseLock && !this.revealed) ? (1.2 + susProg * 3.6) : 0;
       const jx = tremor ? (Math.random() - 0.5) * tremor : 0;
@@ -1625,7 +1808,6 @@
       }
       g.restore();
 
-      // 5. 覆盖卡背
       if (!this.revealed || (this.coverFly > 0 && this.coverFly < 1)) {
         g.save();
         let ox = this.rubX;
@@ -1686,7 +1868,6 @@
         g.restore();
       }
 
-      // 6. 揭晓后底部轻提示（进度 & 下一张指引）
       if (this.revealed) {
         g.save();
         const hintY = Math.min(this.H - 14, cy + ch * 0.5 + 16);
@@ -1700,7 +1881,6 @@
         g.restore();
       }
 
-      // 7. 揭晓破晓闪光
       if (this.revealFlash > 0) {
         g.save();
         g.globalCompositeOperation = 'lighter';
@@ -1741,7 +1921,6 @@
       };
     }
 
-    // 若外部传入了自定义 V4World.getPeelUnlockRule 钩子且明确返回 allowed: false，则尊重外部规则
     if (opts.state && host.V4World?.getPeelUnlockRule) {
       const worldRule = host.V4World.getPeelUnlockRule(targetStage, opts.state, opts.entry || null);
       if (worldRule && worldRule.allowed === false) {
@@ -1999,7 +2178,6 @@
       const cx = this.W * 0.5;
       const cy = this.H * 0.5;
 
-      // 假标旧纸与朱砂残印崩裂飞溅
       for (let i = 0; i < 24; i++) {
         const px = cx + (Math.random() - 0.5) * cw * 0.86;
         const py = cy + (Math.random() - 0.5) * ch * 0.86;
@@ -2079,7 +2257,6 @@
         this.mg.restore();
       }
 
-      // 纯 24×34 逻辑网格统计擦除进度，100% 零像素回读！
       const gxC = (mx / 240) * this.gridW;
       const gyC = (my / 336) * this.gridH;
       const rG = 3.1;
@@ -2444,6 +2621,8 @@
     PACK_TYPES,
     PACK_MAP,
     LEGACY_PACK_ALIASES,
+    STARTER_MENTOR_IDS,
+    FACTION_BIAS_WEIGHT,
     packImages,
     resolvePack,
     preloadPackArts,
@@ -2454,6 +2633,7 @@
     JACKPOT_GRADES,
     PACK_JACKPOT_GRADES,
     getPackRates,
+    inferPreferredFaction,
     checkPeelLock,
     rollPackCards,
     generateScatterBin,

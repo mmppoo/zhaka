@@ -1,4 +1,4 @@
-/* 《这卡我炸定了》v5.0 · Persona 5 电影级过场动画引擎 (window.V4Cine)
+/* 《这卡我炸定了》v7.0.0 · Persona 5 电影级过场动画引擎 (window.V4Cine)
  * 纯前端、60fps、100% 离线 file:// 零依赖、纯矢量零像素回读、零 Emoji、空闲零 rAF
  */
 (function (host) {
@@ -129,6 +129,9 @@
 
   function sfx(method, arg) {
     try {
+      if (method === 'vibrate' && host.navigator && host.navigator.userActivation && !host.navigator.userActivation.hasBeenActive) {
+        return;
+      }
       const api = host.V4SFX;
       if (api && typeof api[method] === 'function') {
         if (arg !== undefined) api[method](arg);
@@ -219,6 +222,8 @@
       '.p5-awaken-atk .arr{display:inline-flex;align-items:center;color:#E60012;width:18px;height:14px;}',
       '.p5-awaken-atk .new-n{font-size:29px;color:#FFD43B;font-weight:1000;min-width:2.1ch;text-align:right;text-shadow:2px 2px 0 #0B0B0F;}',
       '.p5-awaken-atk .delta{font-size:13px;color:#FAF6EE;background:#E60012;padding:1px 6px;font-weight:1000;}',
+      '.p5-awaken-bond-pill{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;background:#140c10;border:2px solid #FFD43B;box-shadow:3px 3px 0 #0B0B0F;color:#FFD43B;font-size:11.5px;font-weight:1000;font-style:italic;transform:skewX(-8deg);letter-spacing:.6px;}',
+      '.p5-awaken-bond-pill em{color:#FAF6EE;background:#E60012;padding:1px 5px;font-style:normal;font-size:10px;}',
       /* 预告信 3D 飞旋拍桌与震屏 */
       '@keyframes p5CardSlam3D{0%{opacity:0;transform:perspective(900px) translate3d(96px,-180px,140px) rotateX(46deg) rotateY(-24deg) rotateZ(-30deg) scale(1.42);}62%{opacity:1;transform:perspective(900px) translate3d(-4px,8px,0) rotateX(-6deg) rotateY(4deg) rotateZ(2.5deg) scale(0.95);}80%{opacity:1;transform:perspective(900px) translate3d(2px,-3px,0) rotateX(2deg) rotateY(-1deg) rotateZ(-1.2deg) scale(1.02);}100%{opacity:1;transform:perspective(900px) translate3d(0,0,0) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1);}}',
       '.p5-card-slam-anim{animation:p5CardSlam3D 460ms cubic-bezier(.16,.88,.24,1.02) both;transform-origin:center center;will-change:transform,opacity;}',
@@ -1583,6 +1588,14 @@
         const fbDisplay = (directCanvas || resolvedImgSrc) ? 'none' : 'flex';
         const deltaHtml = deltaAtk > 0 ? '<span class="delta">+' + deltaAtk + '</span>' : '';
         const oldTitleHtml = oldTitle ? '<div class="p5-awaken-old">撕碎伪标：' + escapeHtml(fakeGradeTag) + ' · ' + escapeHtml(oldTitle) + '</div>' : '';
+        const factionTag = String(options.factionTag || '').trim();
+        const assistText = String(options.assistText || '').trim();
+        const bondPillHtml = (factionTag || assistText)
+          ? '<div class="p5-awaken-bond-pill">' +
+              (factionTag ? '<em>' + escapeHtml(factionTag) + '</em>' : '') +
+              '<span>' + escapeHtml(assistText || '已归入华夏阵营羁绊!') + '</span>' +
+            '</div>'
+          : '';
         const quoteHtml = trueCallQuote
           ? '<div class="p5-awaken-quote" data-role="quote">' + escapeHtml(trueCallQuote) + '</div>'
           : '';
@@ -1609,6 +1622,7 @@
             '<div class="p5-awaken-meta" data-role="meta">' +
               oldTitleHtml +
               '<div class="p5-awaken-new">' + toRansomHTML(newTitle, 0) + '</div>' +
+              bondPillHtml +
               '<div class="p5-awaken-atk">' +
                 '<span class="lbl">底劲</span>' +
                 '<span class="old-n">' + oldAtk + '</span>' +

@@ -1,7 +1,11 @@
-/* 《这卡我炸定了》v6.0.0 · 万界灵砂 · 国运真名
- * 核心模块：8阶严密位格金字塔、26张黄金卡池、「不呼真名不显圣」双态卡面渲染、
- *          12件左加右乘压桌旧物、6种手工改卡贴纸、4组名将灵宝典故共鸣。
- * 运行铁律：100% 纯离线 file:// 零跨域报错（零像素回读、内置华丽国潮矢量剪影兜底）。
+/* 《这卡我炸定了》v7.0.0 · 华夏羁绊 · 小丑连乘
+ * 核心模块：
+ * 1) 8阶严密位格金字塔（凡兽 N~PR < 历史人杰 HR/UR < 传世灵宝 MR < 国运唯一真神 SSR）；
+ * 2) 五大时代阵营 FACTIONS × 四大跨阵营兵种定位 ROLES（含 ⑧SSR【神佑大夏】与灵宝百搭）；
+ * 3) 30张黄金卡池（10凡兽 + 12历史人杰 + 4传世灵宝 + 4国运真神，含在席助战 benchAssist & 阵营·定位角标）；
+ * 4) 《小丑牌》式 5 卡上阵羁绊牌型识别器 evaluateLineupBonds(handEntries, bondLevels)；
+ * 5) 6卷兵书策论 SCROLLS（类行星牌升级羁绊等级）+ 12件传世信物 RELICS（左加右乘阵营放大器）；
+ * 6) 100% 纯离线 file:// 零跨域报错（零像素回读、全部 18 张华夏卡内置国潮矢量剪影兜底）。
  */
 (function (host) {
   'use strict';
@@ -10,6 +14,8 @@
   const fonts = '"PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",sans-serif';
   const serifFonts = '"Songti SC","STSong","Noto Serif CJK SC","SimSun",serif';
   const clampInt = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.round(Number(v) || 0)));
+
+  const HAND_SIZE = 5;
 
   /* ==================== 1. 8阶严密位格金字塔（凡人历史绝不混入 SSR！） ==================== */
   const GRADES = [
@@ -77,7 +83,6 @@
       title: '历史名将',
       baseChips: 135,
       tierLayer: 'history',
-      // 紫金名将框
       metal: ['#faeaff', '#9e5cff', '#fff1b8', '#441782', '#e8b954'],
       ink: '#290d52',
       glow: '#bf80ff',
@@ -92,7 +97,6 @@
       title: '千古无双',
       baseChips: 220,
       tierLayer: 'history',
-      // 耀金无双框（凡人历史天花板）
       metal: ['#fffce0', '#ffbf24', '#ffffff', '#9e4400', '#ffe36e'],
       ink: '#5e2200',
       glow: '#ffd03b',
@@ -107,7 +111,6 @@
       title: '传世灵宝',
       baseChips: 320,
       tierLayer: 'relic_card',
-      // 青金灵宝框
       metal: ['#dffff7', '#1ec9a8', '#fff0b3', '#0b4f47', '#eab84b'],
       ink: '#083632',
       glow: '#32e6c5',
@@ -122,7 +125,6 @@
       title: '国运真神',
       baseChips: 650,
       tierLayer: 'myth_god',
-      // 黑红炽金国运真神框
       metal: ['#fff6b0', '#e60012', '#fffdf2', '#170709', '#ffb718'],
       ink: '#1a0406',
       glow: '#ff3818',
@@ -132,13 +134,11 @@
   ];
 
   const GRADE_MAP = Object.fromEntries(GRADES.map((g) => [g.id, g]));
-  // 旧存档非枚举兼容别名映射（NR -> R, SP -> UR），防 undefined 崩溃且不污染枚举键
   Object.defineProperties(GRADE_MAP, {
     NR: { value: GRADE_MAP.R, enumerable: false, configurable: true },
     SP: { value: GRADE_MAP.UR, enumerable: false, configurable: true }
   });
 
-  // v6 铁律：单卡唯一高贵，取消无意义的碎片叠星（保留常量结构供旧读取点零报错兼容）
   const MAX_STARS = 1;
   const STAR_NEED = [0, 0, 0];
   const STAR_MULT = [1.0, 1.0, 1.0, 1.0];
@@ -148,7 +148,202 @@
     { stage: 1, grade: 'HR', unlockAct: 1, unlockLabel: '唤出真名 · 英魂显圣', locked: false, lockReason: '' }
   ];
 
-  /* ==================== 2. 3种物理卡质 & 4大流派 ==================== */
+  /* ==================== 2. 五大时代阵营 FACTIONS × 四大兵种定位 ROLES ==================== */
+  const HISTORY_FACTION_IDS = ['sanguo', 'chuhan', 'junhun'];
+
+  const FACTIONS = {
+    beast: {
+      id: 'beast',
+      name: '山野凡兽',
+      label: '【山野凡兽】',
+      short: '兽',
+      badge: '凡兽',
+      icon: '🐾',
+      color: '#7EEADA',
+      ink: '#0d3632',
+      isHistory: false,
+      isWildFaction: false,
+      desc: '①N~④PR 起步过渡与街头常规战兽，凑齐同群稳步提供起手底分与倍率',
+      physDesc: '2~5兽齐出提供过渡起手底分与倍率'
+    },
+    sanguo: {
+      id: 'sanguo',
+      name: '三国群雄',
+      label: '【三国群雄】',
+      short: '三国',
+      badge: '三国',
+      icon: '🔥',
+      color: '#FF4D3A',
+      ink: '#4d0e08',
+      isHistory: true,
+      isWildFaction: false,
+      desc: '借风扩扇 & 掀翻翘边连环加倍（诸葛亮 / 关羽 / 赵云 / 吕布 / 赤兔）',
+      physDesc: '≥2人拱掌扇面+18%；≥3人扇面+32%且风尾流更易连掀邻卡'
+    },
+    chuhan: {
+      id: 'chuhan',
+      name: '楚汉风云',
+      label: '【楚汉风云】',
+      short: '楚汉',
+      badge: '楚汉',
+      icon: '⚡',
+      color: '#B87CFF',
+      ink: '#2d1152',
+      isHistory: true,
+      isWildFaction: false,
+      desc: '穿透回气 & 背水少拍狂暴乘区（张良 / 霍去病 / 韩信 / 项羽）',
+      physDesc: '≥2人穿透动量保留升至88%；≥3人每掀翻1张额外回+0.25格气'
+    },
+    junhun: {
+      id: 'junhun',
+      name: '铁血军魂',
+      label: '【铁血军魂】',
+      short: '军魂',
+      badge: '军魂',
+      icon: '🛡️',
+      color: '#FFB830',
+      ink: '#4a2b04',
+      isHistory: true,
+      isWildFaction: false,
+      desc: '破厚碎甲震波 & 碰撞连弹高底分（花木兰 / 秦琼 / 白起 / 岳飞）',
+      physDesc: '≥2人扣角撬厚卡额外+6°；≥3人重撞震波波及周围邻卡+8°'
+    },
+    shenming: {
+      id: 'shenming',
+      name: '华夏诸神',
+      label: '【华夏诸神】',
+      short: '真神',
+      badge: '真神',
+      icon: '👑',
+      color: '#FFD43B',
+      ink: '#5c060c',
+      isHistory: false,
+      isWildFaction: true,
+      desc: '唯一 ⑧SSR 国运真神（孙悟空 / 哪吒 / 杨戬 / 刑天）·【神佑大夏】自动百搭计入场上最多人数的华夏历史阵营！',
+      physDesc: '≥1真神压制全场敌卡吸力-25%，且自动百搭统领人数最多的历史阵营'
+    }
+  };
+
+  // 非枚举辅助阵营键（百搭仙宝 / 未觉醒蒙尘散卡），既保证 Object.keys(FACTIONS) 严格为5大阵营，又防 UI 取色 undefined
+  Object.defineProperties(FACTIONS, {
+    wild: {
+      value: {
+        id: 'wild',
+        name: '百搭灵宝',
+        label: '【百搭灵宝】',
+        short: '百搭',
+        badge: '灵宝',
+        icon: '💠',
+        color: '#32E6C5',
+        ink: '#083632',
+        isHistory: false,
+        isWildFaction: false,
+        isRelicWild: true,
+        desc: '仙家百搭灵宝：已觉醒时自动为场上人数最多的华夏历史阵营 +1 凑羁绊人数',
+        physDesc: '自动为场上人数最多的华夏历史阵营 +1 人数'
+      },
+      enumerable: false,
+      configurable: true
+    },
+    treasure: {
+      value: {
+        id: 'treasure',
+        name: '百搭灵宝',
+        label: '【百搭灵宝】',
+        short: '灵宝',
+        badge: '灵宝',
+        icon: '💠',
+        color: '#32E6C5',
+        ink: '#083632',
+        isHistory: false,
+        isWildFaction: false,
+        isRelicWild: true,
+        desc: '仙家百搭灵宝：已觉醒时自动为场上人数最多的华夏历史阵营 +1 凑羁绊人数',
+        physDesc: '自动为场上人数最多的华夏历史阵营 +1 人数'
+      },
+      enumerable: false,
+      configurable: true
+    },
+    none: {
+      value: {
+        id: 'none',
+        name: '蒙尘散卡',
+        label: '【未唤真名】',
+        short: '蒙尘',
+        badge: '蒙尘',
+        icon: '❔',
+        color: '#9EA5AE',
+        ink: '#262e38',
+        isHistory: false,
+        isWildFaction: false,
+        desc: '未唤真名的蒙尘伪标古画，暂按无阵营散卡计，唤出真名后立即点亮华夏羁绊',
+        physDesc: '唤出真名后激活阵营与定位大羁绊'
+      },
+      enumerable: false,
+      configurable: true
+    }
+  });
+
+  const FACTION_LIST = Object.values(FACTIONS);
+
+  const ROLES = {
+    vanguard: {
+      id: 'vanguard',
+      name: '猛将',
+      label: '【猛将】',
+      short: '猛',
+      color: '#FF7A33',
+      desc: '正面重撞破甲 · 关羽 / 吕布 / 项羽 / 秦琼 / 白起 / 孙悟空 / 刑天 + 铁系战兽'
+    },
+    strategist: {
+      id: 'strategist',
+      name: '谋圣',
+      label: '【谋圣】',
+      short: '谋',
+      color: '#3CE8D5',
+      desc: '借风扩窗巧算 · 诸葛亮 / 张良 / 韩信 + 风系战兽'
+    },
+    raider: {
+      id: 'raider',
+      name: '奇袭',
+      label: '【奇袭】',
+      short: '奇',
+      color: '#B87CFF',
+      desc: '极速穿透突袭 · 赵云 / 霍去病 / 花木兰 / 岳飞 / 哪吒 / 杨戬 + 雷/火战兽'
+    },
+    treasure: {
+      id: 'treasure',
+      name: '灵宝',
+      label: '【灵宝】',
+      short: '宝',
+      color: '#32E6C5',
+      desc: '传世神兵仙器 · 胭脂赤兔 / 翠云芭蕉扇 / 乾坤风火轮 / 兜率八卦炉'
+    }
+  };
+  const ROLE_LIST = Object.values(ROLES);
+
+  const DEFAULT_BOND_LEVELS = Object.freeze({
+    beast: 1,
+    sanguo: 1,
+    chuhan: 1,
+    junhun: 1,
+    role: 1,
+    shenming: 1
+  });
+
+  function normalizeBondLevels(raw) {
+    const src = (raw && typeof raw === 'object') ? raw : {};
+    return {
+      beast: Math.max(1, Math.round(Number(src.beast) || 1)),
+      sanguo: Math.max(1, Math.round(Number(src.sanguo) || 1)),
+      chuhan: Math.max(1, Math.round(Number(src.chuhan) || 1)),
+      junhun: Math.max(1, Math.round(Number(src.junhun) || 1)),
+      role: Math.max(1, Math.round(Number(src.role) || 1)),
+      shenming: Math.max(1, Math.round(Number(src.shenming) || 1))
+    };
+  }
+
+  /* ==================== 3. 3种物理卡质 & 4大流派 ==================== */
   const CORE_MATERIALS = ['thin', 'thick', 'film'];
   const MATERIALS = {
     thin:  { id: 'thin',  name: '纸卡', short: '纸', tag: '',   color: '#84f5be', mass: 0.85, friction: 4.8, suction: 0.12, curlEase: 1.25, desc: '普通纸卡，轻薄吃风，拱掌灌风易掀' },
@@ -194,7 +389,6 @@
 
   const TAGS = {};
 
-  // 4 条核心物理反应（对齐 v6 契约加区倍率）
   const SYNERGIES = [
     {
       id: 'gap_cup',
@@ -243,7 +437,7 @@
     water_slice: { value: SYNERGY_MAP.water_volt, enumerable: false, configurable: true }
   });
 
-  /* ==================== 3. 6种手工改卡贴纸（契约 2.5） ==================== */
+  /* ==================== 4. 6种手工改卡贴纸 ==================== */
   const MODS = [
     {
       id: 'swallow_fold',
@@ -385,77 +579,228 @@
     return MOD_MAP[key] || MOD_MAP[MOD_ALIASES[key]] || null;
   }
 
-  /* ==================== 4. 12件压桌旧物（上限5槽 · 左加右乘 · 契约 2.4） ==================== */
+  /* ==================== 5. 6卷「兵书策论」SCROLLS（类《小丑牌》行星牌：即买即升羁绊等级，不占槽位！） ==================== */
+  const SCROLLS = [
+    {
+      id: 'sc_beast',
+      name: '《山海百兽谱》',
+      short: '百兽谱',
+      rarity: '普通',
+      price: 6,
+      priceText: '6毛',
+      unlockAct: 1,
+      targetFaction: 'beast',
+      targetBonds: ['beast'],
+      levelDelta: 1,
+      addChipsPerLv: 35,
+      addMultPerLv: 1.5,
+      color: '#7EEADA',
+      artSrc: 'assets/scroll-war.webp',
+      desc: '【山野凡兽】羁绊 Lv +1（起手 +35 底分, +1.5 倍率）'
+    },
+    {
+      id: 'sc_sanguo',
+      name: '《武侯八阵图》',
+      short: '八阵图',
+      rarity: '精良',
+      price: 12,
+      priceText: '1元2毛',
+      unlockAct: 1,
+      targetFaction: 'sanguo',
+      targetBonds: ['sanguo'],
+      levelDelta: 1,
+      addChipsPerLv: 65,
+      addMultPerLv: 2.8,
+      color: '#FF4D3A',
+      artSrc: 'assets/scroll-war.webp',
+      desc: '【三国群雄】羁绊 Lv +1（起手 +65 底分, +2.8 倍率）'
+    },
+    {
+      id: 'sc_chuhan',
+      name: '《淮阴兵仙策》',
+      short: '兵仙策',
+      rarity: '精良',
+      price: 12,
+      priceText: '1元2毛',
+      unlockAct: 1,
+      targetFaction: 'chuhan',
+      targetBonds: ['chuhan'],
+      levelDelta: 1,
+      addChipsPerLv: 65,
+      addMultPerLv: 2.8,
+      color: '#B87CFF',
+      artSrc: 'assets/scroll-war.webp',
+      desc: '【楚汉风云】羁绊 Lv +1（起手 +65 底分, +2.8 倍率）'
+    },
+    {
+      id: 'sc_junhun',
+      name: '《太公六韬卷》',
+      short: '六韬卷',
+      rarity: '精良',
+      price: 12,
+      priceText: '1元2毛',
+      unlockAct: 1,
+      targetFaction: 'junhun',
+      targetBonds: ['junhun'],
+      levelDelta: 1,
+      addChipsPerLv: 65,
+      addMultPerLv: 2.8,
+      color: '#FFB830',
+      artSrc: 'assets/scroll-war.webp',
+      desc: '【铁血军魂】羁绊 Lv +1（起手 +65 底分, +2.8 倍率）'
+    },
+    {
+      id: 'sc_role',
+      name: '《百战奇略》',
+      short: '百战奇略',
+      rarity: '稀有',
+      price: 15,
+      priceText: '1元5毛',
+      unlockAct: 1,
+      targetFaction: 'role',
+      targetBonds: ['role'],
+      levelDelta: 1,
+      addChipsPerLv: 50,
+      addMultPerLv: 2.2,
+      color: '#3CE8D5',
+      artSrc: 'assets/scroll-war.webp',
+      desc: '【猛将 / 谋圣 / 奇袭】定位羁绊全员 Lv +1（起手 +50 底分, +2.2 倍率）'
+    },
+    {
+      id: 'sc_destiny',
+      name: '《九州封神榜》',
+      short: '封神榜',
+      rarity: '传世',
+      price: 30,
+      priceText: '3元',
+      unlockAct: 3,
+      targetFaction: 'all_huaxia',
+      targetBonds: ['sanguo', 'chuhan', 'junhun', 'shenming'],
+      levelDelta: 1,
+      addChipsPerLv: 100,
+      addMultPerLv: 4.0,
+      color: '#FFD43B',
+      artSrc: 'assets/scroll-war.webp',
+      desc: '全华夏阵营与真神羁绊全员 Lv +1（起手 +100 底分, +4.0 倍率）！'
+    }
+  ];
+
+  const SCROLL_MAP = Object.fromEntries(SCROLLS.map((s) => [s.id, s]));
+
+  function resolveScroll(scrollOrId) {
+    if (!scrollOrId) return null;
+    if (typeof scrollOrId === 'string') return SCROLL_MAP[scrollOrId] || null;
+    if (scrollOrId.id && SCROLL_MAP[scrollOrId.id]) return SCROLL_MAP[scrollOrId.id];
+    return scrollOrId;
+  }
+
+  function applyScrollToBondLevels(bondLevels, scrollOrId) {
+    const sc = resolveScroll(scrollOrId);
+    const next = normalizeBondLevels(bondLevels);
+    if (!sc) return { bondLevels: next, upgraded: [], scroll: null };
+    const delta = Math.max(1, Number(sc.levelDelta) || 1);
+    const upgraded = [];
+    for (const key of sc.targetBonds || []) {
+      if (Object.prototype.hasOwnProperty.call(next, key)) {
+        const fromLv = next[key];
+        next[key] = fromLv + delta;
+        upgraded.push({ key, fromLv, toLv: next[key] });
+      }
+    }
+    return {
+      bondLevels: next,
+      upgraded,
+      scroll: sc
+    };
+  }
+
+  /* ==================== 6. 12件传世信物 RELICS（小丑槽 Joker · 顶栏5槽 · 左加右乘 · 契约 2.7） ==================== */
   const RELICS = [
     {
-      id: 'j01_marble',
-      name: '铁皮弹珠罐',
-      short: '弹珠罐',
-      tag: '碰撞加劲',
+      id: 'j01_taoyuan',
+      name: '桃园结义盏',
+      short: '桃园盏',
+      tag: '三国齐心',
       rarity: '普通',
       price: 8,
+      priceText: '8毛',
       unlockAct: 1,
       kind: 'add',
+      faction: 'sanguo',
       iconIdx: 2,
-      color: '#3CE8D5',
-      effect: { chipsPerHit: 12, minHitsForMult: 2, addMultOnHits: 1.5 },
-      desc: '每次卡撞卡/撞井沿 +12 Chips，碰撞≥2次 +1.5 Mult'
+      color: '#FF4D3A',
+      artSrc: 'assets/relic-yuxi.webp',
+      effect: { targetFaction: 'sanguo', addMultPerMember: 3.5, fullThreshold: 3, bonusChipsAtThreshold: 70 },
+      desc: '每有 1 位【三国】上阵 +3.5 倍率（满 3 三国再 +70 底分）'
     },
     {
-      id: 'j02_fan',
-      name: '竹骨旧折扇',
-      short: '旧折扇',
-      tag: '扩窗生风',
+      id: 'j02_pojun',
+      name: '破釜沉舟鼎',
+      short: '破釜鼎',
+      tag: '楚汉狂澜',
       rarity: '普通',
       price: 8,
+      priceText: '8毛',
       unlockAct: 1,
       kind: 'add',
-      iconIdx: 4,
-      color: '#7CE8B4',
-      effect: { sweetWindowExpand: 0.35, wideSweet: true, windAddChips: 12, windAddMult: 1.8 },
-      desc: '完美巧劲窗扩宽35%，触发风吹翘边 +12 Chips & +1.8 Mult'
-    },
-    {
-      id: 'j03_flint',
-      name: '打火石砂轮',
-      short: '打火石',
-      tag: '油爆增幅',
-      rarity: '普通',
-      price: 10,
-      unlockAct: 1,
-      kind: 'add',
+      faction: 'chuhan',
       iconIdx: 1,
-      color: '#FF6B45',
-      effect: { oilFireAddMult: 1.8, splashChipsPerCard: 12 },
-      desc: '触发火炸油膜 +1.8 Mult，气爆每波及1张 +12 Chips'
+      color: '#B87CFF',
+      artSrc: 'assets/relic-yuxi.webp',
+      effect: { targetFaction: 'chuhan', addMultPerMember: 3.5, addMultPerShotUsed: 2.0 },
+      desc: '每有 1 位【楚汉】上阵 +3.5 倍率（每耗 1 拍再 +2.0 倍率）'
     },
     {
-      id: 'j04_kettle',
-      name: '破洞洒水壶',
-      short: '洒水壶',
-      tag: '泼水感电',
+      id: 'j03_hubao',
+      name: '玄甲虎贲符',
+      short: '虎贲符',
+      tag: '军魂猛锐',
       rarity: '普通',
       price: 10,
+      priceText: '1元',
       unlockAct: 1,
       kind: 'add',
-      iconIdx: 3,
-      color: '#B87CFF',
-      effect: { spawnPuddleOnStart: true, wetChipsPerCard: 15, voltAddMult: 1.5 },
-      desc: '开战自动在井盖泼导电水洼；电/湿卡每张 +15 Chips，感电 +1.5 Mult'
+      faction: 'junhun',
+      role: 'vanguard',
+      iconIdx: 4,
+      color: '#FFB830',
+      artSrc: 'assets/relic-yuxi.webp',
+      effect: { targetFaction: 'junhun', targetRole: 'vanguard', addChipsPerMatch: 35, addMultPerMatch: 2.5 },
+      desc: '每有 1 位【军魂】或【猛将】上阵 +35 底分 & +2.5 倍率'
     },
     {
-      id: 'j05_windmill',
-      name: '塑料小风车',
-      short: '小风车',
-      tag: '连掀成长',
+      id: 'j04_jinnang',
+      name: '卧龙锦囊',
+      short: '卧龙囊',
+      tag: '谋圣扩窗',
+      rarity: '普通',
+      price: 10,
+      priceText: '1元',
+      unlockAct: 1,
+      kind: 'add',
+      role: 'strategist',
+      iconIdx: 4,
+      color: '#3CE8D5',
+      artSrc: 'assets/relic-yuxi.webp',
+      effect: { targetRole: 'strategist', sweetWindowExpandPerMember: 0.25, sweetWindowExpand: 0.25, wideSweet: true, addMultPerRole: 4.5 },
+      desc: '每有 1 位【谋圣】上阵，巧劲窗扩宽 25% 且 +4.5 倍率'
+    },
+    {
+      id: 'j05_langqi',
+      name: '冠军狼头旗',
+      short: '狼头旗',
+      tag: '奇袭奔雷',
       rarity: '精良',
       price: 15,
+      priceText: '1元5毛',
       unlockAct: 1,
       kind: 'add',
+      role: 'raider',
       iconIdx: 3,
       color: '#5CE6D6',
-      effect: { minFlips: 2, addMultOnMultiFlip: 2.4, growthStep: 1.2, maxGrowthMult: 12.0 },
-      desc: '单拍掀翻≥2张卡时 +2.4 Mult（连战成长最高 +12 Mult）'
+      artSrc: 'assets/relic-yuxi.webp',
+      effect: { targetRole: 'raider', qiOnFlipPerRole: 0.3, addMultPerRole: 4.0 },
+      desc: '每有 1 位【奇袭】上阵，掀卡回 +0.3格气 且 +4.0 倍率'
     },
     {
       id: 'j06_abacus',
@@ -464,133 +809,169 @@
       tag: '彩池生威',
       rarity: '精良',
       price: 18,
+      priceText: '1元8毛',
       unlockAct: 2,
       kind: 'add',
       iconIdx: 0,
       color: '#FFC857',
-      effect: { potMaoStep: 5, addMultPerStep: 2.0, maxAddMult: 60.0 },
-      desc: '当前未揣兜的连胜彩池每有 5毛，出拍 +2.0 Mult（上限 +60 Mult）'
+      effect: { potMaoStep: 5, addMultPerStep: 2.5, maxAddMult: 65.0 },
+      desc: '未揣兜的连胜彩池每有 5毛 转化为 +2.5 倍率（上限 +65）'
     },
     {
       id: 'j07_beads',
-      name: '铸铁算盘珠',
+      name: '鲁班铁算珠',
       short: '铁算珠',
-      tag: '底劲化倍',
+      tag: '底分化倍',
       rarity: '稀有',
       price: 22,
+      priceText: '2元2毛',
       unlockAct: 2,
       kind: 'add',
       iconIdx: 0,
       color: '#FFB830',
       effect: { chipsPerChunk: 120, addMultPerChunk: 3.0 },
-      desc: '结算到本槽时，当前累计每满 120 Chips 自动转化为 +3.0 Mult'
+      desc: '结算到本槽时，当前累计每满 120 底分 自动转 +3.0 倍率'
     },
     {
-      id: 'j08_chalk',
-      name: '赛事防滑粉笔',
-      short: '防滑粉',
-      tag: '巧劲连乘',
+      id: 'j08_dongfeng',
+      name: '赤壁东风令',
+      short: '东风令',
+      tag: '三国连乘',
       rarity: '稀有',
-      price: 22,
+      price: 24,
+      priceText: '2元4毛',
       unlockAct: 2,
       kind: 'xmult',
-      iconIdx: 5,
-      color: '#E3EEFF',
-      xMult: 1.60,
-      effect: { perfectTimingXMult: 1.60 },
-      desc: '掐中完美巧劲窗时，额外赋予独立乘 ×1.60（叠加原 ×1.50 达 ×2.40！）'
+      faction: 'sanguo',
+      iconIdx: 4,
+      color: '#FF4D3A',
+      artSrc: 'assets/relic-yuxi.webp',
+      xMult: 1.95,
+      effect: { targetFaction: 'sanguo', minCount: 2, baseXMult: 1.95, highCount: 3, curlFlipXMult: 2.65 },
+      desc: '激活【三国 ≥2】独立乘 ×1.95（【三国 ≥3】且掀翻翘边卡飙至 ×2.65）！'
     },
     {
-      id: 'j09_magnet',
-      name: '马蹄旧磁铁',
-      short: '旧磁铁',
-      tag: '双桩磁场',
+      id: 'j09_beishui',
+      name: '兵仙背水印',
+      short: '背水印',
+      tag: '楚汉绝杀',
       rarity: '稀有',
-      price: 25,
+      price: 24,
+      priceText: '2元4毛',
       unlockAct: 2,
       kind: 'xmult',
+      faction: 'chuhan',
       iconIdx: 1,
-      color: '#FF8A47',
-      xMult: 1.55,
-      effect: { thickBreakMult: 1.40, perStayCardXMult: 1.55, twoStayCardsXMult: 2.40 },
-      desc: '对厚卡破防 ×1.4；场上每有1张飞卡留场桩独立乘 ×1.55（2张=×2.40）'
+      color: '#B87CFF',
+      artSrc: 'assets/relic-yuxi.webp',
+      xMult: 1.95,
+      effect: { targetFaction: 'chuhan', minCount: 2, baseXMult: 1.95, lowShotsMax: 2, desperateOrRiskyXMult: 2.75 },
+      desc: '激活【楚汉 ≥2】独立乘 ×1.95（剩 ≤2 拍或豪赌局飙至 ×2.75）！'
     },
     {
-      id: 'j10_cracker',
-      name: '爆竹红纸屑',
-      short: '红纸屑',
-      tag: '反应炸裂',
+      id: 'j10_jingu',
+      name: '武穆破阵鼓',
+      short: '破阵鼓',
+      tag: '军魂破阵',
       rarity: '稀有',
-      price: 25,
+      price: 24,
+      priceText: '2元4毛',
       unlockAct: 2,
       kind: 'xmult',
+      faction: 'junhun',
+      role: 'vanguard',
       iconIdx: 1,
-      color: '#FF3B30',
-      xMult: 2.10,
-      effect: { reactAndFlipXMult: 2.10 },
-      desc: '单拍触发物理反应且掀翻≥1张卡（或双反应）独立乘 ×2.10'
+      color: '#FFB830',
+      artSrc: 'assets/relic-yuxi.webp',
+      xMult: 2.25,
+      effect: { targetFaction: 'junhun', minFactionCount: 2, targetRole: 'vanguard', minRoleCount: 3, activeXMult: 2.25 },
+      desc: '激活【军魂 ≥2】或【猛将 ≥3】独立乘 ×2.25！'
     },
     {
-      id: 'j11_bracer',
-      name: '冠军破风护腕',
-      short: '破风腕',
-      tag: '三掀破阵',
+      id: 'j11_yuxi',
+      name: '传国玉玺角',
+      short: '传国玺',
+      tag: '兵书叠乘',
       rarity: '秘藏',
       price: 35,
+      priceText: '3元5毛',
       unlockAct: 3,
       kind: 'xmult',
-      iconIdx: 4,
+      iconIdx: 5,
       color: '#FFD24C',
-      xMult: 2.40,
-      effect: { flip2XMult: 1.75, flip3XMult: 2.40, clearTableBonusMao: 10 },
-      desc: '单拍物理掀翻 ≥2 张 ×1.75、掀翻 ≥3 张 ×2.40；清台额外爆 +1元 进彩池'
+      artSrc: 'assets/relic-yuxi.webp',
+      xMult: 1.60,
+      effect: { baseXMult: 1.25, perBondLevelXMult: 0.35 },
+      desc: '主羁绊每有 1 级（Lv），独立乘 ×(1.25 + 0.35 × Lv)（Lv.5 高达 ×3.00）！'
     },
     {
-      id: 'j12_stopwatch',
-      name: '广播站秒表',
-      short: '老秒表',
-      tag: '猎人狂飙',
+      id: 'j12_jiuzhou',
+      name: '镇国九州鼎',
+      short: '九州鼎',
+      tag: '双羁神威',
       rarity: '传世',
       price: 40,
+      priceText: '4元',
       unlockAct: 3,
       kind: 'xmult',
       iconIdx: 5,
       color: '#FFE680',
-      xMult: 1.22,
-      effect: { hunterDurationSec: 12.0, comboMin: 3, perExtraComboXMult: 1.22 },
-      desc: '10秒猎人延至 12.0秒；Combo ≥ 3 时每多1连额外独立乘 ×1.22'
+      artSrc: 'assets/relic-yuxi.webp',
+      xMult: 2.50,
+      effect: { hunterDurationSec: 12.0, dualBondXMult: 2.50 },
+      desc: '10秒猎人延至 12秒；且同时激活「阵营 + 定位」双羁绊时独立乘 ×2.50！'
     }
   ];
 
   const RELIC_MAP = Object.fromEntries(RELICS.map((r) => [r.id, r]));
+  // 完整保留 v6 / v5 旧信物 ID 非枚举兼容映射（防旧存档/测试脚本 undefined，且保持 Object.keys(RELIC_MAP).length === 12）
   const RELIC_ALIASES = {
-    old_magnet: 'j09_magnet',
-    marble_jar: 'j01_marble',
-    jade_gourd: 'j05_windmill',
+    j01_marble: 'j01_taoyuan',
+    j02_fan: 'j04_jinnang',
+    j03_flint: 'j02_pojun',
+    j04_kettle: 'j03_hubao',
+    j05_windmill: 'j05_langqi',
+    j08_chalk: 'j08_dongfeng',
+    j09_magnet: 'j09_beishui',
+    j10_cracker: 'j10_jingu',
+    j11_bracer: 'j11_yuxi',
+    j12_stopwatch: 'j12_jiuzhou',
+    old_magnet: 'j09_beishui',
+    marble_jar: 'j01_taoyuan',
+    jade_gourd: 'j05_langqi',
     iron_beads: 'j07_beads',
-    folding_fan: 'j02_fan',
-    chalk_dust: 'j08_chalk'
+    folding_fan: 'j04_jinnang',
+    chalk_dust: 'j08_dongfeng'
   };
   for (const [alias, target] of Object.entries(RELIC_ALIASES)) {
-    Object.defineProperty(RELIC_MAP, alias, {
-      value: RELIC_MAP[target],
-      enumerable: false,
-      configurable: true
-    });
+    if (!Object.prototype.hasOwnProperty.call(RELIC_MAP, alias) && RELIC_MAP[target]) {
+      Object.defineProperty(RELIC_MAP, alias, {
+        value: RELIC_MAP[target],
+        enumerable: false,
+        configurable: true
+      });
+    }
   }
 
-  /* ==================== 5. 4组名将灵宝 / 神话典故共鸣（契约 2.3） ==================== */
+  function resolveRelic(relicOrId) {
+    if (!relicOrId) return null;
+    if (typeof relicOrId === 'string') return RELIC_MAP[relicOrId] || null;
+    if (relicOrId.id && RELIC_MAP[relicOrId.id]) return RELIC_MAP[relicOrId.id];
+    return relicOrId;
+  }
+
+  /* ==================== 7. 4组名将灵宝 / 神话典故共鸣 ==================== */
   const MYTH_RESONANCES = [
     {
       id: 'res_chitu',
       name: '人中吕布 · 千里单骑',
       label: '【人中吕布 · 千里单骑】',
       treasureId: 'h19_chitu',
-      partnerIds: ['h14_guanyu', 'h18_lvbu'],
-      pairs: [['h19_chitu', 'h14_guanyu'], ['h19_chitu', 'h18_lvbu']],
+      partnerIds: ['h14_guanyu', 'h18_lvbu', 'h27_zhaoyun'],
+      pairs: [['h19_chitu', 'h14_guanyu'], ['h19_chitu', 'h18_lvbu'], ['h19_chitu', 'h27_zhaoyun']],
       xMult: 2.20,
       color: '#FF5533',
-      desc: '胭脂赤兔与关羽或吕布留场扫过 / 猎人首发同席，独立乘 ×2.20'
+      desc: '胭脂赤兔与关羽/赵云/吕布留场扫过或猎人同席，独立乘 ×2.20'
     },
     {
       id: 'res_bajiao',
@@ -601,7 +982,7 @@
       pairs: [['h20_bajiao', 'h13_zhuge'], ['h20_bajiao', 'h23_wukong']],
       xMult: 2.20,
       color: '#3CE8D5',
-      desc: '翠云芭蕉扇与诸葛亮或孙悟空留场扫过 / 猎人首发同席，独立乘 ×2.20'
+      desc: '翠云芭蕉扇与诸葛亮或孙悟空留场扫过 / 猎人同席，独立乘 ×2.20'
     },
     {
       id: 'res_fenghuo',
@@ -612,7 +993,7 @@
       pairs: [['h21_fenghuo', 'h24_nezha']],
       xMult: 2.40,
       color: '#FF7733',
-      desc: '乾坤风火轮与哪吒留场扫过 / 猎人首发同席，独立乘 ×2.40'
+      desc: '乾坤风火轮与哪吒留场扫过 / 猎人同席，独立乘 ×2.40'
     },
     {
       id: 'res_bagua',
@@ -623,16 +1004,11 @@
       pairs: [['h22_bagua', 'h23_wukong']],
       xMult: 2.50,
       color: '#FFB830',
-      desc: '兜率八卦炉与孙悟空留场扫过 / 猎人首发同席，独立乘 ×2.50'
+      desc: '兜率八卦炉与孙悟空留场扫过 / 猎人同席，独立乘 ×2.50'
     }
   ];
   const MYTH_RESONANCE_MAP = Object.fromEntries(MYTH_RESONANCES.map((r) => [r.id, r]));
 
-  /**
-   * 检测当前出拍是否触发名将灵宝共鸣：
-   * ① 井盖上已有己方留场飞卡 A，本拍用卡 B 扫过/出击；
-   * ② 10秒猎人时刻 4张首发手牌中同时包含该组合双卡。
-   */
   function findMythResonance(opts = {}) {
     const strikerId = typeof opts === 'string' ? opts : (opts.strikerId || '');
     const stayIds = Array.isArray(opts.stayCardIds) ? opts.stayCardIds : [];
@@ -670,10 +1046,12 @@
     return best;
   }
 
-  /* ==================== 6. 26张黄金卡池（12凡俗战兽 + 14华夏蒙尘真灵 · 契约 2.2） ==================== */
+  /* ==================== 8. 30张黄金卡池（10凡兽 + 12历史人杰 + 4传世灵宝 + 4国运真神 · 契约 2.4） ==================== */
   function makeDisguisedCard(cfg) {
     const trueGradeObj = GRADE_MAP[cfg.grade] || GRADE_MAP.HR;
     const fakeGradeObj = GRADE_MAP[cfg.fakeGrade] || GRADE_MAP.N;
+    const benchAssist = cfg.benchAssist || { addChips: 0, addMult: 0, xMult: 1.0, desc: '' };
+    const assistDesc = cfg.assistDesc || (benchAssist.desc ? `助阵：${benchAssist.desc}` : '');
     const stages = [
       {
         stage: 0,
@@ -717,6 +1095,12 @@
       power: cfg.chips,
       realBasePower: cfg.chips,
       truePower: cfg.chips,
+      faction: cfg.faction || 'none',
+      role: cfg.role || 'vanguard',
+      isWildFaction: Boolean(cfg.isWildFaction),
+      isRelicWild: Boolean(cfg.isRelicWild),
+      benchAssist,
+      assistDesc,
       school: cfg.school,
       secondarySchool: cfg.secondarySchool || null,
       tags: cfg.tags || [cfg.school],
@@ -732,7 +1116,7 @@
   }
 
   const CARDS = [
-    // -------------------- A. 第一层：本土凡俗战兽卡（12张 · b01~b12 · 表里一致） --------------------
+    // -------------------- A. 第一层：山野凡兽卡（10张 · b01~b09, b12 · 表里一致） --------------------
     {
       id: 'b01_sparrow',
       isDisguisedCard: false,
@@ -741,12 +1125,18 @@
       grade: 'N',
       chips: 20,
       power: 20,
+      faction: 'beast',
+      role: 'strategist',
+      isWildFaction: false,
+      isRelicWild: false,
       school: 'wind',
       tags: ['wind'],
       mat: 'thin',
       artSrc: 'assets/cards/w00.webp',
       flavor: '街头盲包最常见的轻薄风雀，顺着翘边一拱就进风。',
       perk: '拱掌进风口宽20%，风吹翘边 +12 底劲',
+      assistDesc: '助阵：+4底劲',
+      benchAssist: { addChips: 4, addMult: 0, xMult: 1.0, desc: '+4底劲' },
       physSpec: { cupArcBonus: 0.20, windFlipChips: 12 }
     },
     {
@@ -757,12 +1147,18 @@
       grade: 'N',
       chips: 20,
       power: 20,
+      faction: 'beast',
+      role: 'vanguard',
+      isWildFaction: false,
+      isRelicWild: false,
       school: 'iron',
       tags: ['iron'],
       mat: 'thick',
       artSrc: 'assets/cards/f08.webp',
       flavor: '壳纹厚实的入门岩龟硬卡，扣角一撬就能拱起厚卡缝隙。',
       perk: '扣角撬厚卡额外多翘 +6°',
+      assistDesc: '助阵：+4底劲',
+      benchAssist: { addChips: 4, addMult: 0, xMult: 1.0, desc: '+4底劲' },
       physSpec: { pryThickDeg: 6 }
     },
     {
@@ -773,12 +1169,18 @@
       grade: 'N',
       chips: 20,
       power: 20,
+      faction: 'beast',
+      role: 'raider',
+      isWildFaction: false,
+      isRelicWild: false,
       school: 'volt',
       tags: ['volt'],
       mat: 'film',
       artSrc: 'assets/cards/w08.webp',
       flavor: '亮面覆膜水蛙卡，滑进井盖积水洼反而窜得更快。',
       perk: '滑进水洼初速 +25%，带水电破膜',
+      assistDesc: '助阵：+4底劲',
+      benchAssist: { addChips: 4, addMult: 0, xMult: 1.0, desc: '+4底劲' },
       physSpec: { puddleSpeedBonus: 0.25, breakFilmOnWet: true }
     },
     {
@@ -789,12 +1191,18 @@
       grade: 'R',
       chips: 35,
       power: 35,
+      faction: 'beast',
+      role: 'vanguard',
+      isWildFaction: false,
+      isRelicWild: false,
       school: 'iron',
       tags: ['iron'],
       mat: 'thick',
       artSrc: 'assets/cards/f09.webp',
       flavor: '发小阿满最得意的青铜主力卡，身披重铁砸在井盖哐哐作响。',
       perk: '撞翻敌卡顺带震翘邻卡 +10°',
+      assistDesc: '助阵：+6底劲',
+      benchAssist: { addChips: 6, addMult: 0, xMult: 1.0, desc: '+6底劲' },
       physSpec: { flipShockDeg: 10 }
     },
     {
@@ -805,12 +1213,18 @@
       grade: 'R',
       chips: 35,
       power: 35,
+      faction: 'beast',
+      role: 'raider',
+      isWildFaction: false,
+      isRelicWild: false,
       school: 'fire',
       tags: ['fire'],
       mat: 'thin',
       artSrc: 'assets/cards/f00.webp',
       flavor: '尾尖跳动火星的青铜灵狐，擦过油斑立刻炸开一圈火浪。',
       perk: '擦过油斑引爆小火圈 +15 底劲',
+      assistDesc: '助阵：+10底劲 +0.8倍率',
+      benchAssist: { addChips: 10, addMult: 0.8, xMult: 1.0, desc: '+10底劲 +0.8倍率' },
       physSpec: { oilIgniteChips: 15 }
     },
     {
@@ -821,12 +1235,18 @@
       grade: 'R',
       chips: 35,
       power: 35,
+      faction: 'beast',
+      role: 'raider',
+      isWildFaction: false,
+      isRelicWild: false,
       school: 'volt',
       tags: ['volt'],
       mat: 'film',
       artSrc: 'assets/cards/w10.webp',
       flavor: '羽翼带电的覆膜角鹰，落进水洼劈啪拉出十字电弧。',
       perk: '落水激起电弧，洼内湿卡微翘 +12°',
+      assistDesc: '助阵：+10底劲 +0.8倍率',
+      benchAssist: { addChips: 10, addMult: 0.8, xMult: 1.0, desc: '+10底劲 +0.8倍率' },
       physSpec: { wetArcCurlDeg: 12 }
     },
     {
@@ -837,12 +1257,18 @@
       grade: 'SR',
       chips: 55,
       power: 55,
+      faction: 'beast',
+      role: 'strategist',
+      isWildFaction: false,
+      isRelicWild: false,
       school: 'wind',
       tags: ['wind'],
       mat: 'thin',
       artSrc: 'assets/cards/w03.webp',
       flavor: '街区牌手追捧的白银疾风巨狼，旋风尾流能连带掀松整排卡。',
       perk: '每掀翻1张翘边卡，尾流吹翘邻卡 +1.5 倍率',
+      assistDesc: '助阵：+18底劲 +1.5倍率',
+      benchAssist: { addChips: 18, addMult: 1.5, xMult: 1.0, desc: '+18底劲 +1.5倍率' },
       physSpec: { wakeCurlNeighbor: true, addMultPerCurlFlip: 1.5 }
     },
     {
@@ -853,12 +1279,18 @@
       grade: 'SR',
       chips: 55,
       power: 55,
+      faction: 'beast',
+      role: 'raider',
+      isWildFaction: false,
+      isRelicWild: false,
       school: 'fire',
       tags: ['fire'],
       mat: 'thick',
       artSrc: 'assets/cards/f03.webp',
       flavor: '浑身滚烫熔岩裂纹的白银重猿，留场就像一颗随时引爆的火雷。',
       perk: '飞卡留场燃火圈，下拍扫过触发油爆 +2.0 倍率',
+      assistDesc: '助阵：+20底劲 +1.5倍率',
+      benchAssist: { addChips: 20, addMult: 1.5, xMult: 1.0, desc: '+20底劲 +1.5倍率' },
       physSpec: { stayFireRing: true, relayOilAddMult: 2.0 }
     },
     {
@@ -869,45 +1301,19 @@
       grade: 'SR',
       chips: 55,
       power: 55,
+      faction: 'beast',
+      role: 'raider',
+      isWildFaction: false,
+      isRelicWild: false,
       school: 'volt',
       tags: ['volt'],
       mat: 'film',
       artSrc: 'assets/cards/w12.webp',
       flavor: '高压紫电缠绕的白银飞龙，专克死死吸住桌面的覆膜卡阵。',
       perk: '对覆膜卡破防 ×1.35，每电1张湿卡 +20 底劲',
+      assistDesc: '助阵：+18底劲 +1.6倍率',
+      benchAssist: { addChips: 18, addMult: 1.6, xMult: 1.0, desc: '+18底劲 +1.6倍率' },
       physSpec: { filmBreakMult: 1.35, wetShockChips: 20 }
-    },
-    {
-      id: 'b10_rhino',
-      isDisguisedCard: false,
-      isFake: false,
-      name: '玄铁巨犀',
-      grade: 'PR',
-      chips: 85,
-      power: 85,
-      school: 'iron',
-      tags: ['iron'],
-      mat: 'thick',
-      artSrc: 'assets/cards/f12.webp',
-      flavor: '鎏金重甲包裹的攻城巨犀，撞上铸铁井沿不但不减速反而借力横冲。',
-      perk: '撞井沿反弹无损速度，每次撞沿 +35 底劲',
-      physSpec: { losslessRimBounce: true, rimBounceChips: 35 }
-    },
-    {
-      id: 'b11_falcon',
-      isDisguisedCard: false,
-      isFake: false,
-      name: '裂空苍隼',
-      grade: 'PR',
-      chips: 85,
-      power: 85,
-      school: 'wind',
-      tags: ['wind'],
-      mat: 'thin',
-      artSrc: 'assets/cards/w06.webp',
-      flavor: '职业赛场热门的鎏金猛禽强卡，双翼风压能一口气卷飞多张翘边卡。',
-      perk: '单拍掀翻 ≥2 张翘边卡额外 +3.0 倍率',
-      physSpec: { multiCurlFlipMin: 2, multiCurlFlipAddMult: 3.0 }
     },
     {
       id: 'b12_goldlion',
@@ -917,6 +1323,10 @@
       grade: 'PR',
       chips: 85,
       power: 85,
+      faction: 'beast',
+      role: 'vanguard',
+      isWildFaction: false,
+      isRelicWild: false,
       school: 'iron',
       secondarySchool: 'fire',
       tags: ['iron', 'fire'],
@@ -924,10 +1334,12 @@
       artSrc: 'assets/cards/f14.webp',
       flavor: '省城豪门世家最引以为傲的看脸门面卡，金鬃重甲威风凛凛。',
       perk: '世家看脸门面卡；正面重撞额外 +50 底劲',
+      assistDesc: '助阵：+35底劲 +2.0倍率 ×1.15',
+      benchAssist: { addChips: 35, addMult: 2.0, xMult: 1.15, desc: '+35底劲 +2.0倍率 ×1.15' },
       physSpec: { heavyHitChips: 50 }
     },
 
-    // -------------------- B. 第二层：华夏历史人杰卡（6张 · h13~h18 · ⑤HR / ⑥UR 凡人之巅） --------------------
+    // -------------------- B1. 华夏历史人杰 · 【三国群雄】（4张 · ⑤HR=135 / ⑥UR=220） --------------------
     makeDisguisedCard({
       id: 'h13_zhuge',
       fakeName: '摇扇村夫',
@@ -939,13 +1351,23 @@
       epithet: '汉丞相 · 卧龙',
       grade: 'HR',
       chips: 135,
+      faction: 'sanguo',
+      role: 'strategist',
       school: 'wind',
       tags: ['wind'],
       mat: 'thin',
       artSrc: 'assets/cards/h13.webp',
       motif: 'zhuge',
       trueCallQuote: '「不呼真名不显圣——汉丞相·卧龙诸葛亮，借东风！」',
-      perk: '【借东风】拱掌扇面+40%，单拍每掀1张翘边卡额外 +2.0 倍率',
+      perk: '【借东风】拱掌扇面+40%，掀翘边+2倍率；助阵：+4.0倍率（掀翘+2/张）',
+      assistDesc: '助阵：+4倍率/掀翘+2',
+      benchAssist: {
+        addChips: 0,
+        addMult: 4.0,
+        xMult: 1.0,
+        perCurlFlipAddMult: 2.0,
+        desc: '+4.0倍率（掀翘边额外+2.0/张）'
+      },
       physSpec: { skillId: 'east_wind', cupArcBonus: 0.40, addMultPerCurlFlip: 2.0 }
     }),
     makeDisguisedCard({
@@ -959,6 +1381,8 @@
       epithet: '汉寿亭侯 · 武圣',
       grade: 'HR',
       chips: 135,
+      faction: 'sanguo',
+      role: 'vanguard',
       school: 'iron',
       secondarySchool: 'fire',
       tags: ['iron', 'fire'],
@@ -966,8 +1390,114 @@
       artSrc: 'assets/cards/h14.webp',
       motif: 'guanyu',
       trueCallQuote: '「谁是杂兵——汉寿亭侯·关云长，拖刀斩！」',
-      perk: '【拖刀斩】完美巧劲斜切刀气破防 ×1.6，秒掀首张翘边卡 +2.0 倍率',
+      perk: '【拖刀斩】巧劲斜切刀气破防×1.6，秒掀首张翘边卡；助阵：+35底劲（掀卡×1.30）',
+      assistDesc: '助阵：+35底劲/掀卡×1.30',
+      benchAssist: {
+        addChips: 35,
+        addMult: 0,
+        xMult: 1.0,
+        onFlipXMult: 1.30,
+        desc: '+35底劲（掀翻敌卡赋予×1.30）'
+      },
       physSpec: { skillId: 'drag_blade', perfectSliceBreakMult: 1.60, instantFlipFirstCurl: true, addMultOnFirstFlip: 2.0 }
+    }),
+    makeDisguisedCard({
+      id: 'h27_zhaoyun',
+      fakeName: '白袍小将',
+      fakeGrade: 'N',
+      fakeChips: 20,
+      fakeHint: '画着银甲蒙尘、单骑怀护幼主的白袍年轻小将，被鉴卡师当成溃阵散卒标为 N 级废画。',
+      name: '赵云',
+      trueTitle: '常山龙胆·赵云',
+      epithet: '七进七出 · 常山龙胆',
+      grade: 'HR',
+      chips: 135,
+      faction: 'sanguo',
+      role: 'raider',
+      school: 'wind',
+      secondarySchool: 'iron',
+      tags: ['wind', 'iron'],
+      mat: 'film',
+      artSrc: 'assets/cards/h27.webp',
+      motif: 'zhaoyun',
+      trueCallQuote: '「七进七出浑身是胆——常山赵子龙，破围！」',
+      perk: '【七进七出】斜切/拱掌穿透无损连掀；助阵：+30底劲 & +3.0倍率（撞回+0.4气）',
+      assistDesc: '助阵：+30底劲 +3倍率/回气',
+      benchAssist: {
+        addChips: 30,
+        addMult: 3.0,
+        xMult: 1.0,
+        qiOnHit: 0.4,
+        minHitsForQi: 1,
+        desc: '+30底劲 & +3.0倍率（碰撞回+0.4气）'
+      },
+      physSpec: { skillId: 'seven_in_out', noCollisionSlow: true, sliceSpeedBonus: 0.25, cupArcBonus: 0.20, qiOnHit: 0.4 }
+    }),
+    makeDisguisedCard({
+      id: 'h18_lvbu',
+      fakeName: '辕门戟客',
+      fakeGrade: 'R',
+      fakeChips: 35,
+      fakeHint: '画着独立辕门持单枝月牙长戟的武将，因身旁无巨兽法相被低评为普通 R 卡。',
+      name: '吕布',
+      trueTitle: '飞将·吕布',
+      epithet: '天下无双 · 飞将',
+      grade: 'UR',
+      chips: 220,
+      faction: 'sanguo',
+      role: 'vanguard',
+      school: 'fire',
+      secondarySchool: 'iron',
+      tags: ['fire', 'iron'],
+      mat: 'thick',
+      artSrc: 'assets/cards/h18.webp',
+      motif: 'lvbu',
+      trueCallQuote: '「人中吕布，方天画戟——飞将·吕布，横扫千军！」',
+      perk: '【辕门画戟】横扫半径+35%，连撞×1.60；助阵：×1.50（主拍三国/猛将升至×1.68）',
+      assistDesc: '助阵：×1.50（三国/猛×1.68）',
+      benchAssist: {
+        addChips: 0,
+        addMult: 0,
+        xMult: 1.50,
+        matchStrikerFactions: ['sanguo'],
+        matchStrikerRoles: ['vanguard'],
+        matchedXMult: 1.68,
+        desc: '独立乘×1.50（出战三国/猛将升至×1.68）'
+      },
+      physSpec: { skillId: 'halberd_sweep', sweepRadiusBonus: 0.35, minCollisionsForXMult: 2, xMultOnCollisions: 1.60 }
+    }),
+
+    // -------------------- B2. 华夏历史人杰 · 【楚汉风云】（4张 · ⑤HR=135 / ⑥UR=220） --------------------
+    makeDisguisedCard({
+      id: 'h28_zhangliang',
+      fakeName: '拾履书生',
+      fakeGrade: 'N',
+      fakeChips: 20,
+      fakeHint: '画着桥下躬身替老叟拾鞋的青衫书生，不见刀剑威势，被小卖部归入最底档 N 级废纸。',
+      name: '张良',
+      trueTitle: '谋圣·张良',
+      epithet: '运筹帷幄 · 留侯',
+      grade: 'HR',
+      chips: 135,
+      faction: 'chuhan',
+      role: 'strategist',
+      school: 'wind',
+      tags: ['wind'],
+      mat: 'thin',
+      artSrc: 'assets/cards/h28.webp',
+      motif: 'zhangliang',
+      trueCallQuote: '「运筹帷幄决胜千里——留侯·张子房，落子！」',
+      perk: '【运筹帷幄】巧劲黄金窗扩宽30%；助阵：+4.5倍率（完美巧劲再+3.5倍率）',
+      assistDesc: '助阵：+4.5倍率/巧劲+3.5',
+      benchAssist: {
+        addChips: 0,
+        addMult: 4.5,
+        xMult: 1.0,
+        perfectTimingAddMult: 3.5,
+        sweetWindowExpand: 0.15,
+        desc: '+4.5倍率（完美巧劲再+3.5倍率）'
+      },
+      physSpec: { skillId: 'strategem_master', sweetWindowExpand: 0.30, perfectTimingAddMult: 3.5 }
     }),
     makeDisguisedCard({
       id: 'h15_huo',
@@ -980,6 +1510,8 @@
       epithet: '封狼居胥 · 冠军侯',
       grade: 'HR',
       chips: 135,
+      faction: 'chuhan',
+      role: 'raider',
       school: 'volt',
       secondarySchool: 'wind',
       tags: ['volt', 'wind'],
@@ -987,7 +1519,15 @@
       artSrc: 'assets/cards/h15.webp',
       motif: 'huo',
       trueCallQuote: '「匈奴未灭何以家为——冠军侯·霍去病，破阵！」',
-      perk: '【封狼居胥】高速突袭连撞不减速，每穿透掀翻1张回 +0.5 格气势',
+      perk: '【封狼居胥】突袭连撞不减速，掀卡回+0.5气；助阵：+35底劲 +3.0倍率 & 掀卡回0.3气',
+      assistDesc: '助阵：+35底劲 +3倍率/回气',
+      benchAssist: {
+        addChips: 35,
+        addMult: 3.0,
+        xMult: 1.0,
+        qiPerFlip: 0.3,
+        desc: '+35底劲 & +3.0倍率（每掀1张回+0.3气）'
+      },
       physSpec: { skillId: 'wolf_raid', noCollisionSlow: true, qiPerFlip: 0.5 }
     }),
     makeDisguisedCard({
@@ -1001,6 +1541,8 @@
       epithet: '国士无双 · 兵仙',
       grade: 'UR',
       chips: 220,
+      faction: 'chuhan',
+      role: 'strategist',
       school: 'wind',
       secondarySchool: 'iron',
       tags: ['wind', 'iron'],
@@ -1008,7 +1550,15 @@
       artSrc: 'assets/cards/h16.webp',
       motif: 'hanxin',
       trueCallQuote: '「忍胯下之辱成国士无双——兵仙·韩信，背水一战！」',
-      perk: '【背水多多益善】本关已用每1拍 +2.5 倍率，剩≤2拍时独立乘 ×1.50',
+      perk: '【背水多多益善】已耗每拍+2.5倍率，少拍×1.50；助阵：每耗1拍+3.0倍率 & ×1.48',
+      assistDesc: '助阵：耗拍+3倍率/拍 & ×1.48',
+      benchAssist: {
+        addChips: 0,
+        addMult: 0,
+        xMult: 1.48,
+        perShotUsedAddMult: 3.0,
+        desc: '已耗每1拍+3.0倍率且独立乘×1.48'
+      },
       physSpec: { skillId: 'last_stand', addMultPerShotUsed: 2.5, lowShotsThreshold: 2, xMultOnLowShots: 1.50 }
     }),
     makeDisguisedCard({
@@ -1022,38 +1572,150 @@
       epithet: '力拔山兮 · 西楚霸王',
       grade: 'UR',
       chips: 220,
+      faction: 'chuhan',
+      role: 'vanguard',
       school: 'iron',
       tags: ['iron'],
       mat: 'thick',
       artSrc: 'assets/cards/h17.webp',
       motif: 'xiangyu',
       trueCallQuote: '「那不是印刷重影，是霸王重瞳——西楚霸王·项羽！」',
-      perk: '【破釜沉舟】重砸无视厚卡叠压阻抗，掀翻阵眼主卡独立乘 ×1.65',
+      perk: '【破釜沉舟】无视厚卡叠压，掀阵眼×1.65；助阵：+50底劲 & ×1.55（掀厚/阵眼×1.75）',
+      assistDesc: '助阵：+50底劲 ×1.55（破厚×1.75）',
+      benchAssist: {
+        addChips: 50,
+        addMult: 0,
+        xMult: 1.55,
+        onThickOrBossFlipXMult: 1.75,
+        desc: '+50底劲且独立乘×1.55（掀厚卡/阵眼升至×1.75）'
+      },
       physSpec: { skillId: 'overlord_smash', ignoreThickStackResist: true, xMultOnBossCardFlip: 1.65 }
     }),
+
+    // -------------------- B3. 华夏历史人杰 · 【铁血军魂】（4张 · ⑤HR=135 / ⑥UR=220） --------------------
     makeDisguisedCard({
-      id: 'h18_lvbu',
-      fakeName: '辕门戟客',
+      id: 'h29_mulan',
+      fakeName: '织布女郎',
+      fakeGrade: 'N',
+      fakeChips: 20,
+      fakeHint: '画着木窗前当户织布的素衣少女，不见铁甲寒光，被卡店随手塞进 N 级杂画堆。',
+      name: '花木兰',
+      trueTitle: '巾帼将军·花木兰',
+      epithet: '万里戎机 · 巾帼将军',
+      grade: 'HR',
+      chips: 135,
+      faction: 'junhun',
+      role: 'raider',
+      school: 'fire',
+      secondarySchool: 'wind',
+      tags: ['fire', 'wind'],
+      mat: 'film',
+      artSrc: 'assets/cards/h29.webp',
+      motif: 'mulan',
+      trueCallQuote: '「万里赴戎机，关山度若飞——巾帼·花木兰！」',
+      perk: '【朔气金柝】切换与上拍不同手法时倍率暴增+4.5；助阵：+30底劲 & +4.0倍率',
+      assistDesc: '助阵：+30底劲 +4.0倍率',
+      benchAssist: {
+        addChips: 30,
+        addMult: 4.0,
+        xMult: 1.0,
+        desc: '+30底劲 & +4.0倍率'
+      },
+      physSpec: { skillId: 'mulan_shift', switchStyleAddMult: 4.5, switchStyleXMult: 1.28 }
+    }),
+    makeDisguisedCard({
+      id: 'h30_qinqiong',
+      fakeName: '卖马病客',
       fakeGrade: 'R',
       fakeChips: 35,
-      fakeHint: '画着独立辕门持单枝月牙长戟的武将，因身旁无巨兽法相被低评为普通 R 卡。',
-      name: '吕布',
-      trueTitle: '飞将·吕布',
-      epithet: '天下无双 · 飞将',
+      fakeHint: '画着客店外牵黄骠瘦马叹息的落魄旅人，腰间布裹铁条无人识得是护国金装双锏。',
+      name: '秦琼',
+      trueTitle: '门神双锏·秦琼',
+      epithet: '金锏镇邪 · 护国公',
+      grade: 'HR',
+      chips: 135,
+      faction: 'junhun',
+      role: 'vanguard',
+      school: 'volt',
+      secondarySchool: 'iron',
+      tags: ['volt', 'iron'],
+      mat: 'thick',
+      artSrc: 'assets/cards/h30.webp',
+      motif: 'qinqiong',
+      trueCallQuote: '「金锏破甲雷霆万钧——护国公·秦叔宝！」',
+      perk: '【撒手金锏】重砸附带紫雷震翘+12°并破膜吸力；助阵：+45底劲 & +3.0倍率',
+      assistDesc: '助阵：+45底劲 +3.0倍率',
+      benchAssist: {
+        addChips: 45,
+        addMult: 3.0,
+        xMult: 1.0,
+        desc: '+45底劲 & +3.0倍率'
+      },
+      physSpec: { skillId: 'golden_mace', slamVoltShockDeg: 12, breakFilmOnSlam: true }
+    }),
+    makeDisguisedCard({
+      id: 'h31_baiqi',
+      fakeName: '披麻戍卒',
+      fakeGrade: 'R',
+      fakeChips: 35,
+      fakeHint: '画着荒原残垣旁披麻抱剑的冷面老卒，煞气内敛无光焰，被误判为普通 R 卡。',
+      name: '白起',
+      trueTitle: '武安人屠·白起',
+      epithet: '长平杀神 · 武安君',
       grade: 'UR',
       chips: 220,
-      school: 'fire',
-      secondarySchool: 'iron',
-      tags: ['fire', 'iron'],
+      faction: 'junhun',
+      role: 'vanguard',
+      school: 'iron',
+      tags: ['iron'],
       mat: 'thick',
-      artSrc: 'assets/cards/h18.webp',
-      motif: 'lvbu',
-      trueCallQuote: '「人中吕布，方天画戟——飞将·吕布，横扫千军！」',
-      perk: '【辕门画戟】横扫半径+35%，单拍碰撞 ≥2 次独立乘 ×1.60',
-      physSpec: { skillId: 'halberd_sweep', sweepRadiusBonus: 0.35, minCollisionsForXMult: 2, xMultOnCollisions: 1.60 }
+      artSrc: 'assets/cards/h31.webp',
+      motif: 'baiqi',
+      trueCallQuote: '「长平铁血百万伏尸——大秦武安君·白起！」',
+      perk: '【长平杀阵】单拍掀翻越多乘区越狠；助阵：每掀翻1张+35底劲 & ×1.55',
+      assistDesc: '助阵：每掀+35底劲 & ×1.55',
+      benchAssist: {
+        addChips: 0,
+        addMult: 0,
+        xMult: 1.55,
+        perFlipAddChips: 35,
+        desc: '每掀1张敌卡+35底劲且独立乘×1.55'
+      },
+      physSpec: { skillId: 'changping_slaughter', perFlipExtraXMult: 0.25, flipShockDeg: 12 }
+    }),
+    makeDisguisedCard({
+      id: 'h32_yuefei',
+      fakeName: '刺字布衣',
+      fakeGrade: 'R',
+      fakeChips: 35,
+      fakeHint: '画着油灯下袒背受母刺字的布衣青年，脊背四字被旧墨晕染，无人知其撼山军魂。',
+      name: '岳飞',
+      trueTitle: '武穆元帅·岳飞',
+      epithet: '精忠报国 · 武穆王',
+      grade: 'UR',
+      chips: 220,
+      faction: 'junhun',
+      role: 'raider',
+      school: 'iron',
+      secondarySchool: 'fire',
+      tags: ['iron', 'fire'],
+      mat: 'thick',
+      artSrc: 'assets/cards/h32.webp',
+      motif: 'yuefei',
+      trueCallQuote: '「撼山易，撼岳家军难——武穆王·岳鹏举，还我河山！」',
+      perk: '【还我河山】无视一切护卫叠压直取阵眼；助阵：同阵营每1人+3.0倍率 & ×1.55',
+      assistDesc: '助阵：同阵营+3倍率/人 & ×1.55',
+      benchAssist: {
+        addChips: 0,
+        addMult: 0,
+        xMult: 1.55,
+        perPrimaryFactionMemberAddMult: 3.0,
+        desc: '同阵营每1人+3.0倍率且独立乘×1.55'
+      },
+      physSpec: { skillId: 'reclaim_rivers', ignoreGuardStack: true, ignoreThickStackResist: true, xMultOnGuardBreak: 1.55 }
     }),
 
-    // -------------------- C. 第三层：传世神兵与仙家灵宝卡（4张 · h19~h22 · ⑦MR 传世灵宝） --------------------
+    // -------------------- C. 第三层：传世神兵与仙家灵宝卡（4张 · h19~h22 · ⑦MR=320） --------------------
     makeDisguisedCard({
       id: 'h19_chitu',
       fakeName: '枣红瘦马',
@@ -1065,6 +1727,9 @@
       epithet: '日行千里 · 传世神驹',
       grade: 'MR',
       chips: 320,
+      faction: 'sanguo',
+      role: 'treasure',
+      isRelicWild: false,
       school: 'fire',
       secondarySchool: 'iron',
       tags: ['fire', 'iron'],
@@ -1072,7 +1737,16 @@
       artSrc: 'assets/cards/h19.webp',
       motif: 'chitu',
       trueCallQuote: '「日行千里渡水登山——神驹·胭脂赤兔！」',
-      perk: '【千里奔袭】极速冲刺留场跳板；关羽/吕布连携触发【人中吕布·千里单骑 ×2.20】',
+      perk: '【千里奔袭】极速冲刺留场跳板（共鸣×2.20）；助阵：×1.70（配三国猛将×2.10）',
+      assistDesc: '助阵：×1.70（三国猛×2.10）',
+      benchAssist: {
+        addChips: 0,
+        addMult: 0,
+        xMult: 1.70,
+        matchStrikerFactionAndRole: { faction: 'sanguo', role: 'vanguard' },
+        matchedXMult: 2.10,
+        desc: '独立乘×1.70（主拍三国猛将升至×2.10）'
+      },
       physSpec: { skillId: 'red_hare', dashRelayPad: true, resonanceId: 'res_chitu', resonanceXMult: 2.20 }
     }),
     makeDisguisedCard({
@@ -1086,13 +1760,23 @@
       epithet: '混沌灵根 · 太阴奇宝',
       grade: 'MR',
       chips: 320,
+      faction: 'wild',
+      role: 'treasure',
+      isRelicWild: true,
       school: 'wind',
       tags: ['wind'],
       mat: 'thin',
       artSrc: 'assets/cards/h20.webp',
       motif: 'bajiao',
       trueCallQuote: '「一扇熄火二扇生风——翠云山·芭蕉宝扇！」',
-      perk: '【太阴狂飙】全场敌卡翘角翻倍；诸葛亮/孙悟空连携触发【狂风漫卷 ×2.20】',
+      perk: '【太阴狂飙】百搭助历史阵营+1人，全场敌卡翘角翻倍；助阵：+6.0倍率 & ×1.65',
+      assistDesc: '助阵：+6.0倍率 & ×1.65',
+      benchAssist: {
+        addChips: 0,
+        addMult: 6.0,
+        xMult: 1.65,
+        desc: '+6.0倍率 & 独立乘×1.65'
+      },
       physSpec: { skillId: 'plantain_gale', doubleAllCurlDeg: true, resonanceId: 'res_bajiao', resonanceXMult: 2.20 }
     }),
     makeDisguisedCard({
@@ -1106,13 +1790,23 @@
       epithet: '金霞洞真宝 · 双轮生焰',
       grade: 'MR',
       chips: 320,
+      faction: 'wild',
+      role: 'treasure',
+      isRelicWild: true,
       school: 'fire',
       tags: ['fire'],
       mat: 'film',
       artSrc: 'assets/cards/h21.webp',
       motif: 'fenghuo',
       trueCallQuote: '「踏风生焰万里一瞬——乾坤·风火双轮！」',
-      perk: '【火径燎原】滑行全程铺设爆燃火油径；哪吒连携触发【风火焚海 ×2.40】',
+      perk: '【火径燎原】百搭助历史阵营+1人，滑行铺爆燃火油径；助阵：+60底劲 & ×1.70',
+      assistDesc: '助阵：+60底劲 & ×1.70',
+      benchAssist: {
+        addChips: 60,
+        addMult: 0,
+        xMult: 1.70,
+        desc: '+60底劲 & 独立乘×1.70'
+      },
       physSpec: { skillId: 'wind_fire_wheels', trailFireOil: true, resonanceId: 'res_fenghuo', resonanceXMult: 2.40 }
     }),
     makeDisguisedCard({
@@ -1126,6 +1820,9 @@
       epithet: '六丁神火 · 太上丹器',
       grade: 'MR',
       chips: 320,
+      faction: 'wild',
+      role: 'treasure',
+      isRelicWild: true,
       school: 'fire',
       secondarySchool: 'iron',
       tags: ['fire', 'iron'],
@@ -1133,11 +1830,21 @@
       artSrc: 'assets/cards/h22.webp',
       motif: 'bagua',
       trueCallQuote: '「乾坤坎离炼尽真金——兜率宫·八卦炼丹炉！」',
-      perk: '【六丁神火】飞卡留场令所有火炸油膜倍率翻倍；孙悟空连携触发【大闹兜率宫 ×2.50】',
+      perk: '【六丁神火】百搭助历史阵营+1人，留场火油倍率翻倍；助阵：火/铁反应+5倍率 & ×1.75',
+      assistDesc: '助阵：火/铁+5倍率 & ×1.75',
+      benchAssist: {
+        addChips: 0,
+        addMult: 0,
+        xMult: 1.75,
+        onFireOrIronReactAddMult: 5.0,
+        reactSchools: ['fire', 'iron'],
+        reactAddMult: 5.0,
+        desc: '火/铁反应+5.0倍率 & 独立乘×1.75'
+      },
       physSpec: { skillId: 'bagua_furnace', stayDoubleFireOilMult: true, resonanceId: 'res_bagua', resonanceXMult: 2.50 }
     }),
 
-    // -------------------- D. 第四层：华夏深层神话真神卡（4张 · h23~h26 · 唯一 ⑧SSR 国运真神） --------------------
+    // -------------------- D. 第四层：华夏深层神话真神卡（4张 · h23~h26 · 唯一 ⑧SSR=650 · 神佑大夏百搭） --------------------
     makeDisguisedCard({
       id: 'h23_wukong',
       fakeName: '石缝瘦猴',
@@ -1149,6 +1856,9 @@
       epithet: '花果山 · 齐天大圣',
       grade: 'SSR',
       chips: 650,
+      faction: 'shenming',
+      role: 'vanguard',
+      isWildFaction: true,
       school: 'fire',
       secondarySchool: 'iron',
       tags: ['fire', 'iron'],
@@ -1156,7 +1866,14 @@
       artSrc: 'assets/cards/h23.webp',
       motif: 'wukong',
       trueCallQuote: '「谁说大夏无神——花果山齐天大圣·孙悟空，踏碎凌霄！」',
-      perk: '【法天象地】无视一切神明重力阻抗；掀翻分金毫幻影追砸邻卡，神权独立乘 ×1.40',
+      perk: '【法天象地】神佑大夏百搭统帅；分金毫追砸邻卡×1.40；助阵：+120底劲 & ×2.10',
+      assistDesc: '助阵：+120底劲 & ×2.10',
+      benchAssist: {
+        addChips: 120,
+        addMult: 0,
+        xMult: 2.10,
+        desc: '+120底劲 & 独立乘×2.10'
+      },
       physSpec: { skillId: 'great_sage', ignoreDivineGravity: true, cloneChaseOnFlip: true, divineXMult: 1.40 }
     }),
     makeDisguisedCard({
@@ -1170,6 +1887,9 @@
       epithet: '莲花化身 · 三坛海会大神',
       grade: 'SSR',
       chips: 650,
+      faction: 'shenming',
+      role: 'raider',
+      isWildFaction: true,
       school: 'fire',
       secondarySchool: 'wind',
       tags: ['fire', 'wind'],
@@ -1177,7 +1897,14 @@
       artSrc: 'assets/cards/h24.webp',
       motif: 'nezha',
       trueCallQuote: '「莲花化身焚尽黑潮——三坛海会大神·哪吒！」',
-      perk: '【三头六臂】撞击自动溅射二段红莲业火连爆，斜切弹射+3次无损速度，神权独立乘 ×1.45',
+      perk: '【三头六臂】神佑大夏百搭统帅；红莲二段连爆×1.45；助阵：+8.0倍率 & ×2.10',
+      assistDesc: '助阵：+8.0倍率 & ×2.10',
+      benchAssist: {
+        addChips: 0,
+        addMult: 8.0,
+        xMult: 2.10,
+        desc: '+8.0倍率 & 独立乘×2.10'
+      },
       physSpec: { skillId: 'lotus_deity', lotusChainBlast: true, extraLosslessBounces: 3, divineXMult: 1.45 }
     }),
     makeDisguisedCard({
@@ -1191,6 +1918,9 @@
       epithet: '清源妙道 · 二郎显圣真君',
       grade: 'SSR',
       chips: 650,
+      faction: 'shenming',
+      role: 'raider',
+      isWildFaction: true,
       school: 'volt',
       secondarySchool: 'iron',
       tags: ['volt', 'iron'],
@@ -1198,7 +1928,15 @@
       artSrc: 'assets/cards/h25.webp',
       motif: 'yangjian',
       trueCallQuote: '「天眼开阖紫雷诛邪——清源妙道二郎显圣真君·杨戬！」',
-      perk: '【天眼哮天】落掌全桌降紫雷清零一切吸力，每麻痹1敌卡偷+1格气，神权独立乘 ×1.40',
+      perk: '【天眼哮天】神佑大夏百搭统帅；全桌紫雷破吸偷气×1.40；助阵：回+0.8气 & ×2.05',
+      assistDesc: '助阵：回+0.8气 & ×2.05',
+      benchAssist: {
+        addChips: 0,
+        addMult: 0,
+        xMult: 2.05,
+        qiBonus: 0.8,
+        desc: '回+0.8格气 & 独立乘×2.05'
+      },
       physSpec: { skillId: 'third_eye', globalLightningClearSuction: true, stealQiPerShock: 1.0, houndChaseResidual: true, divineXMult: 1.40 }
     }),
     makeDisguisedCard({
@@ -1212,6 +1950,9 @@
       epithet: '猛志固常在 · 上古战神',
       grade: 'SSR',
       chips: 650,
+      faction: 'shenming',
+      role: 'vanguard',
+      isWildFaction: true,
       school: 'iron',
       secondarySchool: 'fire',
       tags: ['iron', 'fire'],
@@ -1219,15 +1960,79 @@
       artSrc: 'assets/cards/h26.webp',
       motif: 'xingtian',
       trueCallQuote: '「刑天舞干戚，猛志固常在——上古不屈战神·刑天！」',
-      perk: '【舞干戚】敌卡越重伤害越狂暴，已耗拍数≥2或豪赌局全局神权独立乘 ×1.85',
+      perk: '【舞干戚】神佑大夏百搭统帅；越战越狂×1.85；助阵：+150底劲 & ×2.15',
+      assistDesc: '助阵：+150底劲 & ×2.15',
+      benchAssist: {
+        addChips: 150,
+        addMult: 0,
+        xMult: 2.15,
+        desc: '+150底劲 & 独立乘×2.15'
+      },
       physSpec: { skillId: 'war_god_axe', scaleWithEnemyMass: true, shotsUsedForDivineMult: 2, riskyTriggersDivineMult: true, divineXMult: 1.85 }
     })
   ];
 
   const CARD_MAP = Object.fromEntries(CARDS.map((c) => [c.id, c]));
 
-  // 旧存档 / 旧测试 ID 非枚举 fallback 映射（防 undefined 报错且保持 Object.keys(CARD_MAP).length === 26）
+  // 非枚举保留 b10_rhino / b11_falcon 完整兽卡定义（防对手阵型缺卡报错，同时保证 CARDS.length === 30 & Object.keys(CARD_MAP).length === 30）
+  const EXTRA_OPPONENT_BEASTS = {
+    b10_rhino: {
+      id: 'b10_rhino',
+      isDisguisedCard: false,
+      isFake: false,
+      name: '玄铁巨犀',
+      grade: 'PR',
+      chips: 85,
+      power: 85,
+      faction: 'beast',
+      role: 'vanguard',
+      isWildFaction: false,
+      isRelicWild: false,
+      school: 'iron',
+      tags: ['iron'],
+      mat: 'thick',
+      artSrc: 'assets/cards/f12.webp',
+      flavor: '鎏金重甲包裹的攻城巨犀，撞上铸铁井沿不但不减速反而借力横冲。',
+      perk: '撞井沿反弹无损速度，每次撞沿 +35 底劲',
+      assistDesc: '助阵：+30底劲 +1.8倍率',
+      benchAssist: { addChips: 30, addMult: 1.8, xMult: 1.10, desc: '+30底劲 +1.8倍率 ×1.10' },
+      physSpec: { losslessRimBounce: true, rimBounceChips: 35 }
+    },
+    b11_falcon: {
+      id: 'b11_falcon',
+      isDisguisedCard: false,
+      isFake: false,
+      name: '裂空苍隼',
+      grade: 'PR',
+      chips: 85,
+      power: 85,
+      faction: 'beast',
+      role: 'strategist',
+      isWildFaction: false,
+      isRelicWild: false,
+      school: 'wind',
+      tags: ['wind'],
+      mat: 'thin',
+      artSrc: 'assets/cards/w06.webp',
+      flavor: '职业赛场热门的鎏金猛禽强卡，双翼风压能一口气卷飞多张翘边卡。',
+      perk: '单拍掀翻 ≥2 张翘边卡额外 +3.0 倍率',
+      assistDesc: '助阵：+25底劲 +2.2倍率',
+      benchAssist: { addChips: 25, addMult: 2.2, xMult: 1.10, desc: '+25底劲 +2.2倍率 ×1.10' },
+      physSpec: { multiCurlFlipMin: 2, multiCurlFlipAddMult: 3.0 }
+    }
+  };
+
+  for (const [extraId, extraDef] of Object.entries(EXTRA_OPPONENT_BEASTS)) {
+    Object.defineProperty(CARD_MAP, extraId, {
+      value: extraDef,
+      enumerable: false,
+      configurable: true
+    });
+  }
+
   const LEGACY_CARD_ALIASES = {
+    b10_rhino: 'b10_rhino',
+    b11_falcon: 'b11_falcon',
     n_bear: 'b02_turtle',
     n_fish: 'b01_sparrow',
     n_wind: 'b01_sparrow',
@@ -1267,7 +2072,532 @@
     }
   }
 
-  /* ==================== 7. 独立高清 WebP 单图加载与缓存 ==================== */
+  /* ==================== 9. 《小丑牌》式 5 卡羁绊牌型识别器 evaluateLineupBonds ==================== */
+  const BOND_TIER_TABLE = {
+    history: {
+      tiers: {
+        2: { chips: 45, mult: 2.0 },
+        3: { chips: 95, mult: 4.5 },
+        4: { chips: 165, mult: 8.0 },
+        5: { chips: 260, mult: 13.0 }
+      },
+      perLevel: { chips: 65, mult: 2.8 }
+    },
+    beast: {
+      tiers: {
+        2: { chips: 6, mult: 0.3 },
+        3: { chips: 12, mult: 0.6 },
+        4: { chips: 18, mult: 0.9 },
+        5: { chips: 28, mult: 1.4 }
+      },
+      perLevel: { chips: 35, mult: 1.5 }
+    },
+    role: {
+      tiers: {
+        2: { chips: 10, mult: 0.6 },
+        3: { chips: 32, mult: 2.2 },
+        4: { chips: 65, mult: 4.2 },
+        5: { chips: 110, mult: 6.8 }
+      },
+      perLevel: { chips: 50, mult: 2.2 }
+    },
+    shenming: {
+      tiers: {
+        1: { chips: 80, mult: 3.5 },
+        2: { chips: 180, mult: 8.0 },
+        3: { chips: 320, mult: 15.0 },
+        4: { chips: 520, mult: 25.0 },
+        5: { chips: 650, mult: 32.0 }
+      },
+      perLevel: { chips: 100, mult: 4.0 }
+    }
+  };
+
+  const FACTION_HAND_TITLES = {
+    sanguo: {
+      2: '三国群雄 · 桃园初结',
+      3: '三国群雄 · 三杰鼎立',
+      4: '三国群雄 · 四虎破阵',
+      5: '三国群雄 · 将星满堂'
+    },
+    chuhan: {
+      2: '楚汉风云 · 双雄并起',
+      3: '楚汉风云 · 三杰鼎立',
+      4: '楚汉风云 · 四面楚歌',
+      5: '楚汉风云 · 霸业千秋'
+    },
+    junhun: {
+      2: '铁血军魂 · 双璧卫国',
+      3: '铁血军魂 · 三军夺气',
+      4: '铁血军魂 · 四方虎贲',
+      5: '铁血军魂 · 万里长城'
+    },
+    beast: {
+      2: '山野凡兽 · 双兽合击',
+      3: '山野凡兽 · 三兽成群',
+      4: '山野凡兽 · 百兽奔袭',
+      5: '山野凡兽 · 万兽震山'
+    },
+    shenming: {
+      1: '华夏诸神 · 真神显圣',
+      2: '华夏诸神 · 双圣临凡',
+      3: '华夏诸神 · 三界伏魔',
+      4: '神州万神阵',
+      5: '神州万神阵'
+    }
+  };
+
+  const ROLE_HAND_TITLES = {
+    vanguard: {
+      2: '跨代猛将 · 双虎破军',
+      3: '跨代猛将 · 三军猛虎',
+      4: '跨代猛将 · 天下骁锐',
+      5: '跨代猛将 · 万夫莫敌'
+    },
+    strategist: {
+      2: '跨代谋圣 · 奇策双绝',
+      3: '跨代谋圣 · 经天纬地',
+      4: '跨代谋圣 · 算尽苍穹',
+      5: '跨代谋圣 · 千古智囊'
+    },
+    raider: {
+      2: '跨代奇袭 · 绝影双骑',
+      3: '跨代奇袭 · 千里奔雷',
+      4: '跨代奇袭 · 神兵天降',
+      5: '跨代奇袭 · 电掣九州'
+    },
+    treasure: {
+      2: '传世灵宝 · 双器共鸣',
+      3: '传世灵宝 · 三宝生辉',
+      4: '传世灵宝 · 万宝朝宗',
+      5: '传世灵宝 · 万宝朝宗'
+    }
+  };
+
+  function getCardBondTag(cardOrId, awakened = true) {
+    const c = resolveCard(cardOrId);
+    if (!c) return '';
+    const isDis = Boolean((c.isDisguisedCard || c.isFake) && !awakened);
+    if (isDis) return '无灵废画';
+    if (c.isWildFaction || c.faction === 'shenming') return '真神·百搭';
+    if (c.isRelicWild) return '灵宝·百搭';
+    const fac = FACTIONS[c.faction] || FACTIONS.beast;
+    const rl = ROLES[c.role] || ROLES.vanguard;
+    const facLabel = c.faction === 'beast' ? '凡兽' : fac.short;
+    return `${facLabel}·${rl.short}`;
+  }
+
+  /**
+   * 供 UI 弹窗透明展示全部阵营与定位在当前兵书等级下的起手底分/倍率一览表
+   */
+  function getBondTableSnapshot(bondLevels) {
+    const lvs = normalizeBondLevels(bondLevels);
+    const calcRow = (tableCfg, lv, counts) => {
+      const extraLv = Math.max(0, lv - 1);
+      return counts.map((cnt) => {
+        const t = tableCfg.tiers[cnt] || { chips: 0, mult: 0 };
+        return {
+          count: cnt,
+          chips: t.chips + extraLv * tableCfg.perLevel.chips,
+          mult: Number((t.mult + extraLv * tableCfg.perLevel.mult).toFixed(1))
+        };
+      });
+    };
+    return [
+      { id: 'sanguo', name: FACTIONS.sanguo.name, color: FACTIONS.sanguo.color, level: lvs.sanguo, physDesc: FACTIONS.sanguo.physDesc, tiers: calcRow(BOND_TIER_TABLE.history, lvs.sanguo, [2, 3, 4, 5]) },
+      { id: 'chuhan', name: FACTIONS.chuhan.name, color: FACTIONS.chuhan.color, level: lvs.chuhan, physDesc: FACTIONS.chuhan.physDesc, tiers: calcRow(BOND_TIER_TABLE.history, lvs.chuhan, [2, 3, 4, 5]) },
+      { id: 'junhun', name: FACTIONS.junhun.name, color: FACTIONS.junhun.color, level: lvs.junhun, physDesc: FACTIONS.junhun.physDesc, tiers: calcRow(BOND_TIER_TABLE.history, lvs.junhun, [2, 3, 4, 5]) },
+      { id: 'shenming', name: FACTIONS.shenming.name, color: FACTIONS.shenming.color, level: lvs.shenming, physDesc: FACTIONS.shenming.physDesc, tiers: calcRow(BOND_TIER_TABLE.shenming, lvs.shenming, [1, 2, 3, 4]) },
+      { id: 'role', name: '兵种定位（猛将/谋圣/奇袭）', color: '#3CE8D5', level: lvs.role, physDesc: '跨阵营同定位 ≥2 人叠加定位起手底分倍率，与阵营同亮触发【文武双全】', tiers: calcRow(BOND_TIER_TABLE.role, lvs.role, [2, 3, 4, 5]) },
+      { id: 'beast', name: FACTIONS.beast.name, color: FACTIONS.beast.color, level: lvs.beast, physDesc: FACTIONS.beast.physDesc, tiers: calcRow(BOND_TIER_TABLE.beast, lvs.beast, [2, 3, 4, 5]) }
+    ];
+  }
+
+  /**
+   * 《小丑牌》式 5 卡羁绊牌型识别器
+   * 注意：未唤真名的蒙尘伪标卡在唤出真名前，只按 faction: 'none' 散卡计，绝不提前激活历史/神明大羁绊！
+   */
+  function evaluateLineupBonds(handEntries = [], bondLevels = {}) {
+    const levels = normalizeBondLevels(bondLevels);
+    const list = Array.isArray(handEntries) ? handEntries.slice(0, HAND_SIZE) : [];
+
+    const directFactionCounts = { beast: 0, sanguo: 0, chuhan: 0, junhun: 0, shenming: 0 };
+    const roleCounts = { vanguard: 0, strategist: 0, raider: 0, treasure: 0 };
+    const historyFirstSlot = { sanguo: 99, chuhan: 99, junhun: 99 };
+    const historyChipsSum = { sanguo: 0, chuhan: 0, junhun: 0 };
+
+    let godCount = 0;
+    let wildRelicCount = 0;
+
+    const parsedSlots = [];
+
+    list.forEach((rawItem, idx) => {
+      if (!rawItem) return;
+      const slotIdx = (typeof rawItem === 'object' && Number.isInteger(rawItem.slotIdx)) ? rawItem.slotIdx : idx;
+      const def = resolveCard(rawItem);
+      if (!def) return;
+
+      const isDisguisedDef = Boolean(def.isDisguisedCard || def.isFake);
+      let awakened = !isDisguisedDef;
+      if (isDisguisedDef) {
+        if (typeof rawItem === 'object') {
+          awakened = Boolean(
+            rawItem.awakened === true ||
+            rawItem.isAwakened === true ||
+            Number(rawItem.peelStage || 0) >= 1 ||
+            rawItem.entry?.awakened === true ||
+            Number(rawItem.entry?.peelStage || 0) >= 1
+          );
+        } else {
+          awakened = false;
+        }
+      }
+
+      if (!awakened) {
+        parsedSlots.push({
+          slotIdx,
+          cardId: def.id,
+          def,
+          awakened: false,
+          faction: 'none',
+          role: null,
+          isWildGod: false,
+          isWildRelic: false
+        });
+        return;
+      }
+
+      const fac = def.faction || 'beast';
+      const rl = def.role || null;
+      const isWildGod = Boolean(def.isWildFaction || fac === 'shenming' || def.grade === 'SSR');
+      const isWildRelic = Boolean(def.isRelicWild);
+
+      if (Object.prototype.hasOwnProperty.call(directFactionCounts, fac)) {
+        directFactionCounts[fac] += 1;
+      }
+      if (HISTORY_FACTION_IDS.includes(fac)) {
+        if (slotIdx < historyFirstSlot[fac]) historyFirstSlot[fac] = slotIdx;
+        historyChipsSum[fac] += Number(def.chips) || 0;
+      }
+      if (isWildGod) {
+        godCount += 1;
+      } else if (isWildRelic) {
+        wildRelicCount += 1;
+      }
+      if (rl && Object.prototype.hasOwnProperty.call(roleCounts, rl)) {
+        roleCounts[rl] += 1;
+      }
+
+      parsedSlots.push({
+        slotIdx,
+        cardId: def.id,
+        def,
+        awakened: true,
+        faction: fac,
+        role: rl,
+        isWildGod,
+        isWildRelic
+      });
+    });
+
+    // 1. 寻找场上人数最多的华夏历史阵营（用于 ⑧SSR【神佑大夏】百搭 & 百搭灵宝 +1）
+    let topHistoryFaction = null;
+    let maxHistoryDirect = 0;
+    for (const hId of HISTORY_FACTION_IDS) {
+      const cnt = directFactionCounts[hId];
+      if (cnt <= 0) continue;
+      if (
+        cnt > maxHistoryDirect ||
+        (cnt === maxHistoryDirect && topHistoryFaction && (
+          levels[hId] > levels[topHistoryFaction] ||
+          (levels[hId] === levels[topHistoryFaction] && historyChipsSum[hId] > historyChipsSum[topHistoryFaction]) ||
+          (levels[hId] === levels[topHistoryFaction] && historyChipsSum[hId] === historyChipsSum[topHistoryFaction] && historyFirstSlot[hId] < historyFirstSlot[topHistoryFaction])
+        ))
+      ) {
+        maxHistoryDirect = cnt;
+        topHistoryFaction = hId;
+      }
+    }
+
+    const wildBoost = godCount + wildRelicCount;
+    const factionCounts = {
+      beast: directFactionCounts.beast,
+      sanguo: directFactionCounts.sanguo,
+      chuhan: directFactionCounts.chuhan,
+      junhun: directFactionCounts.junhun,
+      shenming: godCount
+    };
+
+    if (topHistoryFaction && wildBoost > 0) {
+      factionCounts[topHistoryFaction] = Math.min(HAND_SIZE, directFactionCounts[topHistoryFaction] + wildBoost);
+    }
+
+    // 2. 判定激活的跨阵营定位羁绊（≥2人激活）
+    const ROLE_ORDER = ['vanguard', 'strategist', 'raider', 'treasure'];
+    const activeRoles = ROLE_ORDER
+      .filter((rId) => roleCounts[rId] >= 2)
+      .sort((a, b) => roleCounts[b] - roleCounts[a]);
+    const activeRole = activeRoles[0] || null;
+    const activeRoleCount = activeRole ? roleCounts[activeRole] : 0;
+    const secondaryRole = activeRoles[1] || null;
+    const secondaryRoleCount = secondaryRole ? roleCounts[secondaryRole] : 0;
+
+    // 3. 判定主阵营 primaryFaction（华夏历史阵营优先于凡兽；真神同享神威与历史统御）
+    let activeHistoryFaction = null;
+    let activeHistoryCount = 0;
+    for (const hId of HISTORY_FACTION_IDS) {
+      const cnt = factionCounts[hId];
+      if (cnt >= 2 && (cnt > activeHistoryCount || (cnt === activeHistoryCount && activeHistoryFaction && levels[hId] > levels[activeHistoryFaction]))) {
+        activeHistoryFaction = hId;
+        activeHistoryCount = cnt;
+      }
+    }
+
+    // 次级历史阵营（例如 3三国 + 2楚汉 双阵营同席）
+    let secondaryHistoryFaction = null;
+    let secondaryHistoryCount = 0;
+    for (const hId of HISTORY_FACTION_IDS) {
+      if (hId === activeHistoryFaction) continue;
+      if (factionCounts[hId] >= 2 && factionCounts[hId] > secondaryHistoryCount) {
+        secondaryHistoryFaction = hId;
+        secondaryHistoryCount = factionCounts[hId];
+      }
+    }
+
+    const beastActiveCount = factionCounts.beast >= 2 ? factionCounts.beast : 0;
+
+    let primaryFaction = 'none';
+    let primaryCount = 0;
+    let primaryLevel = 1;
+
+    if (activeHistoryFaction) {
+      if (godCount >= 4) {
+        // 4神齐临 + 历史人杰：封神万神阵同时继承最高等级
+        primaryFaction = 'shenming';
+        primaryCount = Math.max(godCount, activeHistoryCount);
+        primaryLevel = Math.max(levels.shenming, levels[activeHistoryFaction]);
+      } else {
+        primaryFaction = activeHistoryFaction;
+        primaryCount = activeHistoryCount;
+        primaryLevel = levels[activeHistoryFaction];
+      }
+    } else if (godCount >= 1) {
+      primaryFaction = 'shenming';
+      primaryCount = Math.min(HAND_SIZE, godCount + (godCount >= 2 ? wildRelicCount : 0));
+      primaryLevel = levels.shenming;
+    } else if (beastActiveCount >= 2) {
+      primaryFaction = 'beast';
+      primaryCount = beastActiveCount;
+      primaryLevel = levels.beast;
+    }
+
+    // 4. 计算牌型起手底分 bondBaseChips 与起手倍率 bondBaseMult
+    let bondBaseChips = 0;
+    let bondBaseMult = 0;
+
+    const addTierScore = (tableCfg, count, lv) => {
+      const clamped = clampInt(count, 1, 5);
+      const base = tableCfg.tiers[clamped];
+      if (!base) return;
+      const extraLv = Math.max(0, lv - 1);
+      bondBaseChips += base.chips + extraLv * tableCfg.perLevel.chips;
+      bondBaseMult += base.mult + extraLv * tableCfg.perLevel.mult;
+    };
+
+    if (activeHistoryFaction) {
+      addTierScore(BOND_TIER_TABLE.history, activeHistoryCount, levels[activeHistoryFaction]);
+    }
+    if (secondaryHistoryFaction) {
+      addTierScore(BOND_TIER_TABLE.history, secondaryHistoryCount, levels[secondaryHistoryFaction]);
+    }
+    if (!activeHistoryFaction && beastActiveCount >= 2) {
+      addTierScore(BOND_TIER_TABLE.beast, beastActiveCount, levels.beast);
+    } else if (activeHistoryFaction && beastActiveCount >= 2) {
+      // 历史阵营 + 凡兽副羁绊兼容叠加
+      addTierScore(BOND_TIER_TABLE.beast, beastActiveCount, levels.beast);
+    }
+    if (godCount >= 1) {
+      addTierScore(BOND_TIER_TABLE.shenming, godCount, levels.shenming);
+    }
+    if (activeRole && activeRoleCount >= 2) {
+      addTierScore(BOND_TIER_TABLE.role, activeRoleCount, levels.role);
+    }
+    if (secondaryRole && secondaryRoleCount >= 2) {
+      addTierScore(BOND_TIER_TABLE.role, secondaryRoleCount, levels.role);
+    }
+
+    const hasActiveFactionBond = (primaryFaction !== 'none' && primaryCount >= 2) || godCount >= 2;
+    const isDualBond = Boolean(hasActiveFactionBond && activeRole !== null && activeRoleCount >= 2);
+    if (isDualBond) {
+      // 文武双全交叠奖励（历史/神明双羁绊更丰厚，凡兽双羁绊温和不抢 1-1 教学节奏）
+      if (primaryFaction === 'beast' && !activeHistoryFaction && godCount === 0) {
+        bondBaseChips += 4;
+        bondBaseMult += 0.2;
+      } else {
+        bondBaseChips += 30;
+        bondBaseMult += 1.5;
+      }
+    }
+
+    bondBaseChips = Math.round(bondBaseChips);
+    bondBaseMult = Number(bondBaseMult.toFixed(2));
+
+    // 5. 生成牌型标题 handTypeTitle
+    let handTypeTitle = '散兵游勇 · 待唤真名';
+    if (godCount >= 4) {
+      handTypeTitle = activeHistoryFaction
+        ? `神州万神阵 · ${FACTIONS[activeHistoryFaction].short}统御`
+        : '神州万神阵';
+    } else if (activeHistoryFaction) {
+      const baseTitle = FACTION_HAND_TITLES[activeHistoryFaction]?.[clampInt(activeHistoryCount, 2, 5)] || `${FACTIONS[activeHistoryFaction].name} · 聚义`;
+      handTypeTitle = godCount >= 1 ? `${baseTitle}·神佑` : baseTitle;
+    } else if (godCount >= 1) {
+      handTypeTitle = FACTION_HAND_TITLES.shenming[clampInt(godCount, 1, 5)] || '华夏诸神 · 真神显圣';
+    } else if (beastActiveCount >= 2) {
+      handTypeTitle = FACTION_HAND_TITLES.beast[clampInt(beastActiveCount, 2, 5)] || '山野凡兽 · 百兽合击';
+    } else if (activeRole && activeRoleCount >= 2) {
+      handTypeTitle = ROLE_HAND_TITLES[activeRole]?.[clampInt(activeRoleCount, 2, 5)] || `${ROLES[activeRole].name} · 跨代联手`;
+    } else if (parsedSlots.some((s) => s.awakened)) {
+      handTypeTitle = '单骑独行 · 散阵';
+    }
+
+    // 6. 统计命中当前羁绊的槽位 activeMemberSlots（严格升序 0..4，未觉醒伪标卡绝不进入！）
+    const activeSlotSet = new Set();
+    for (const s of parsedSlots) {
+      if (!s.awakened) continue;
+      const hitHistory = (activeHistoryFaction && s.faction === activeHistoryFaction) ||
+        (secondaryHistoryFaction && s.faction === secondaryHistoryFaction);
+      const hitBeast = (beastActiveCount >= 2 && s.faction === 'beast');
+      const hitGod = s.isWildGod;
+      const hitWildRelic = s.isWildRelic && (Boolean(topHistoryFaction) || godCount >= 1 || s.role === activeRole || s.role === secondaryRole);
+      const hitRole = (activeRole && s.role === activeRole) || (secondaryRole && s.role === secondaryRole);
+
+      if (hitHistory || hitBeast || hitGod || hitWildRelic || hitRole) {
+        activeSlotSet.add(s.slotIdx);
+      }
+    }
+    const activeMemberSlots = Array.from(activeSlotSet).sort((a, b) => a - b);
+
+    // 7. 构建 UI 胶囊徽章 activeBadges
+    const activeBadges = [];
+    if (activeHistoryFaction) {
+      const fObj = FACTIONS[activeHistoryFaction];
+      const lv = levels[activeHistoryFaction];
+      activeBadges.push({
+        id: activeHistoryFaction,
+        kind: 'faction',
+        label: `${fObj.short} ${activeHistoryCount} Lv.${lv}`,
+        shortLabel: `${fObj.short}${activeHistoryCount}`,
+        count: activeHistoryCount,
+        level: lv,
+        color: fObj.color,
+        desc: `${fObj.name} ${activeHistoryCount}人 (Lv.${lv})：${fObj.physDesc}`
+      });
+    }
+    if (secondaryHistoryFaction) {
+      const fObj = FACTIONS[secondaryHistoryFaction];
+      const lv = levels[secondaryHistoryFaction];
+      activeBadges.push({
+        id: secondaryHistoryFaction,
+        kind: 'faction',
+        label: `${fObj.short} ${secondaryHistoryCount} Lv.${lv}`,
+        shortLabel: `${fObj.short}${secondaryHistoryCount}`,
+        count: secondaryHistoryCount,
+        level: lv,
+        color: fObj.color,
+        desc: `${fObj.name} ${secondaryHistoryCount}人 (Lv.${lv})：${fObj.physDesc}`
+      });
+    }
+    if (godCount >= 1) {
+      const fObj = FACTIONS.shenming;
+      activeBadges.push({
+        id: 'shenming',
+        kind: 'faction',
+        label: `真神 ${godCount} Lv.${levels.shenming}`,
+        shortLabel: `神${godCount}`,
+        count: godCount,
+        level: levels.shenming,
+        color: fObj.color,
+        desc: `${fObj.name} ${godCount}位 (Lv.${levels.shenming})：${fObj.physDesc}`
+      });
+    }
+    if (beastActiveCount >= 2) {
+      const fObj = FACTIONS.beast;
+      activeBadges.push({
+        id: 'beast',
+        kind: 'faction',
+        label: `凡兽 ${beastActiveCount} Lv.${levels.beast}`,
+        shortLabel: `兽${beastActiveCount}`,
+        count: beastActiveCount,
+        level: levels.beast,
+        color: fObj.color,
+        desc: `${fObj.name} ${beastActiveCount}只 (Lv.${levels.beast})`
+      });
+    }
+    for (const rId of activeRoles) {
+      const rObj = ROLES[rId];
+      const rCnt = roleCounts[rId];
+      activeBadges.push({
+        id: rId,
+        kind: 'role',
+        label: `${rObj.name} ${rCnt} Lv.${levels.role}`,
+        shortLabel: `${rObj.short}${rCnt}`,
+        count: rCnt,
+        level: levels.role,
+        color: rObj.color,
+        desc: `${rObj.name}定位 ${rCnt}人 (Lv.${levels.role})`
+      });
+    }
+    if (isDualBond) {
+      activeBadges.push({
+        id: 'dual_bond',
+        kind: 'dual',
+        label: '文武双全',
+        shortLabel: '双羁',
+        count: 2,
+        level: primaryLevel,
+        color: '#FFE066',
+        desc: '同时激活阵营 + 定位双羁绊！触发镇国九州鼎 ×2.50 与双羁加成'
+      });
+    }
+
+    // 8. 阵营专属物理特技修正快照（供 physics-v4.js 直接读取或对照）
+    const physPerks = {
+      cupArcBonus: factionCounts.sanguo >= 3 ? 0.32 : factionCounts.sanguo >= 2 ? 0.18 : 0,
+      sanguoWakeEase: factionCounts.sanguo >= 3,
+      carryMomentumMin: factionCounts.chuhan >= 2 ? 0.88 : 0,
+      qiPerFlipBonus: factionCounts.chuhan >= 3 ? 0.25 : 0,
+      pryThickDegBonus: factionCounts.junhun >= 2 ? 6 : 0,
+      slamNeighborShockDeg: factionCounts.junhun >= 3 ? 8 : 0,
+      enemySuctionMult: godCount >= 1 ? 0.75 : 1.0
+    };
+
+    return {
+      handTypeTitle,
+      primaryFaction,
+      primaryCount,
+      primaryLevel,
+      activeRole,
+      activeRoleCount,
+      secondaryRole,
+      secondaryRoleCount,
+      godCount,
+      wildRelicCount,
+      topHistoryFaction,
+      isDualBond,
+      bondBaseChips,
+      bondBaseMult,
+      activeMemberSlots,
+      activeBadges,
+      factionCounts,
+      directFactionCounts,
+      roleCounts,
+      bondLevels: levels,
+      physPerks
+    };
+  }
+
+  /* ==================== 10. 独立高清 WebP 单图加载与缓存 ==================== */
   const images = {};
   const artImages = {};
   const artCache = new Map();
@@ -1294,15 +2624,16 @@
     if (!cardOrId) return CARDS[0];
     if (typeof cardOrId === 'string') return CARD_MAP[cardOrId] || CARDS[0];
     if (cardOrId.def && cardOrId.def.id && CARD_MAP[cardOrId.def.id]) return CARD_MAP[cardOrId.def.id];
+    if (cardOrId.card && cardOrId.card.id && CARD_MAP[cardOrId.card.id]) return CARD_MAP[cardOrId.card.id];
     if (cardOrId.cardId && CARD_MAP[cardOrId.cardId]) return CARD_MAP[cardOrId.cardId];
     if (cardOrId.id && CARD_MAP[cardOrId.id]) return CARD_MAP[cardOrId.id];
     return cardOrId;
   }
 
   function extractEntryRef(cardOrEntry) {
-    if (cardOrEntry && typeof cardOrEntry === 'object' && (cardOrEntry.cardId || cardOrEntry.awakened !== undefined || cardOrEntry.peelStage !== undefined)) {
+    if (cardOrEntry && typeof cardOrEntry === 'object' && (cardOrEntry.cardId || cardOrEntry.awakened !== undefined || cardOrEntry.isAwakened !== undefined || cardOrEntry.peelStage !== undefined)) {
       if (!cardOrEntry.isDisguisedCard && cardOrEntry.cardId) return cardOrEntry;
-      if (cardOrEntry.awakened !== undefined || cardOrEntry.peelStage !== undefined) return cardOrEntry;
+      if (cardOrEntry.awakened !== undefined || cardOrEntry.isAwakened !== undefined || cardOrEntry.peelStage !== undefined) return cardOrEntry;
     }
     return null;
   }
@@ -1322,23 +2653,20 @@
     return maybeOpts && typeof maybeOpts === 'object' ? maybeOpts : {};
   }
 
-  /**
-   * 统一判定卡牌是否已唤出真名觉醒（兼容 awakened 布尔值与 peelStage >= 1 双向同步）
-   */
   function isCardAwakened(cardOrEntry, peelOrOpts, maybeOpts) {
     const c = resolveCard(cardOrEntry);
     if (!c || (!c.isDisguisedCard && !c.isFake)) return true;
     const entry = extractEntryRef(cardOrEntry);
     const opts = normalizeRenderArgs(peelOrOpts, maybeOpts);
 
-    if (opts.awakened === true) return true;
+    if (opts.awakened === true || opts.isAwakened === true) return true;
     if (opts.peelStage !== undefined && Number(opts.peelStage) >= 1) return true;
     if (opts.awakened === false && !(Number(opts.peelStage) >= 1)) return false;
     if (opts.peelStage !== undefined && Number(opts.peelStage) <= 0 && opts.awakened === undefined) return false;
 
     const entryRef = opts.entry || entry;
     if (entryRef) {
-      if (entryRef.awakened === true || Number(entryRef.peelStage || 0) >= 1) return true;
+      if (entryRef.awakened === true || entryRef.isAwakened === true || Number(entryRef.peelStage || 0) >= 1) return true;
       if (entryRef.awakened === false && Number(entryRef.peelStage || 0) <= 0) return false;
     }
     return false;
@@ -1379,7 +2707,11 @@
     return promise;
   }
 
-  function getCardArtImage(src) {
+  function getCardArtImage(cardOrSrc) {
+    if (!cardOrSrc) return null;
+    const src = (typeof cardOrSrc === 'string' && (cardOrSrc.includes('/') || cardOrSrc.endsWith('.webp') || cardOrSrc.endsWith('.png')))
+      ? cardOrSrc
+      : getCardArtSrc(cardOrSrc);
     if (!src) return null;
     if (artImages[src] && isImageReady(artImages[src])) return artImages[src];
     const hit = artCache.get(src);
@@ -1395,6 +2727,9 @@
     const set = new Set();
     for (const c of CARDS) {
       if (c.artSrc) set.add(c.artSrc);
+    }
+    for (const ex of Object.values(EXTRA_OPPONENT_BEASTS)) {
+      if (ex.artSrc) set.add(ex.artSrc);
     }
     return Array.from(set);
   }
@@ -1447,7 +2782,7 @@
     return true;
   }
 
-  /* ==================== 8. 双态底劲与面板信息计算（getCardStats & displayInfo） ==================== */
+  /* ==================== 11. 双态底劲与面板信息计算（getCardStats & displayInfo） ==================== */
   function getCardStats(cardOrId, peelOrOpts, maybeOpts) {
     const card = resolveCard(cardOrId);
     const entryFallback = extractEntryRef(cardOrId);
@@ -1504,6 +2839,9 @@
       peelStage,
       awakened,
       isDisguised,
+      faction: isDisguised ? 'none' : (card.faction || 'beast'),
+      role: isDisguised ? null : (card.role || null),
+      bondTag: getCardBondTag(card, awakened),
       grade: activeGradeId,
       rankTag: gr.rankTag,
       modId: modObj ? modObj.id : null,
@@ -1529,6 +2867,7 @@
     if (isDisguised) {
       const fg = GRADE_MAP[c.fakeGrade || 'N'] || GRADE_MAP.N;
       const tg = GRADE_MAP[c.grade] || GRADE_MAP.HR;
+      const noneFac = FACTIONS.none;
       return {
         id: c.id,
         grade: fg.id,
@@ -1540,6 +2879,16 @@
         epithet: '世俗错标',
         tag: '无灵废画',
         sealText: '无灵废画',
+        faction: 'none',
+        factionObj: noneFac,
+        factionShort: noneFac.short,
+        factionColor: noneFac.color,
+        role: null,
+        roleObj: null,
+        roleShort: '',
+        bondTag: '无灵废画',
+        assistDesc: '唤出真名解锁阵营羁绊与在席助阵',
+        benchAssist: null,
         artSrc: getCardArtSrc(c),
         chips: stats.chips,
         baseChips: stats.baseChips,
@@ -1550,6 +2899,10 @@
         trueGrade: tg.id,
         trueRankTag: tg.rankTag,
         trueChips: c.chips,
+        trueFaction: c.faction,
+        trueRole: c.role,
+        trueBondTag: getCardBondTag(c, true),
+        trueAssistDesc: c.assistDesc || '',
         trueCallQuote: c.trueCallQuote || '',
         unlockLabel: '唤出真名即可震碎假标',
         locked: false,
@@ -1559,6 +2912,9 @@
     }
 
     const gr = GRADE_MAP[c.grade] || GRADE_MAP.N;
+    const facObj = FACTIONS[c.faction] || FACTIONS.beast;
+    const rlObj = ROLES[c.role] || ROLES.vanguard;
+    const bondTag = getCardBondTag(c, true);
     return {
       id: c.id,
       grade: gr.id,
@@ -1570,6 +2926,16 @@
       epithet: c.epithet || `${gr.rankTag} · ${gr.title}`,
       tag: `${gr.rankTag} ${gr.title}`,
       sealText: '',
+      faction: c.faction || 'beast',
+      factionObj: facObj,
+      factionShort: facObj.short,
+      factionColor: facObj.color,
+      role: c.role || 'vanguard',
+      roleObj: rlObj,
+      roleShort: rlObj.short,
+      bondTag,
+      assistDesc: c.assistDesc || '',
+      benchAssist: c.benchAssist || null,
       artSrc: getCardArtSrc(c),
       chips: stats.chips,
       baseChips: stats.baseChips,
@@ -1580,6 +2946,10 @@
       trueGrade: gr.id,
       trueRankTag: gr.rankTag,
       trueChips: c.chips,
+      trueFaction: c.faction || 'beast',
+      trueRole: c.role || 'vanguard',
+      trueBondTag: bondTag,
+      trueAssistDesc: c.assistDesc || '',
       trueCallQuote: c.trueCallQuote || '',
       unlockLabel: '',
       locked: false,
@@ -1588,7 +2958,7 @@
     };
   }
 
-  /* ==================== 9. P5 刀锋质感 + 国潮剪影矢量兜底 + 双态卡面渲染 ==================== */
+  /* ==================== 12. P5 刀锋质感 + 18张华夏卡国潮剪影矢量兜底 + 双态卡面渲染 ==================== */
   function poly(g, pts, fill, stroke, lw = 1) {
     g.beginPath();
     pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
@@ -1648,7 +3018,7 @@
   }
 
   /**
-   * 14张华夏卡 & 战兽卡的华丽国潮剪影 / 纹章矢量兜底绘制（绝不黑块报错！）
+   * 全部 18 张华夏卡（含新增赵云/张良/花木兰/秦琼/白起/岳飞）& 战兽卡的国潮矢量剪影兜底（绝无未加载黑块！）
    */
   function drawHuaxiaMotifSilhouette(g, motif, cx, cy, mainCol, subCol, inkCol, isDisguised) {
     g.save();
@@ -1656,7 +3026,6 @@
     g.lineCap = 'round';
     g.lineJoin = 'round';
 
-    // 背光神环 / 八卦古阵盘
     g.save();
     g.strokeStyle = subCol;
     g.globalAlpha = isDisguised ? 0.22 : 0.45;
@@ -1678,11 +3047,8 @@
 
     switch (motif) {
       case 'zhuge': {
-        // 羽扇纶巾 + 八卦风璇
         poly(g, [[-34, 58], [-20, -4], [-8, -22], [8, -22], [22, -4], [38, 58]], inkCol, mainCol, 2.2);
-        // 纶巾冠
         poly(g, [[-11, -44], [11, -44], [14, -22], [-14, -22]], inkCol, mainCol, 2);
-        // 鹅毛羽扇（醒目视觉焦点）
         poly(g, [[8, 6], [42, -26], [52, -8], [40, 14], [14, 16]], mainCol, inkCol, 2);
         g.strokeStyle = subCol;
         g.lineWidth = 1.6;
@@ -1693,11 +3059,8 @@
         break;
       }
       case 'guanyu': {
-        // 武圣披风 + 青龙偃月长刀斜劈
         poly(g, [[-36, 58], [-24, -10], [0, -28], [26, -8], [38, 58]], inkCol, mainCol, 2.2);
-        // 美髯飘拂
         poly(g, [[-6, -16], [8, -14], [18, 22], [2, 28], [-8, 8]], inkCol, subCol, 1.6);
-        // 青龙偃月刀大弧刃
         g.strokeStyle = mainCol;
         g.lineWidth = 3.6;
         g.beginPath();
@@ -1707,11 +3070,46 @@
         poly(g, [[26, -36], [48, -62], [54, -40], [38, -20]], mainCol, inkCol, 1.8);
         break;
       }
+      case 'zhaoyun': {
+        // 常山龙胆·赵云：白袍银甲披风 + 龙胆亮银枪盘龙破阵弧光
+        poly(g, [[-40, 58], [-24, -10], [0, -28], [24, -10], [36, 58]], inkCol, mainCol, 2.3);
+        poly(g, [[-10, -44], [0, -56], [10, -44], [8, -26], [-8, -26]], inkCol, subCol, 2);
+        // 盘龙银枪斜贯 + 银龙旋风弧
+        g.strokeStyle = subCol;
+        g.lineWidth = 2.4;
+        g.beginPath();
+        g.arc(2, -4, 34, -PI * 0.78, PI * 0.35);
+        g.stroke();
+        g.strokeStyle = mainCol;
+        g.lineWidth = 3.6;
+        g.beginPath();
+        g.moveTo(-50, 46);
+        g.lineTo(48, -50);
+        g.stroke();
+        poly(g, [[40, -42], [58, -58], [48, -34]], '#FAF6EE', mainCol, 1.6);
+        star(g, 0, 2, 7.5, 4, mainCol, 0.4);
+        break;
+      }
+      case 'zhangliang': {
+        // 谋圣·张良：留侯高冠博袖 + 展开《太公兵法》竹简与纵横星盘
+        poly(g, [[-34, 58], [-22, -6], [-8, -24], [8, -24], [22, -6], [34, 58]], inkCol, mainCol, 2.2);
+        poly(g, [[-9, -46], [9, -46], [12, -24], [-12, -24]], inkCol, subCol, 2);
+        // 横展兵书竹简卷轴
+        box(g, -36, -6, 72, 22, 3, mainCol, inkCol, 2);
+        g.strokeStyle = inkCol;
+        g.lineWidth = 1.6;
+        for (let sx = -24; sx <= 24; sx += 12) {
+          g.beginPath();
+          g.moveTo(sx, -4);
+          g.lineTo(sx, 14);
+          g.stroke();
+        }
+        star(g, 0, -56, 6, 4, subCol, 0.38);
+        break;
+      }
       case 'huo': {
-        // 冠军侯银枪破阵 + 疾电披风
         poly(g, [[-44, 24], [-10, -18], [20, -10], [30, 56], [-32, 56]], inkCol, mainCol, 2.2);
         poly(g, [[-8, -38], [10, -34], [6, -16], [-10, -18]], inkCol, subCol, 2);
-        // 贯穿斜枪 + 枪缨
         poly(g, [[-18, -10], [4, -18], [-12, -26]], subCol);
         g.strokeStyle = mainCol;
         g.lineWidth = 3.4;
@@ -1723,7 +3121,6 @@
         break;
       }
       case 'hanxin': {
-        // 兵仙帅旗 + 国士无双将印剑影
         g.strokeStyle = mainCol;
         g.lineWidth = 3.4;
         g.beginPath();
@@ -1736,12 +3133,9 @@
         break;
       }
       case 'xiangyu': {
-        // 霸王重瞳金芒 + 天龙破城戟与巨鼎
         poly(g, [[-44, 58], [-32, -14], [0, -32], [32, -14], [44, 58]], inkCol, mainCol, 2.5);
-        // 霸王重瞳双金星
         star(g, -7, -20, 4.5, 4, mainCol, 0.35);
         star(g, 7, -20, 4.5, 4, mainCol, 0.35);
-        // 霸王戟
         g.strokeStyle = mainCol;
         g.lineWidth = 3.8;
         g.beginPath();
@@ -1752,9 +3146,7 @@
         break;
       }
       case 'lvbu': {
-        // 双翎紫金冠 + 方天画戟
         poly(g, [[-38, 58], [-24, -12], [0, -26], [24, -12], [38, 58]], inkCol, mainCol, 2.3);
-        // 雉尾双长翎
         g.strokeStyle = subCol;
         g.lineWidth = 2.8;
         g.beginPath();
@@ -1763,7 +3155,6 @@
         g.moveTo(4, -30);
         g.quadraticCurveTo(36, -64, 54, -36);
         g.stroke();
-        // 方天画戟双月牙
         g.strokeStyle = mainCol;
         g.lineWidth = 3.4;
         g.beginPath();
@@ -1774,15 +3165,71 @@
         poly(g, [[18, -36], [14, -52], [30, -44]], mainCol);
         break;
       }
+      case 'mulan': {
+        // 巾帼将军·花木兰：飞扬红缨战盔 + 双剑交叉火凤披风
+        poly(g, [[-44, 48], [-18, -10], [0, -26], [18, -10], [44, 48], [26, 58], [-26, 58]], inkCol, mainCol, 2.3);
+        // 红缨高扬马尾弧
+        poly(g, [[4, -44], [36, -58], [46, -40], [16, -30]], subCol, inkCol, 1.5);
+        poly(g, [[-9, -40], [9, -40], [11, -24], [-11, -24]], inkCol, mainCol, 2);
+        // 双持寒锋交叉斩
+        g.strokeStyle = mainCol;
+        g.lineWidth = 3.2;
+        g.beginPath();
+        g.moveTo(-44, 34);
+        g.lineTo(42, -44);
+        g.moveTo(44, 34);
+        g.lineTo(-42, -44);
+        g.stroke();
+        break;
+      }
+      case 'qinqiong': {
+        // 门神双锏·秦琼：护国兜鍪重铠 + 四棱金装双锏交叉轰雷
+        poly(g, [[-42, 58], [-30, -12], [0, -30], [30, -12], [42, 58]], inkCol, mainCol, 2.5);
+        poly(g, [[-12, -46], [0, -56], [12, -46], [14, -28], [-14, -28]], inkCol, subCol, 2);
+        // 左右四棱金锏挺立交叉
+        g.save();
+        g.rotate(-0.38);
+        box(g, -22, -56, 9, 86, 2, mainCol, inkCol, 1.8);
+        g.restore();
+        g.save();
+        g.rotate(0.38);
+        box(g, 13, -56, 9, 86, 2, mainCol, inkCol, 1.8);
+        g.restore();
+        star(g, 0, -14, 10, 4, subCol, 0.35);
+        break;
+      }
+      case 'baiqi': {
+        // 武安人屠·白起：大秦玄甲锐士肩铠 + 杀神青铜长剑镇地剑芒
+        poly(g, [[-46, 58], [-38, -14], [-18, -28], [18, -28], [38, -14], [46, 58]], inkCol, mainCol, 2.6);
+        // 锐士高耸双肩甲翼
+        poly(g, [[-48, -10], [-24, -26], [-22, -6]], subCol, mainCol, 1.6);
+        poly(g, [[48, -10], [24, -26], [22, -6]], subCol, mainCol, 1.6);
+        // 镇地秦剑中轴直插
+        box(g, -4.5, -48, 9, 98, 2, mainCol, inkCol, 2);
+        box(g, -18, -36, 36, 7, 2, subCol, inkCol, 1.6);
+        break;
+      }
+      case 'yuefei': {
+        // 武穆元帅·岳飞：元帅金盔披风 + 沥泉神矛擎天 + 尽忠帅印
+        poly(g, [[-42, 58], [-28, -12], [0, -30], [28, -12], [42, 58]], inkCol, mainCol, 2.5);
+        poly(g, [[-11, -48], [0, -60], [11, -48], [13, -28], [-13, -28]], mainCol, inkCol, 2);
+        g.strokeStyle = mainCol;
+        g.lineWidth = 3.8;
+        g.beginPath();
+        g.moveTo(-42, 52);
+        g.lineTo(44, -54);
+        g.stroke();
+        poly(g, [[36, -44], [54, -62], [46, -36]], '#FAF6EE', subCol, 1.6);
+        strokeText(g, '忠', 0, 14, 21, mainCol, inkCol, 2.2, serifFonts);
+        break;
+      }
       case 'chitu': {
-        // 胭脂赤兔踏火飞驰
         poly(g, [[-44, 34], [-22, -4], [4, -12], [18, -44], [36, -34], [26, -8], [44, 24], [18, 52], [-28, 52]], inkCol, mainCol, 2.4);
         poly(g, [[4, -38], [-18, -48], [-8, -24]], subCol);
         poly(g, [[-26, 8], [-54, -8], [-42, 22]], subCol);
         break;
       }
       case 'bajiao': {
-        // 翠云芭蕉宝扇 + 狂飙风卷
         poly(g, [[0, 36], [-38, -8], [-26, -48], [0, -60], [26, -48], [38, -8]], mainCol, inkCol, 2.4);
         g.strokeStyle = inkCol;
         g.lineWidth = 2.2;
@@ -1797,7 +3244,6 @@
         break;
       }
       case 'fenghuo': {
-        // 乾坤风火双轮
         for (const [ox, oy, rad] of [[-16, 8, 28], [18, -12, 28]]) {
           g.strokeStyle = mainCol;
           g.lineWidth = 4.5;
@@ -1810,7 +3256,6 @@
         break;
       }
       case 'bagua': {
-        // 兜率八卦炼丹铜炉 + 六丁神火
         poly(g, [[-26, -34], [26, -34], [34, -22], [-34, -22]], mainCol, inkCol, 2);
         poly(g, [[-38, -20], [38, -20], [30, 30], [-30, 30]], inkCol, mainCol, 2.6);
         poly(g, [[-24, 30], [-32, 54], [-18, 54]], mainCol);
@@ -1820,9 +3265,7 @@
         break;
       }
       case 'wukong': {
-        // 齐天大圣凤翅紫金冠 + 如意金箍棒擎天
         poly(g, [[-38, 58], [-22, -12], [0, -28], [22, -12], [38, 58]], inkCol, mainCol, 2.6);
-        // 紧箍与双凤翅翎
         g.strokeStyle = '#FFD43B';
         g.lineWidth = 3.2;
         g.beginPath();
@@ -1833,7 +3276,6 @@
         g.moveTo(6, -30);
         g.quadraticCurveTo(40, -70, 56, -32);
         g.stroke();
-        // 如意金箍棒横贯天穹
         g.save();
         g.rotate(-0.52);
         box(g, -6, -66, 12, 132, 3, mainCol, inkCol, 2);
@@ -1842,7 +3284,6 @@
         break;
       }
       case 'nezha': {
-        // 三坛海会大神 · 混天绫红莲法相 + 火尖枪
         for (let i = -2; i <= 2; i++) {
           g.save();
           g.rotate(i * 0.36);
@@ -1858,11 +3299,8 @@
         break;
       }
       case 'yangjian': {
-        // 二郎显圣真君 · 额间紫雷天眼 + 三尖两刃刀
         poly(g, [[-38, 58], [-22, -12], [0, -28], [22, -12], [38, 58]], inkCol, mainCol, 2.5);
-        // 额顶开阖天眼神芒
         poly(g, [[0, -56], [8, -42], [0, -28], [-8, -42]], '#FAF6EE', mainCol, 2);
-        // 三尖两刃神锋
         g.strokeStyle = mainCol;
         g.lineWidth = 3.4;
         g.beginPath();
@@ -1874,13 +3312,10 @@
         break;
       }
       case 'xingtian': {
-        // 上古战神刑天 · 巨斧干戚劈天（无首战躯，胸膛双目燃火）
         poly(g, [[-48, 58], [-42, -24], [-16, -32], [0, -24], [16, -32], [42, -24], [48, 58]], inkCol, mainCol, 2.8);
-        // 双目烈焰与战吼纹
         star(g, -16, -4, 6.2, 4, subCol, 0.38);
         star(g, 16, -4, 6.2, 4, subCol, 0.38);
         poly(g, [[-14, 18], [0, 12], [14, 18], [0, 26]], subCol);
-        // 巨型战斧与玄盾
         poly(g, [[26, -48], [58, -32], [52, 8], [24, -12]], mainCol, inkCol, 2.2);
         box(g, -54, -18, 22, 54, 4, inkCol, mainCol, 2.4);
         break;
@@ -1898,7 +3333,6 @@
     const cy = ay + ah * 0.48;
 
     if (isDisguised) {
-      // 未唤真名：泛黄斑驳陈旧灵砂宣纸底
       const bg = g.createLinearGradient(ax, ay, ax + aw, ay + ah);
       bg.addColorStop(0, '#cfc3a6');
       bg.addColorStop(0.52, '#b5a687');
@@ -1906,7 +3340,6 @@
       g.fillStyle = bg;
       g.fillRect(ax, ay, aw, ah);
 
-      // 灵砂纸陈年暗纹与折痕
       g.save();
       g.strokeStyle = 'rgba(72, 58, 40, 0.18)';
       g.lineWidth = 1.1;
@@ -1918,7 +3351,6 @@
       }
       g.restore();
 
-      // 褪色水墨古画剪影
       if (c.isDisguisedCard || c.isFake) {
         drawHuaxiaMotifSilhouette(g, c.motif, cx, cy + 4, '#594e3f', '#786a56', '#3d352b', true);
       } else {
@@ -1928,7 +3360,6 @@
       return;
     }
 
-    // 已唤真名 / 凡俗战兽：P5 国潮高反差流光日轮背景
     const bg = g.createLinearGradient(ax, ay, ax + aw, ay + ah);
     if (gr.id === 'SSR') {
       bg.addColorStop(0, '#360508');
@@ -1954,7 +3385,6 @@
     g.fillStyle = bg;
     g.fillRect(ax, ay, aw, ah);
 
-    // P5 对角破空锋线与赤金日轮
     g.save();
     g.globalAlpha = gr.idx >= 4 ? 0.34 : 0.24;
     const stripeCol = gr.id === 'SSR' ? '#FFD43B' : (gr.edgeAccent || sch.color);
@@ -1962,7 +3392,6 @@
     g.restore();
 
     if (gr.idx >= 4) {
-      // 国潮背光烈阳圆轮
       const sunGrad = g.createRadialGradient(cx, cy - 8, 8, cx, cy - 8, 66);
       sunGrad.addColorStop(0, gr.id === 'SSR' ? 'rgba(255, 232, 120, 0.72)' : 'rgba(255, 214, 102, 0.48)');
       sunGrad.addColorStop(0.65, gr.id === 'SSR' ? 'rgba(230, 0, 18, 0.32)' : 'rgba(230, 0, 18, 0.14)');
@@ -1981,16 +3410,12 @@
     }
   }
 
-  /**
-   * 未唤真名态专属：斜盖残破朱砂暗印「无灵废画」
-   */
   function drawBrokenCinnabarSeal(g, x, y) {
     g.save();
     g.translate(x, y);
-    g.rotate(-0.26); // 斜盖 -15°
+    g.rotate(-0.26);
     g.globalAlpha = 0.84;
 
-    // 外层残破朱砂方印框（故意留缺口营造斑驳旧印章质感）
     g.strokeStyle = '#9e231b';
     g.fillStyle = 'rgba(148, 28, 20, 0.14)';
     g.lineWidth = 2.6;
@@ -2005,7 +3430,6 @@
     g.strokeRect(-42.5, -14.5, 85, 29);
     g.setLineDash([]);
 
-    // 古印篆隶风「无灵废画」
     g.font = `900 15.5px ${serifFonts}`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
@@ -2014,30 +3438,23 @@
     g.restore();
   }
 
-  /**
-   * 未唤真名态专属：左上角歪斜粘贴的劣质泛黄假等级贴纸（①N / ②R）
-   */
   function drawCrookedFakeSticker(g, rankTag) {
     g.save();
     g.translate(33, 24);
-    g.rotate(-0.13); // 歪斜贴纸角
+    g.rotate(-0.13);
 
-    // 贴纸翘角投影
     g.fillStyle = 'rgba(15, 12, 8, 0.48)';
     poly(g, [[-27, -15], [29, -15], [26, 17], [-28, 15]], 'rgba(15, 12, 8, 0.48)');
 
-    // 泛黄粗糙旧纸贴底
     poly(g, [[-28, -16], [27, -16], [27, 9], [19, 16], [-28, 15]], '#dfd3b6', '#5e5343', 1.8);
-    // 右下微卷折角
     poly(g, [[19, 16], [27, 9], [18, 8]], '#b8aa8c', '#5e5343', 1.2);
 
-    // 歪斜旧铅字印章号（①N / ②R）
     strokeText(g, rankTag, -1, 0, 19.5, '#2b241d', '#efe6cf', 1.5);
     g.restore();
   }
 
   /**
-   * 渲染高清 320×448 P5 × 国潮双态卡面（零像素回读 · 100% file:// 离线安全）
+   * 渲染高清 320×448 P5 × 国潮双态卡面（已觉醒态附带清晰的 阵营·定位角标，零像素回读）
    */
   function renderCardTexture(card, peelOrOpts, maybeOpts) {
     if (typeof document === 'undefined') {
@@ -2061,8 +3478,8 @@
     const artReady = isImageReady(artImg);
 
     const key = forceBack
-      ? 'BACK_V6_P5_DESTINY'
-      : `${c.id}_aw${awakened ? 1 : 0}_a${showAnomaly ? 1 : 0}_bp${bonusPower}${modObj ? `_m${modObj.id}` : ''}${scarInfo.cacheTag}`;
+      ? 'BACK_V7_P5_BONDS'
+      : `v7_${c.id}_aw${awakened ? 1 : 0}_a${showAnomaly ? 1 : 0}_bp${bonusPower}${modObj ? `_m${modObj.id}` : ''}${scarInfo.cacheTag}`;
 
     if (texCache.has(key)) {
       const cached = texCache.get(key);
@@ -2071,7 +3488,7 @@
       }
       texCache.delete(key);
     }
-    if (texCache.size > 180) texCache.delete(texCache.keys().next().value);
+    if (texCache.size > 200) texCache.delete(texCache.keys().next().value);
 
     const cv = document.createElement('canvas');
     cv.width = 320;
@@ -2082,7 +3499,6 @@
     g.scale(1.6, 1.6); // 内部逻辑坐标 200 × 280
     g.lineJoin = 'round';
 
-    // -------------------- 卡背渲染 --------------------
     if (forceBack) {
       box(g, 1, 1, 198, 278, 9, null);
       g.save();
@@ -2107,9 +3523,9 @@
     const gr = info.gradeObj || GRADE_MAP.N;
     const sch = SCHOOLS[normalizeSchool(c.school)] || SCHOOLS.wind;
     const matObj = MATERIALS[normalizeMaterial(c.mat)] || MATERIALS.thin;
-    const isHighMyth = !isDisguised && gr.idx >= 4; // HR / UR / MR / SSR 全幅史诗版式
+    const isHighMyth = !isDisguised && gr.idx >= 4;
 
-    // -------------------- 1. 外框：灰旧灵砂纸框 vs P5 烫金/朱红刀锋金属框 --------------------
+    // 1. 外框
     const ramp = g.createLinearGradient(8, 0, 192, 280);
     const palette = isDisguised
       ? ['#c9bfa8', '#857b68', '#d6ccb6', '#544d40', '#ab9f88']
@@ -2122,7 +3538,7 @@
       : (gr.id === 'SSR' ? '#FFD447' : gr.id === 'UR' ? '#E60012' : gr.edgeAccent || '#28232a');
     box(g, 6.2, 6.2, 187.6, 267.6, 5.5, isDisguised ? '#afa38c' : '#0B0B0F', innerEdgeCol, isHighMyth ? 2.2 : 1.6);
 
-    // -------------------- 2. 插画窗（高清立绘 drawImageCover / 国潮剪影兜底） --------------------
+    // 2. 插画窗
     g.save();
     const ax = isHighMyth ? 7 : 8.5;
     const ay = isHighMyth ? 7 : 8.5;
@@ -2143,7 +3559,6 @@
 
     if (artReady) {
       if (isDisguised) {
-        // 灰旧泛黄灵砂纸滤镜
         g.filter = 'sepia(58%) saturate(38%) contrast(92%) brightness(86%)';
       } else if (gr.id === 'SSR') {
         g.filter = 'saturate(114%) contrast(108%)';
@@ -2156,7 +3571,6 @@
       g.filter = 'none';
 
       if (isDisguised) {
-        // 泛黄宣纸沙砾蒙版
         const paperTint = g.createLinearGradient(ax, ay, ax + aw, ay + ah);
         paperTint.addColorStop(0, 'rgba(212, 196, 161, 0.34)');
         paperTint.addColorStop(1, 'rgba(138, 121, 93, 0.44)');
@@ -2167,7 +3581,6 @@
       drawFallbackSpiritArt(g, c, ax, ay, aw, ah, sch, gr, isDisguised);
     }
 
-    // 底部渐暗承接斜切名牌
     if (isDisguised) {
       const dustVig = g.createLinearGradient(0, 168, 0, 220);
       dustVig.addColorStop(0, 'rgba(46, 39, 30, 0)');
@@ -2175,10 +3588,8 @@
       g.fillStyle = dustVig;
       g.fillRect(ax, 168, aw, 54);
 
-      // 斜盖残破朱砂暗印「无灵废画」
       drawBrokenCinnabarSeal(g, 122, 168);
 
-      // 唯有穿越者主角能察觉的一丝暗金灵韵微光裂痕
       if (showAnomaly) {
         g.save();
         g.strokeStyle = 'rgba(255, 212, 92, 0.85)';
@@ -2201,7 +3612,6 @@
       g.fillStyle = shadow;
       g.fillRect(ax, isHighMyth ? 148 : 172, aw, 126);
 
-      // 高阶金属斜扫光与神环边框工艺
       const sweep = g.createLinearGradient(0, 6, 175, 245);
       sweep.addColorStop(0, 'rgba(255,255,255,0.08)');
       sweep.addColorStop(0.22, 'rgba(255,255,255,0)');
@@ -2219,7 +3629,7 @@
     }
     g.restore();
 
-    // -------------------- 3. P5 斜切名牌底座 + 双刀锋分割线 --------------------
+    // 3. P5 斜切名牌底座 + 双刀锋分割线
     const plateFill = isDisguised
       ? '#2b261f'
       : (gr.id === 'SSR' ? 'rgba(20, 4, 6, 0.93)' : isHighMyth ? 'rgba(11, 11, 16, 0.90)' : '#0B0B0F');
@@ -2231,13 +3641,50 @@
     poly(g, [[7, 212], [193, 200], [193, 202.4], [7, 214.4]], isDisguised ? '#cfc3a8' : (gr.id === 'SSR' ? '#FFD447' : '#FAF6EE'));
     poly(g, [[7, 214.4], [193, 202.4], [193, 207.2], [7, 219.2]], slashAccent);
 
-    // SSR 专属四角炽金神纹刀翼
     if (!isDisguised && gr.id === 'SSR') {
-      poly(g, [[6, 198], [24, 205], [14, 214], [6, 214]], '#FFD447');
       poly(g, [[194, 188], [176, 195], [186, 203], [194, 203]], '#FFD447');
     }
 
-    // -------------------- 4. 历战金棱边（累计掀翻 >= 12 次） --------------------
+    // 3.5 已觉醒态 / 凡兽态专属：【阵营·定位】P5 刀锋角标（如 三国·谋 / 楚汉·猛 / 军魂·奇 / 真神·百搭）
+    if (!isDisguised && info.bondTag) {
+      const facCol = info.factionColor || '#FFD447';
+      const isGodTag = gr.id === 'SSR' || c.isWildFaction;
+      const tagW = info.bondTag.length >= 5 ? 92 : 78;
+      const yL = 210.5;
+      const yR = yL - tagW * 0.0645;
+      const tagH = 20;
+      const fillCol = isGodTag ? 'rgba(128, 6, 14, 0.96)' : 'rgba(11, 11, 16, 0.94)';
+      const edgeCol = isGodTag ? '#FFD447' : facCol;
+
+      poly(
+        g,
+        [[7, yL - tagH], [7 + tagW, yR - tagH], [7 + tagW - 5, yR], [7, yL]],
+        fillCol,
+        edgeCol,
+        1.6
+      );
+      poly(
+        g,
+        [[7, yL - tagH], [12.5, yL - tagH - 0.35], [12.5, yL - 0.35], [7, yL]],
+        edgeCol
+      );
+      g.save();
+      g.translate(10 + tagW * 0.48, (yL + yR) * 0.5 - tagH * 0.48);
+      g.rotate(-0.0645);
+      strokeText(
+        g,
+        info.bondTag,
+        0,
+        0,
+        info.bondTag.length >= 5 ? 11.4 : 12.4,
+        isGodTag ? '#FFF2A6' : '#FAF6EE',
+        '#08060A',
+        2.6
+      );
+      g.restore();
+    }
+
+    // 4. 历战金棱边
     if (scarInfo.veteranTier >= 1) {
       g.save();
       const scarGrad = g.createLinearGradient(6, 10, 194, 270);
@@ -2251,11 +3698,11 @@
       g.restore();
     }
 
-    // -------------------- 5. 左上角：歪斜假标贴纸 vs P5 刀锋高阶位格牌 --------------------
+    // 5. 左上角：歪斜假标贴纸 vs P5 刀锋高阶位格牌
     if (isDisguised) {
       drawCrookedFakeSticker(g, gr.rankTag);
     } else {
-      const rankLbl = gr.rankTag; // ①N ~ ⑧SSR
+      const rankLbl = gr.rankTag;
       const gw = rankLbl.length >= 4 ? 76 : rankLbl.length === 3 ? 64 : 54;
       const badgeBack = gr.id === 'SSR' ? '#FFD447' : gr.idx >= 4 ? '#E60012' : sch.color;
       const badgeFill = gr.id === 'SSR' ? '#8f000b' : '#0B0B0F';
@@ -2268,7 +3715,7 @@
       g.restore();
     }
 
-    // -------------------- 6. 右上角：4流派刀锋燕尾旗（风/火/雷/铁） --------------------
+    // 6. 右上角：4流派刀锋燕尾旗
     poly(
       g,
       [[155, 5], [194, 5], [194, 46], [174.5, 39], [155, 46]],
@@ -2279,20 +3726,20 @@
     poly(g, [[157, 7], [192, 7], [192, 12], [157, 12]], isDisguised ? '#786d5c' : sch.color);
     strokeText(g, sch.key, 174.5, 26, 19, isDisguised ? '#dfd5c0' : '#FAF6EE', '#0B0B0F', 2.6);
 
-    // -------------------- 7. 右侧材质角标（厚 / 膜） --------------------
+    // 7. 右侧材质角标
     if (matObj.tag) {
       poly(g, [[163, 50], [194, 50], [194, 69], [158, 69]], 'rgba(11,11,15,0.92)', isDisguised ? '#9e927d' : matObj.color, 1.5);
       poly(g, [[190.5, 51], [193, 51], [193, 68], [190.5, 68]], isDisguised ? '#9e927d' : matObj.color);
       strokeText(g, matObj.tag, 175.5, 59.8, 11.5, isDisguised ? '#e0d6c2' : matObj.color, '#0B0B0F', 2.2);
     }
 
-    // -------------------- 8. 左上改卡贴纸角标 --------------------
+    // 8. 左上改卡贴纸角标
     if (modObj) {
       poly(g, [[6, 44], [56, 44], [49, 63], [6, 63]], 'rgba(11,11,15,0.94)', modObj.color, 1.6);
       strokeText(g, modObj.short, 28.5, 53.6, 11.5, modObj.color, '#0B0B0F', 2.2);
     }
 
-    // -------------------- 9. 永久「实绩战痕」斩 Boss 猩红鎏金星标（保留左侧战绩荣耀） --------------------
+    // 9. 永久实绩战痕星标
     if (scarInfo.killStars > 0) {
       const startY = modObj ? 67 : 46;
       const rh = 20 + scarInfo.killStars * 15;
@@ -2307,7 +3754,7 @@
       }
     }
 
-    // -------------------- 10. 尊号副标 + 华夏真名/俗名大字 --------------------
+    // 10. 尊号副标 + 华夏真名/俗名大字
     if (!isDisguised && isHighMyth && info.epithet) {
       g.save();
       g.translate(100, 217.5);
@@ -2335,7 +3782,7 @@
     );
     g.restore();
 
-    // -------------------- 11. 底部唯一高贵底劲铭牌（取代碎片叠星，直显 20/35 或 135/220/320/650） --------------------
+    // 11. 底部唯一高贵底劲铭牌
     for (const side of [1, -1]) {
       g.save();
       g.translate(100, 259.5);
@@ -2377,8 +3824,20 @@
   }
 
   host.V4Cards = {
+    HAND_SIZE,
     GRADES,
     GRADE_MAP,
+    FACTIONS,
+    FACTION_LIST,
+    HISTORY_FACTION_IDS,
+    ROLES,
+    ROLE_LIST,
+    DEFAULT_BOND_LEVELS,
+    BOND_TIER_TABLE,
+    normalizeBondLevels,
+    getCardBondTag,
+    getBondTableSnapshot,
+    evaluateLineupBonds,
     MAX_STARS,
     STAR_NEED,
     STAR_MULT,
@@ -2399,8 +3858,14 @@
     MOD_MAP,
     MOD_ALIASES,
     resolveMod,
+    SCROLLS,
+    SCROLL_MAP,
+    resolveScroll,
+    applyScrollToBondLevels,
     RELICS,
     RELIC_MAP,
+    RELIC_ALIASES,
+    resolveRelic,
     MYTH_RESONANCES,
     MYTH_RESONANCE_MAP,
     findMythResonance,

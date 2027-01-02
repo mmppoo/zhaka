@@ -1,4 +1,4 @@
-/* 《这卡我炸定了》v6.0.0 · 四幕 12 战真实放大世界地图 Canvas 渲染器
+/* 《这卡我炸定了》v7.0.0 · 四幕 12 战真实放大世界地图 Canvas 渲染器
  * 挂载：window.V4MapRenderer / globalThis.V4MapRenderer
  * 核心特性：
  * - 四级真实空间尺度平滑切换 & 通关自动 Zoom-Out：

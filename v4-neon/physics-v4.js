@@ -1,15 +1,18 @@
-/* 《这卡我炸定了》v6.0.0 · 2.5D 刚体翻面力矩 × 双轨总气血 × 《小丑牌》左加右乘三段跳表 × 10秒猎人自动轮转引擎
- * 核心架构（100% 死守 v6_swarm_contract.md & v8_ultimate_design_bible.md）：
- * 1) 彻底废除三大阉割黑盒：零 compressMultiplier 衰减、零 450 单卡伤害封顶、零 Math.pow(atk/34, 0.28) 面板暗削！
- *    卡牌真实底劲 baseChips (20 ~ 650，未觉醒蒙尘卡按 fakeChips 20/35 计) 100% 原值直入跳表公式！
- * 2) 「桌面单卡 2.5D 物理破防力矩 × 对手头顶总气血大血条」双轨解耦：
- *    - 井盖敌卡仅计算归一化 2.5D 刚体破防阈值（纸卡怕拱掌灌风、膜卡怕斜切/水电破膜、厚卡怕扣角撬出 +18°~+26° 大翘口），
- *      从 1-1 阿满(260 HP) 到 4-3 雷霆主神使(4,800,000 HP) 物理角度、翘边与地形反应始终 100% 决定成败！
- *    - [飞卡·留场] 双留场回手环（最多 2 张留场桩，第 3 张或完成 2 次接力自动金光回手 +30 Chips，零空手死锁）。
- *    - 78% 动量穿透扫射 + 孤卡自动松动(+12°、吸力减半、×1.60 孤阵破绽) + 清台破阵(×1.50 追击 & refillFormation 自动补阵)。
- * 3) 《小丑牌》三段跳表 tally：evaluateShot 实时预演与 onShotSettled 出拍结算 100% 同源计算，5 槽压桌旧物严格从左到右逐槽结算（左加右乘）。
- * 4) X20 战场法则全落地：10px 翘边软磁吸 + 金色进风扇形弧、135ms 等效黄金巧劲窗、#9 阵眼三段式(0.6s前摇->0.1s施放->0.8s反翘+16°硬直)、
- *    #12 末 2 拍井沿外圈 42px 灼热高压圈(反弹×1.5 & +3.0 Mult，绝不缩井盖)、#3 同[style+school]复读看破、#10 10秒猎人时刻 4 首发顺时针轮转狂轰！
+/* 《这卡我炸定了》v7.0.0 · 华夏阵营双维羁绊 × 《小丑牌》双排连环跳表 × 2.5D 刚体物理 × 5首发轮转猎人引擎
+ * 核心架构（100% 死守 v7_balatro_bonds_contract.md）：
+ * 1) 《小丑牌》正宗双排连环跳分数学引擎（evaluateShot 预览与 onShotSettled 结算 100% 同源闭环）：
+ *    - 羁绊牌型底盘 bondInfo (V4Cards.evaluateLineupBonds) -> 底栏 5 席兄弟依次助阵 benchSteps[] -> 顶栏 5 槽传世信物左加右乘 relicSteps[]
+ *    - 总公式严格恒等：
+ *      totalChips   = baseChips + bondInfo.bondBaseChips + physChips + modChips + benchAddChips + relicAddChips
+ *      additiveMult = 1.0 + bondInfo.bondBaseMult + reactMult + modMult + benchAddMult + relicAddMult
+ *      totalXMult   = flipXMult * timingXMult * comboXMult * hunterXMult * mythXMult * cardSkillXMult * benchXMultProduct * relicXMultProduct
+ *      finalDamage  = Math.floor(totalChips * additiveMult * totalXMult)（零衰减、零封顶！）
+ * 2) 五大时代阵营专属 2.5D 物理特技：
+ *    - 【三国群雄 ≥2】：拱掌进风扇面 +18%（≥3人 +32% 且风尾流掀邻卡更容易）
+ *    - 【楚汉风云 ≥2】：穿透动量保留升至 88%（≥3人每掀 1 张额外回 +0.25格气）
+ *    - 【铁血军魂 ≥2】：扣角撬厚卡额外 +6°（≥3人重撞震波波及周围邻卡 +8°）
+ *    - 【华夏诸神 ≥1】：神威压制敌阵，全场敌卡初始吸力降低 25%
+ * 3) 10 秒猎人时刻升级为 5 张上阵卡（0->1->2->3->4->0）顺时针轮转狂轰 + 准星旁 5 格阵营弹鼓环（镇国九州鼎延长至 12.0s）。
  */
 (function (host) {
   'use strict';
@@ -118,30 +121,109 @@
     medal: 'gold_medal', gold: 'gold_medal', '贴烫金奖章': 'gold_medal', '烫金奖章': 'gold_medal'
   };
 
-  // v6.0 契约 2.4：12 件压桌旧物（上限 5 槽，严格从左到右结算：左加右乘）
+  // v7.0 契约 2.2 & 2.3：五大时代阵营与四大兵种定位兜底元数据
+  const FALLBACK_FACTIONS = {
+    beast:    { id: 'beast',    name: '山野凡兽', short: '兽',   drumKey: '兽', color: '#7EEADA' },
+    sanguo:   { id: 'sanguo',   name: '三国群雄', short: '三国', drumKey: '蜀', color: '#FF4D3A' },
+    chuhan:   { id: 'chuhan',   name: '楚汉风云', short: '楚汉', drumKey: '汉', color: '#B87CFF' },
+    junhun:   { id: 'junhun',   name: '铁血军魂', short: '军魂', drumKey: '军', color: '#FFB830' },
+    shenming: { id: 'shenming', name: '华夏诸神', short: '真神', drumKey: '神', color: '#FFD43B', isWildFaction: true },
+    none:     { id: 'none',     name: '蒙尘散卡', short: '散',   drumKey: '封', color: '#8C96A6' }
+  };
+
+  const FALLBACK_ROLES = {
+    vanguard:   { id: 'vanguard',   name: '猛将', short: '猛', color: '#FF6B4A' },
+    strategist: { id: 'strategist', name: '谋圣', short: '谋', color: '#3CE8D5' },
+    raider:     { id: 'raider',     name: '奇袭', short: '奇', color: '#B87CFF' },
+    treasure:   { id: 'treasure',   name: '灵宝', short: '宝', color: '#FFD43B' }
+  };
+
+  // v7.0 契约 2.4：30 张黄金卡池 (+2 兼容兽卡) 阵营/定位/底劲兜底映射
+  const FALLBACK_CARD_BOND_META = {
+    // 10+2 凡俗战兽 (beast)
+    b01_sparrow:  { name: '疾风野雀', faction: 'beast', role: 'strategist', grade: 'N',  chips: 20, school: 'wind', mat: 'thin',  isDisguisedCard: false },
+    b02_turtle:   { name: '硬壳岩龟', faction: 'beast', role: 'vanguard',   grade: 'N',  chips: 20, school: 'iron', mat: 'thick', isDisguisedCard: false },
+    b03_frog:     { name: '水泽电蛙', faction: 'beast', role: 'raider',     grade: 'N',  chips: 20, school: 'volt', mat: 'film',  isDisguisedCard: false },
+    b04_bear:     { name: '重甲铁熊', faction: 'beast', role: 'vanguard',   grade: 'R',  chips: 35, school: 'iron', mat: 'thick', isDisguisedCard: false },
+    b05_fox:      { name: '赤尾火狐', faction: 'beast', role: 'raider',     grade: 'R',  chips: 35, school: 'fire', mat: 'thin',  isDisguisedCard: false },
+    b06_hawk:     { name: '紫电雷鹰', faction: 'beast', role: 'raider',     grade: 'R',  chips: 35, school: 'volt', mat: 'thin',  isDisguisedCard: false },
+    b07_wolf:     { name: '狂飙风狼', faction: 'beast', role: 'strategist', grade: 'SR', chips: 55, school: 'wind', mat: 'thin',  isDisguisedCard: false },
+    b08_ape:      { name: '爆炎火猿', faction: 'beast', role: 'raider',     grade: 'SR', chips: 55, school: 'fire', mat: 'thick', isDisguisedCard: false },
+    b09_wyvern:   { name: '覆膜紫电龙', faction: 'beast', role: 'raider',   grade: 'SR', chips: 55, school: 'volt', mat: 'film',  isDisguisedCard: false },
+    b10_rhino:    { name: '玄铁重犀', faction: 'beast', role: 'vanguard',   grade: 'PR', chips: 85, school: 'iron', mat: 'thick', isDisguisedCard: false },
+    b11_falcon:   { name: '裂空风隼', faction: 'beast', role: 'strategist', grade: 'PR', chips: 85, school: 'wind', mat: 'thin',  isDisguisedCard: false },
+    b12_goldlion: { name: '黄金战狮', faction: 'beast', role: 'vanguard',   grade: 'PR', chips: 85, school: 'iron', mat: 'thick', isDisguisedCard: false },
+    // 12 华夏历史人杰 (三国 4 + 楚汉 4 + 军魂 4 · HR=135 / UR=220)
+    h13_zhuge:      { name: '卧龙·诸葛亮',     faction: 'sanguo', role: 'strategist', grade: 'HR', chips: 135, fakeChips: 20, school: 'wind', mat: 'thin',  isDisguisedCard: true },
+    h14_guanyu:     { name: '美髯公·关羽',     faction: 'sanguo', role: 'vanguard',   grade: 'HR', chips: 135, fakeChips: 20, school: 'iron', mat: 'thick', isDisguisedCard: true },
+    h27_zhaoyun:    { name: '常山龙胆·赵云',   faction: 'sanguo', role: 'raider',     grade: 'HR', chips: 135, fakeChips: 20, school: 'wind', mat: 'film',  isDisguisedCard: true },
+    h18_lvbu:       { name: '飞将·吕布',       faction: 'sanguo', role: 'vanguard',   grade: 'UR', chips: 220, fakeChips: 35, school: 'fire', mat: 'thick', isDisguisedCard: true },
+    h28_zhangliang: { name: '谋圣·张良',       faction: 'chuhan', role: 'strategist', grade: 'HR', chips: 135, fakeChips: 20, school: 'wind', mat: 'thin',  isDisguisedCard: true },
+    h15_huo:        { name: '冠军侯·霍去病',   faction: 'chuhan', role: 'raider',     grade: 'HR', chips: 135, fakeChips: 35, school: 'volt', mat: 'film',  isDisguisedCard: true },
+    h16_hanxin:     { name: '兵仙·韩信',       faction: 'chuhan', role: 'strategist', grade: 'UR', chips: 220, fakeChips: 20, school: 'wind', mat: 'thin',  isDisguisedCard: true },
+    h17_xiangyu:    { name: '西楚霸王·项羽',   faction: 'chuhan', role: 'vanguard',   grade: 'UR', chips: 220, fakeChips: 35, school: 'iron', mat: 'thick', isDisguisedCard: true },
+    h29_mulan:      { name: '巾帼将军·花木兰', faction: 'junhun', role: 'raider',     grade: 'HR', chips: 135, fakeChips: 20, school: 'fire', mat: 'film',  isDisguisedCard: true },
+    h30_qinqiong:   { name: '门神双锏·秦琼',   faction: 'junhun', role: 'vanguard',   grade: 'HR', chips: 135, fakeChips: 35, school: 'volt', mat: 'thick', isDisguisedCard: true },
+    h31_baiqi:      { name: '武安人屠·白起',   faction: 'junhun', role: 'vanguard',   grade: 'UR', chips: 220, fakeChips: 35, school: 'iron', mat: 'thick', isDisguisedCard: true },
+    h32_yuefei:     { name: '武穆元帅·岳飞',   faction: 'junhun', role: 'raider',     grade: 'UR', chips: 220, fakeChips: 35, school: 'iron', mat: 'thick', isDisguisedCard: true },
+    // 4 传世神兵仙宝 (MR=320)
+    h19_chitu:   { name: '胭脂赤兔',   faction: 'sanguo', role: 'treasure', grade: 'MR', chips: 320, fakeChips: 20, school: 'fire', mat: 'thick', isDisguisedCard: true, isRelicWild: false },
+    h20_bajiao:  { name: '翠云芭蕉扇', faction: 'none',   role: 'treasure', grade: 'MR', chips: 320, fakeChips: 20, school: 'wind', mat: 'thin',  isDisguisedCard: true, isRelicWild: true },
+    h21_fenghuo: { name: '乾坤风火轮', faction: 'none',   role: 'treasure', grade: 'MR', chips: 320, fakeChips: 35, school: 'fire', mat: 'film',  isDisguisedCard: true, isRelicWild: true },
+    h22_bagua:   { name: '兜率八卦炉', faction: 'none',   role: 'treasure', grade: 'MR', chips: 320, fakeChips: 35, school: 'fire', mat: 'thick', isDisguisedCard: true, isRelicWild: true },
+    // 4 国运神话真神 (唯一 SSR=650 · isWildFaction: true 百搭统领历史阵营)
+    h23_wukong:   { name: '齐天大圣·孙悟空',   faction: 'shenming', role: 'vanguard', grade: 'SSR', chips: 650, fakeChips: 20, school: 'iron', mat: 'thick', isDisguisedCard: true, isWildFaction: true },
+    h24_nezha:    { name: '三坛海会大神·哪吒', faction: 'shenming', role: 'raider',   grade: 'SSR', chips: 650, fakeChips: 20, school: 'fire', mat: 'film',  isDisguisedCard: true, isWildFaction: true },
+    h25_yangjian: { name: '二郎显圣真君·杨戬', faction: 'shenming', role: 'raider',   grade: 'SSR', chips: 650, fakeChips: 35, school: 'volt', mat: 'thick', isDisguisedCard: true, isWildFaction: true },
+    h26_xingtian: { name: '上古战神·刑天',     faction: 'shenming', role: 'vanguard', grade: 'SSR', chips: 650, fakeChips: 35, school: 'iron', mat: 'thick', isDisguisedCard: true, isWildFaction: true }
+  };
+
+  // v7.0 契约 2.7：12 件传世信物（小丑槽 Joker，上限 5 槽从左到右：左加右乘）+ 旧 ID 兼容
   const FALLBACK_RELIC_META = {
-    j01_marble:    { id: 'j01_marble',    name: '铁皮弹珠罐', kind: 'add',   color: '#3CE8D5' },
-    j02_fan:       { id: 'j02_fan',       name: '竹骨旧折扇', kind: 'add',   color: '#ffdf6b' },
-    j03_flint:     { id: 'j03_flint',     name: '打火石砂轮', kind: 'add',   color: '#FF5533' },
-    j04_kettle:    { id: 'j04_kettle',    name: '破洞洒水壶', kind: 'add',   color: '#7ee8ff' },
-    j05_windmill:  { id: 'j05_windmill',  name: '塑料小风车', kind: 'add',   color: '#78f5a3' },
-    j06_abacus:    { id: 'j06_abacus',    name: '沈婆婆算盘', kind: 'add',   color: '#ffd260' },
-    j07_beads:     { id: 'j07_beads',     name: '铸铁算盘珠', kind: 'add',   color: '#FFB830' },
+    j01_taoyuan:  { id: 'j01_taoyuan',  name: '桃园结义盏', kind: 'add',   color: '#FF4D3A' },
+    j02_pojun:    { id: 'j02_pojun',    name: '破釜沉舟鼎', kind: 'add',   color: '#B87CFF' },
+    j03_hubao:    { id: 'j03_hubao',    name: '玄甲虎贲符', kind: 'add',   color: '#FFB830' },
+    j04_jinnang:  { id: 'j04_jinnang',  name: '卧龙锦囊',   kind: 'add',   color: '#3CE8D5' },
+    j05_langqi:   { id: 'j05_langqi',   name: '冠军狼头旗', kind: 'add',   color: '#78F5A3' },
+    j06_abacus:   { id: 'j06_abacus',   name: '沈婆婆算盘', kind: 'add',   color: '#FFD260' },
+    j07_beads:    { id: 'j07_beads',    name: '鲁班铁算珠', kind: 'add',   color: '#FFB830' },
+    j08_dongfeng: { id: 'j08_dongfeng', name: '赤壁东风令', kind: 'xmult', color: '#FF5533' },
+    j09_beishui:  { id: 'j09_beishui',  name: '兵仙背水印', kind: 'xmult', color: '#C78CFF' },
+    j10_jingu:    { id: 'j10_jingu',    name: '武穆破阵鼓', kind: 'xmult', color: '#FFB830' },
+    j11_yuxi:     { id: 'j11_yuxi',     name: '传国玉玺角', kind: 'xmult', color: '#FFE066' },
+    j12_jiuzhou:  { id: 'j12_jiuzhou',  name: '镇国九州鼎', kind: 'xmult', color: '#FFD43B' },
+    // 旧版 v6 信物 ID 兜底兼容
+    j01_marble:    { id: 'j01_marble',    name: '铁皮弹珠罐',   kind: 'add',   color: '#3CE8D5' },
+    j02_fan:       { id: 'j02_fan',       name: '竹骨旧折扇',   kind: 'add',   color: '#ffdf6b' },
+    j03_flint:     { id: 'j03_flint',     name: '打火石砂轮',   kind: 'add',   color: '#FF5533' },
+    j04_kettle:    { id: 'j04_kettle',    name: '破洞洒水壶',   kind: 'add',   color: '#7ee8ff' },
+    j05_windmill:  { id: 'j05_windmill',  name: '塑料小风车',   kind: 'add',   color: '#78f5a3' },
     j08_chalk:     { id: 'j08_chalk',     name: '赛事防滑粉笔', kind: 'xmult', color: '#d8e9ff' },
-    j09_magnet:    { id: 'j09_magnet',    name: '马蹄旧磁铁', kind: 'xmult', color: '#ff9452' },
-    j10_cracker:   { id: 'j10_cracker',   name: '爆竹红纸屑', kind: 'xmult', color: '#ff4e36' },
+    j09_magnet:    { id: 'j09_magnet',    name: '马蹄旧磁铁',   kind: 'xmult', color: '#ff9452' },
+    j10_cracker:   { id: 'j10_cracker',   name: '爆竹红纸屑',   kind: 'xmult', color: '#ff4e36' },
     j11_bracer:    { id: 'j11_bracer',    name: '冠军破风护腕', kind: 'xmult', color: '#ffe066' },
-    j12_stopwatch: { id: 'j12_stopwatch', name: '广播站秒表', kind: 'xmult', color: '#c78cff' }
+    j12_stopwatch: { id: 'j12_stopwatch', name: '广播站秒表',   kind: 'xmult', color: '#c78cff' }
   };
 
   const RELIC_ALIASES = {
+    taoyuan: 'j01_taoyuan', '桃园结义盏': 'j01_taoyuan',
+    pojun: 'j02_pojun', '破釜沉舟鼎': 'j02_pojun',
+    hubao: 'j03_hubao', '玄甲虎贲符': 'j03_hubao',
+    jinnang: 'j04_jinnang', '卧龙锦囊': 'j04_jinnang',
+    langqi: 'j05_langqi', '冠军狼头旗': 'j05_langqi',
+    abacus: 'j06_abacus', '沈婆婆算盘': 'j06_abacus', '沈婆婆记账算盘': 'j06_abacus',
+    beads: 'j07_beads', iron_beads: 'j07_beads', '铁念珠': 'j07_beads', '铸铁算盘珠': 'j07_beads', '鲁班铁算珠': 'j07_beads',
+    dongfeng: 'j08_dongfeng', '赤壁东风令': 'j08_dongfeng',
+    beishui: 'j09_beishui', '兵仙背水印': 'j09_beishui',
+    jingu: 'j10_jingu', '武穆破阵鼓': 'j10_jingu',
+    yuxi: 'j11_yuxi', '传国玉玺角': 'j11_yuxi', '传国玉玺': 'j11_yuxi',
+    jiuzhou: 'j12_jiuzhou', '镇国九州鼎': 'j12_jiuzhou',
+    // 旧版简写兼容
     marble: 'j01_marble', marbles: 'j01_marble', marble_jar: 'j01_marble', '弹珠罐': 'j01_marble', '铁皮弹珠罐': 'j01_marble',
     fan: 'j02_fan', folding_fan: 'j02_fan', '折扇': 'j02_fan', '竹骨旧折扇': 'j02_fan',
     flint: 'j03_flint', '打火石砂轮': 'j03_flint',
     kettle: 'j04_kettle', '破洞洒水壶': 'j04_kettle',
     windmill: 'j05_windmill', gourd: 'j05_windmill', jade_gourd: 'j05_windmill', '塑料小风车': 'j05_windmill',
-    abacus: 'j06_abacus', '沈婆婆算盘': 'j06_abacus', '沈婆婆记账算盘': 'j06_abacus',
-    beads: 'j07_beads', iron_beads: 'j07_beads', '铁念珠': 'j07_beads', '铸铁算盘珠': 'j07_beads',
     chalk: 'j08_chalk', chalk_dust: 'j08_chalk', '粉笔灰': 'j08_chalk', '赛事防滑粉笔': 'j08_chalk',
     magnet: 'j09_magnet', old_magnet: 'j09_magnet', '旧磁铁': 'j09_magnet', '马蹄旧磁铁': 'j09_magnet',
     cracker: 'j10_cracker', '爆竹红纸屑': 'j10_cracker',
@@ -149,7 +231,7 @@
     stopwatch: 'j12_stopwatch', '广播站秒表': 'j12_stopwatch'
   };
 
-  // v6.0 契约 2.3：4 组「名将名器 / 神话灵宝」典故共鸣
+  // 4 组「名将名器 / 神话灵宝」典故共鸣
   const FALLBACK_MYTH_RESONANCES = [
     { id: 'res_chitu',   name: '人中吕布 · 千里单骑', relicCardId: 'h19_chitu',   partners: ['h14_guanyu', 'h18_lvbu'],   xMult: 2.20 },
     { id: 'res_bajiao',  name: '卧龙大圣 · 狂风漫卷', relicCardId: 'h20_bajiao',  partners: ['h13_zhuge', 'h23_wukong'],  xMult: 2.20 },
@@ -157,7 +239,7 @@
     { id: 'res_bagua',   name: '火眼金睛 · 大闹兜率', relicCardId: 'h22_bagua',   partners: ['h23_wukong'],               xMult: 2.50 }
   ];
 
-  // 塑料小风车跨拍累计成长层数（单局/连战渐进提升至 +12.0 Mult 上限）
+  // 塑料小风车跨拍累计成长层数（旧信物兼容）
   let globalWindmillBonus = 0;
 
   function normSchool(schoolId) {
@@ -175,6 +257,13 @@
   function getSchoolDef(schoolKey) {
     const k = normSchool(schoolKey);
     return host.V4Cards?.SCHOOLS?.[k] || FALLBACK_SCHOOLS[k] || FALLBACK_SCHOOLS.wind;
+  }
+
+  function getFactionDef(factionKey) {
+    const k = factionKey || 'none';
+    const ext = host.V4Cards?.FACTIONS?.[k];
+    const fb = FALLBACK_FACTIONS[k] || FALLBACK_FACTIONS.none;
+    return ext ? { ...fb, ...ext } : fb;
   }
 
   function resolveMod(modInput) {
@@ -209,10 +298,13 @@
       } else if (item != null) {
         rawId = String(item);
       }
-      const canonId = (rawId && (RELIC_ALIASES[rawId] || rawId)) || null;
+      const aliasId = (rawId && (RELIC_ALIASES[rawId] || rawId)) || null;
+      if (!aliasId) continue;
+      const ext = relicMap[aliasId] || relicMap[rawId] || null;
+      // 若 V4Cards.RELIC_MAP 已将旧 ID 别名指向 v7 新信物 ID（如 j01_marble -> j01_taoyuan），优先采用 ext.id
+      const canonId = ext?.id || aliasId;
       if (!canonId || seen.has(canonId)) continue;
-      const ext = relicMap[canonId] || relicMap[rawId] || null;
-      const fb = FALLBACK_RELIC_META[canonId] || null;
+      const fb = FALLBACK_RELIC_META[canonId] || FALLBACK_RELIC_META[aliasId] || null;
       if (ext || fb || obj) {
         seen.add(canonId);
         out.push({
@@ -220,7 +312,8 @@
           ...(ext || {}),
           ...(obj || {}),
           id: canonId,
-          kind: fb?.kind || ext?.kind || obj?.kind || 'add',
+          rawId,
+          kind: ext?.kind || fb?.kind || obj?.kind || 'add',
           name: ext?.name || fb?.name || obj?.name || canonId
         });
       }
@@ -232,7 +325,9 @@
     if (!def) return false;
     if (typeof def.isDisguisedCard === 'boolean') return def.isDisguisedCard;
     if (typeof def.isFake === 'boolean') return def.isFake;
-    return /^h(1[3-9]|2[0-6])_/.test(String(def.id || ''));
+    const cid = String(def.id || '');
+    if (FALLBACK_CARD_BOND_META[cid]) return !!FALLBACK_CARD_BOND_META[cid].isDisguisedCard;
+    return /^h(1[3-9]|2[0-9]|3[0-2])_/.test(cid);
   }
 
   function isStrikerAwakened(striker, sDef, opts = {}) {
@@ -242,8 +337,7 @@
     if (typeof striker?.entry?.awakened === 'boolean') return striker.entry.awakened;
     const stage = Number(striker?.peelStage ?? striker?.entry?.peelStage ?? opts.peelStage ?? 0) || 0;
     if (stage >= 1) return true;
-    // 若传入的直接是 V4Cards 卡牌定义对象（如猎人手牌或无存档上下文直测），默认视作已识破真名（除非显式标记 awakened:false / peelStage:0）
-    if (striker && striker.id && striker.chips && striker.awakened === undefined && striker.peelStage === undefined && !striker.entry) {
+    if (striker && striker.id && (striker.chips || FALLBACK_CARD_BOND_META[striker.id]) && striker.awakened === undefined && striker.peelStage === undefined && !striker.entry) {
       return true;
     }
     return false;
@@ -251,19 +345,601 @@
 
   // 100% 原值面板底劲读取（零幂函数暗削！未觉醒蒙尘卡严格按假标 20/35 计，「不呼真名不显圣」！）
   function resolveTrueBaseChips(striker, sDef, awakened) {
-    if (!sDef) return 20;
-    if (isDisguisedCardDef(sDef) && !awakened) {
-      if (typeof sDef.fakeChips === 'number' && sDef.fakeChips > 0) return Math.round(sDef.fakeChips);
-      const fg = sDef.fakeGrade || 'N';
+    const fb = sDef?.id ? FALLBACK_CARD_BOND_META[sDef.id] : null;
+    if (!sDef && !fb) return 20;
+    if (isDisguisedCardDef(sDef || fb) && !awakened) {
+      if (typeof sDef?.fakeChips === 'number' && sDef.fakeChips > 0) return Math.round(sDef.fakeChips);
+      if (typeof fb?.fakeChips === 'number' && fb.fakeChips > 0) return Math.round(fb.fakeChips);
+      const fg = sDef?.fakeGrade || 'N';
       return GRADE_BASE_CHIPS[fg] || 20;
     }
-    if (typeof sDef.chips === 'number' && sDef.chips > 0) return Math.round(sDef.chips);
-    if (typeof sDef.baseChips === 'number' && sDef.baseChips > 0) return Math.round(sDef.baseChips);
+    if (typeof sDef?.chips === 'number' && sDef.chips > 0) return Math.round(sDef.chips);
+    if (typeof sDef?.baseChips === 'number' && sDef.baseChips > 0) return Math.round(sDef.baseChips);
     if (typeof striker?.chips === 'number' && striker.chips > 0) return Math.round(striker.chips);
-    const gradeChips = GRADE_BASE_CHIPS[sDef.grade];
+    if (typeof fb?.chips === 'number' && fb.chips > 0) return Math.round(fb.chips);
+    const gradeChips = GRADE_BASE_CHIPS[sDef?.grade || fb?.grade];
     if (gradeChips) return gradeChips;
-    if (typeof sDef.power === 'number' && sDef.power > 0) return Math.round(sDef.power);
+    if (typeof sDef?.power === 'number' && sDef.power > 0) return Math.round(sDef.power);
     return 20;
+  }
+
+  // 获取单卡在当前觉醒态下的真实阵营/定位/百搭属性（未觉醒蒙尘伪标卡一律按 faction:'none' 散卡计！）
+  function getCardFactionRoleMeta(def, awakened) {
+    const cid = def?.id || '';
+    const fb = FALLBACK_CARD_BOND_META[cid] || {};
+    const disguised = isDisguisedCardDef(def || fb);
+    if (disguised && !awakened) {
+      return {
+        cardId: cid,
+        name: def?.fakeName || def?.name || fb.name || '蒙尘古卡',
+        faction: 'none',
+        role: 'none',
+        grade: def?.fakeGrade || 'N',
+        isWildFaction: false,
+        isRelicWild: false,
+        awakened: false
+      };
+    }
+    const rawFaction = def?.faction || fb.faction || (cid.startsWith('b') ? 'beast' : 'none');
+    const isRelicWild = Boolean(def?.isRelicWild ?? fb.isRelicWild ?? ['h20_bajiao', 'h21_fenghuo', 'h22_bagua'].includes(cid));
+    const isWildFaction = Boolean(def?.isWildFaction ?? fb.isWildFaction ?? (rawFaction === 'shenming'));
+    const faction = (isRelicWild && (!rawFaction || rawFaction === 'treasure')) ? 'none' : rawFaction;
+    const role = def?.role || fb.role || (isRelicWild || cid === 'h19_chitu' ? 'treasure' : 'vanguard');
+    const grade = def?.grade || fb.grade || 'N';
+    const name = def?.trueTitle || def?.name || fb.name || cid;
+    return {
+      cardId: cid,
+      name,
+      faction,
+      role,
+      grade,
+      isWildFaction,
+      isRelicWild,
+      awakened: true
+    };
+  }
+
+  // 归一化 5 席上阵列表 lineupEntries 与当前主拍槽位 activeSlot (0..4)
+  function normalizeLineupEntries(rawLineup, striker, sDef, sAwakened, modObj, opts = {}) {
+    const cardMap = host.V4Cards?.CARD_MAP || {};
+    const srcList = Array.isArray(rawLineup) && rawLineup.length ? rawLineup : [];
+    const entries = [];
+
+    for (let i = 0; i < Math.min(5, srcList.length); i++) {
+      const item = srcList[i];
+      if (!item) continue;
+      const cid = typeof item === 'string'
+        ? item
+        : (item.cardId || item.id || item.def?.id || null);
+      if (!cid) continue;
+      const fb = FALLBACK_CARD_BOND_META[cid];
+      const def = cardMap[cid] || item.def || (typeof item === 'object' && item.chips ? item : null) || (fb ? { id: cid, ...fb } : { id: cid, name: cid, grade: 'N', chips: 20, school: 'wind', mat: 'thin' });
+      const slotIdx = (typeof item === 'object' && Number.isInteger(item.slotIdx) && item.slotIdx >= 0 && item.slotIdx < 5)
+        ? item.slotIdx
+        : i;
+      const awakened = typeof item === 'string'
+        ? true
+        : isStrikerAwakened(item, def, {});
+      const modId = typeof item === 'object' ? (item.modId ?? item.entry?.modId ?? null) : null;
+      entries.push({ slotIdx, cardId: def.id || cid, def, awakened, modId });
+    }
+
+    entries.sort((a, b) => a.slotIdx - b.slotIdx);
+
+    if (!entries.length && sDef) {
+      entries.push({
+        slotIdx: 0,
+        cardId: sDef.id,
+        def: sDef,
+        awakened: sAwakened,
+        modId: modObj?.id || null
+      });
+    }
+
+    let activeSlot = -1;
+    if (Number.isInteger(opts.activeSlot) && entries.some((e) => e.slotIdx === opts.activeSlot)) {
+      activeSlot = opts.activeSlot;
+    } else if (Number.isInteger(striker?.slotIdx) && entries.some((e) => e.slotIdx === striker.slotIdx)) {
+      activeSlot = striker.slotIdx;
+    } else if (sDef?.id) {
+      const found = entries.find((e) => e.cardId === sDef.id);
+      if (found) activeSlot = found.slotIdx;
+    }
+    if (activeSlot < 0 && entries.length > 0 && Number.isInteger(opts.activeSlot) && opts.activeSlot >= 0 && opts.activeSlot < entries.length) {
+      activeSlot = entries[opts.activeSlot].slotIdx;
+    }
+
+    // 同步主拍槽位的最新觉醒与改卡贴纸态
+    if (activeSlot >= 0 && sDef?.id) {
+      const mainEntry = entries.find((e) => e.slotIdx === activeSlot);
+      if (mainEntry && mainEntry.cardId === sDef.id) {
+        mainEntry.def = sDef;
+        mainEntry.awakened = sAwakened;
+        if (modObj?.id) mainEntry.modId = modObj.id;
+      }
+    }
+
+    return { entries, activeSlot };
+  }
+
+  // 内置契约 2.5 羁绊牌型兜底识别器（当 V4Cards.evaluateLineupBonds 已加载时优先调用 V4Cards 同源方法）
+  function evaluateLineupBondsFallback(entries, rawLevels) {
+    const levels = {
+      beast: 1, sanguo: 1, chuhan: 1, junhun: 1, role: 1, shenming: 1,
+      ...(rawLevels || {})
+    };
+    const metas = (entries || []).map((e) => ({
+      slotIdx: e.slotIdx,
+      ...getCardFactionRoleMeta(e.def, e.awakened)
+    }));
+
+    const rawCounts = { beast: 0, sanguo: 0, chuhan: 0, junhun: 0, shenming: 0 };
+    const roleCounts = { vanguard: 0, strategist: 0, raider: 0, treasure: 0 };
+    let relicWildCount = 0;
+
+    for (const m of metas) {
+      if (!m.awakened) continue;
+      if (rawCounts[m.faction] !== undefined) rawCounts[m.faction] += 1;
+      if (roleCounts[m.role] !== undefined) roleCounts[m.role] += 1;
+      if (m.isRelicWild) relicWildCount += 1;
+    }
+
+    const godCount = rawCounts.shenming;
+    const wildBonus = godCount + relicWildCount;
+
+    // 找场上人数最多的华夏历史阵营以承接【神佑大夏】百搭真神与百搭灵宝
+    const histOrder = ['sanguo', 'chuhan', 'junhun'];
+    let bestHist = null;
+    let bestHistRaw = 0;
+    for (const hf of histOrder) {
+      const c = rawCounts[hf];
+      if (c > bestHistRaw || (c > 0 && c === bestHistRaw && (levels[hf] || 1) > (levels[bestHist] || 1))) {
+        bestHist = hf;
+        bestHistRaw = c;
+      }
+    }
+
+    const effCounts = {
+      sanguo: rawCounts.sanguo > 0 ? Math.min(5, rawCounts.sanguo + (bestHist === 'sanguo' ? wildBonus : 0)) : 0,
+      chuhan: rawCounts.chuhan > 0 ? Math.min(5, rawCounts.chuhan + (bestHist === 'chuhan' ? wildBonus : 0)) : 0,
+      junhun: rawCounts.junhun > 0 ? Math.min(5, rawCounts.junhun + (bestHist === 'junhun' ? wildBonus : 0)) : 0,
+      shenming: godCount,
+      beast: rawCounts.beast
+    };
+
+    let primaryFaction = 'none';
+    let primaryCount = 0;
+    for (const hf of histOrder) {
+      if (effCounts[hf] >= 2 && effCounts[hf] > primaryCount) {
+        primaryFaction = hf;
+        primaryCount = effCounts[hf];
+      }
+    }
+    if (godCount >= 2 && (godCount > primaryCount || primaryCount < 2)) {
+      primaryFaction = 'shenming';
+      primaryCount = godCount;
+    }
+    if (primaryFaction === 'none' && effCounts.beast >= 2) {
+      primaryFaction = 'beast';
+      primaryCount = effCounts.beast;
+    }
+    if (primaryFaction === 'none' && godCount === 1) {
+      primaryFaction = 'shenming';
+      primaryCount = 1;
+    }
+
+    const primaryLevel = primaryFaction !== 'none' ? Math.max(1, Math.floor(Number(levels[primaryFaction]) || 1)) : 1;
+
+    let activeRole = null;
+    let activeRoleCount = 0;
+    for (const rk of ['vanguard', 'strategist', 'raider', 'treasure']) {
+      if (roleCounts[rk] >= 2 && roleCounts[rk] > activeRoleCount) {
+        activeRole = rk;
+        activeRoleCount = roleCounts[rk];
+      }
+    }
+    const roleLevel = Math.max(1, Math.floor(Number(levels.role) || 1));
+    const isDualBond = Boolean(primaryFaction !== 'none' && primaryCount >= 2 && activeRole && activeRoleCount >= 2);
+
+    // 羁绊牌型起手底分与倍率（契约 2.5 & 2.6）
+    let bondBaseChips = 0;
+    let bondBaseMult = 0;
+    if (primaryFaction === 'sanguo' || primaryFaction === 'chuhan' || primaryFaction === 'junhun') {
+      const chipsByCnt = [0, 0, 40, 85, 145, 220];
+      const multByCnt = [0, 0, 2.0, 4.5, 8.0, 13.0];
+      bondBaseChips += (chipsByCnt[clamp(primaryCount, 0, 5)] || 0) + (primaryLevel - 1) * 65;
+      bondBaseMult += (multByCnt[clamp(primaryCount, 0, 5)] || 0) + (primaryLevel - 1) * 2.8;
+    } else if (primaryFaction === 'shenming') {
+      const chipsByCnt = [0, 55, 140, 260, 420, 560];
+      const multByCnt = [0, 2.5, 6.5, 11.5, 18.0, 24.0];
+      bondBaseChips += (chipsByCnt[clamp(primaryCount, 0, 5)] || 0) + (primaryLevel - 1) * 100;
+      bondBaseMult += (multByCnt[clamp(primaryCount, 0, 5)] || 0) + (primaryLevel - 1) * 4.0;
+    } else if (primaryFaction === 'beast') {
+      const chipsByCnt = [0, 0, 15, 28, 45, 70];
+      const multByCnt = [0, 0, 1.0, 1.8, 2.8, 4.2];
+      bondBaseChips += (chipsByCnt[clamp(primaryCount, 0, 5)] || 0) + (primaryLevel - 1) * 35;
+      bondBaseMult += (multByCnt[clamp(primaryCount, 0, 5)] || 0) + (primaryLevel - 1) * 1.5;
+    }
+
+    if (activeRole && activeRoleCount >= 2) {
+      const rChips = [0, 0, 25, 50, 85, 125];
+      const rMult = [0, 0, 1.4, 2.8, 4.6, 6.8];
+      bondBaseChips += (rChips[clamp(activeRoleCount, 0, 5)] || 0) + (roleLevel - 1) * 50;
+      bondBaseMult += (rMult[clamp(activeRoleCount, 0, 5)] || 0) + (roleLevel - 1) * 2.2;
+    }
+
+    const activeMemberSlots = [];
+    for (const m of metas) {
+      if (!m.awakened) continue;
+      const inPrimary = primaryFaction !== 'none' && (
+        m.faction === primaryFaction ||
+        m.isWildFaction ||
+        (m.isRelicWild && ['sanguo', 'chuhan', 'junhun', 'shenming'].includes(primaryFaction))
+      );
+      const inSubFaction = (m.faction !== 'none' && effCounts[m.faction] >= 2);
+      const inRole = (activeRole && m.role === activeRole) || (m.role !== 'none' && roleCounts[m.role] >= 2);
+      if (inPrimary || inSubFaction || inRole || m.isWildFaction || m.isRelicWild) {
+        activeMemberSlots.push(m.slotIdx);
+      }
+    }
+
+    const fName = FALLBACK_FACTIONS[primaryFaction]?.name || '散阵起手';
+    const titleSuffix = primaryCount >= 5 ? '万世无双'
+      : primaryCount === 4 ? '将星满堂'
+      : primaryCount === 3 ? '三杰鼎立'
+      : primaryCount === 2 ? '双星并耀'
+      : activeRole ? `${FALLBACK_ROLES[activeRole]?.name || ''}合击`
+      : '单骑破阵';
+    const handTypeTitle = primaryFaction !== 'none'
+      ? (primaryFaction === 'shenming' && primaryCount >= 3 ? '神州万神阵' : `${fName} · ${titleSuffix}`)
+      : (activeRole ? `${FALLBACK_ROLES[activeRole]?.name || '奇兵'} · 同袍合击` : '散卡单拍');
+
+    const activeBadges = [];
+    if (primaryFaction !== 'none' && primaryCount >= (primaryFaction === 'shenming' ? 1 : 2)) {
+      const fDef = getFactionDef(primaryFaction);
+      activeBadges.push({
+        id: primaryFaction,
+        label: `${fDef.short} ${primaryCount}`,
+        count: primaryCount,
+        level: primaryLevel,
+        color: fDef.color,
+        desc: fDef.name
+      });
+    }
+    if (activeRole && activeRoleCount >= 2) {
+      const rDef = FALLBACK_ROLES[activeRole] || { short: '兵', color: '#FFD43B', name: '兵种' };
+      activeBadges.push({
+        id: activeRole,
+        label: `${rDef.short} ${activeRoleCount}`,
+        count: activeRoleCount,
+        level: roleLevel,
+        color: rDef.color,
+        desc: rDef.name
+      });
+    }
+
+    return {
+      handTypeTitle,
+      primaryFaction,
+      primaryCount,
+      primaryLevel,
+      activeRole,
+      activeRoleCount,
+      godCount,
+      isDualBond,
+      bondBaseChips: Math.round(bondBaseChips),
+      bondBaseMult: Number(bondBaseMult.toFixed(2)),
+      activeMemberSlots,
+      activeBadges
+    };
+  }
+
+  function summarizeLineupCounts(entries, bondInfo) {
+    const metas = (entries || []).map((e) => ({
+      slotIdx: e.slotIdx,
+      ...getCardFactionRoleMeta(e.def, e.awakened)
+    }));
+
+    const rawFaction = { beast: 0, sanguo: 0, chuhan: 0, junhun: 0, shenming: 0 };
+    const roleCounts = { vanguard: 0, strategist: 0, raider: 0, treasure: 0 };
+    let wildGods = 0;
+    let wildRelics = 0;
+
+    for (const m of metas) {
+      if (!m.awakened) continue;
+      if (rawFaction[m.faction] !== undefined) rawFaction[m.faction] += 1;
+      if (roleCounts[m.role] !== undefined) roleCounts[m.role] += 1;
+      if (m.isWildFaction) wildGods += 1;
+      if (m.isRelicWild) wildRelics += 1;
+    }
+
+    let wildTargetHist = bondInfo?.topHistoryFaction || null;
+    if (!wildTargetHist && ['sanguo', 'chuhan', 'junhun'].includes(bondInfo?.primaryFaction)) {
+      wildTargetHist = bondInfo.primaryFaction;
+    } else if (!wildTargetHist) {
+      for (const hf of ['sanguo', 'chuhan', 'junhun']) {
+        if (rawFaction[hf] > (wildTargetHist ? rawFaction[wildTargetHist] : 0)) {
+          wildTargetHist = hf;
+        }
+      }
+    }
+
+    const totalWild = wildGods + wildRelics;
+    const extFc = bondInfo?.factionCounts;
+    const calcHistCount = (hf) => {
+      if (extFc && typeof extFc[hf] === 'number') return extFc[hf];
+      let c = rawFaction[hf] > 0 ? Math.min(5, rawFaction[hf] + (wildTargetHist === hf ? totalWild : 0)) : 0;
+      if (bondInfo?.primaryFaction === hf && typeof bondInfo.primaryCount === 'number') {
+        c = Math.max(c, bondInfo.primaryCount);
+      }
+      return c;
+    };
+
+    const sanguoCount = calcHistCount('sanguo');
+    const chuhanCount = calcHistCount('chuhan');
+    const junhunCount = calcHistCount('junhun');
+    const godCount = Math.max(wildGods, Number(bondInfo?.godCount) || 0);
+    const beastCount = bondInfo?.primaryFaction === 'beast'
+      ? Math.max(rawFaction.beast, Number(bondInfo.primaryCount) || 0)
+      : rawFaction.beast;
+
+    let junhunOrVanguardCount = 0;
+    let hasSanguoVanguard = false;
+    for (const m of metas) {
+      if (!m.awakened) continue;
+      const countsAsJunhun = m.faction === 'junhun' || ((m.isWildFaction || m.isRelicWild) && wildTargetHist === 'junhun');
+      const countsAsSanguo = m.faction === 'sanguo' || ((m.isWildFaction || m.isRelicWild) && wildTargetHist === 'sanguo');
+      if (countsAsJunhun || m.role === 'vanguard') {
+        junhunOrVanguardCount += 1;
+      }
+      if (countsAsSanguo && m.role === 'vanguard') {
+        hasSanguoVanguard = true;
+      }
+    }
+
+    return {
+      metas,
+      sanguoCount,
+      chuhanCount,
+      junhunCount,
+      beastCount,
+      godCount,
+      vanguardCount: roleCounts.vanguard,
+      strategistCount: roleCounts.strategist,
+      raiderCount: roleCounts.raider,
+      treasureCount: roleCounts.treasure,
+      junhunOrVanguardCount,
+      hasSanguoVanguard,
+      wildTargetHist
+    };
+  }
+
+  function resolveLineupBondContext(rawLineup, rawBondLevels, striker, sDef, sAwakened, modObj, opts = {}) {
+    const { entries, activeSlot } = normalizeLineupEntries(rawLineup, striker, sDef, sAwakened, modObj, opts);
+    const bondLevels = {
+      beast: 1, sanguo: 1, chuhan: 1, junhun: 1, role: 1, shenming: 1,
+      ...(rawBondLevels || {})
+    };
+
+    let rawBond = null;
+    if (typeof host.V4Cards?.evaluateLineupBonds === 'function') {
+      try {
+        const cardInputs = entries.map((e) => ({
+          slotIdx: e.slotIdx,
+          cardId: e.cardId,
+          id: e.cardId,
+          def: e.def,
+          awakened: e.awakened,
+          peelStage: e.awakened ? 1 : 0,
+          modId: e.modId || null
+        }));
+        rawBond = host.V4Cards.evaluateLineupBonds(cardInputs, bondLevels);
+      } catch (_) {
+        rawBond = null;
+      }
+    }
+
+    const fbBond = evaluateLineupBondsFallback(entries, bondLevels);
+    const bondInfo = rawBond ? {
+      ...fbBond,
+      ...rawBond,
+      bondBaseChips: Math.max(0, Math.round(Number(rawBond.bondBaseChips ?? fbBond.bondBaseChips) || 0)),
+      bondBaseMult: Math.max(0, Number((Number(rawBond.bondBaseMult ?? fbBond.bondBaseMult) || 0).toFixed(4))),
+      primaryLevel: Math.max(1, Math.floor(Number(rawBond.primaryLevel ?? fbBond.primaryLevel) || 1)),
+      activeMemberSlots: Array.isArray(rawBond.activeMemberSlots) ? rawBond.activeMemberSlots : fbBond.activeMemberSlots,
+      activeBadges: Array.isArray(rawBond.activeBadges) ? rawBond.activeBadges : fbBond.activeBadges
+    } : fbBond;
+
+    const lineupCounts = summarizeLineupCounts(entries, bondInfo);
+    return { entries, activeSlot, bondLevels, bondInfo, lineupCounts };
+  }
+
+  function computeDynamicSweetBand({ comeback, sDef, sAwakened, orderedRelics, lineupCounts }) {
+    let expand = 0;
+    const hasRelic = (id) => (orderedRelics || []).some((r) => r.id === id);
+    if (sAwakened && sDef?.id === 'h28_zhangliang') expand += 0.30; // 张良主拍：巧劲窗扩宽 30%
+    if (hasRelic('j04_jinnang') && lineupCounts?.strategistCount > 0) {
+      expand += lineupCounts.strategistCount * 0.25; // 卧龙锦囊：每位谋圣上阵扩宽 25%
+    }
+    if (hasRelic('j02_fan')) expand += 0.35; // 旧折扇兼容
+    if (comeback) expand += 0.50; // #11 绝境红眼
+
+    if (expand <= 0.001) return SWEET_BAND_DEFAULT.slice();
+    const center = 0.79;
+    const half = clamp(0.09 * (1 + expand), 0.09, 0.24);
+    return [
+      Number(clamp(center - half, 0.50, 0.70).toFixed(3)),
+      Number(clamp(center + half, 0.88, 0.96).toFixed(3))
+    ];
+  }
+
+  function formatStepLabel({ addChips = 0, addMult = 0, xMult = 1.0, qiBonus = 0 }) {
+    const parts = [];
+    if (addChips > 0) parts.push(`+${Math.round(addChips)}底劲`);
+    if (addMult > 0) parts.push(`+${Number(addMult).toFixed(1)}倍率`);
+    if (qiBonus > 0 && parts.length === 0 && xMult <= 1.0001) {
+      parts.push(`+${Number(qiBonus.toFixed(2))}气`);
+    } else if (qiBonus > 0 && addChips <= 0 && addMult <= 0) {
+      parts.push(`+${Number(qiBonus.toFixed(2))}气`);
+    }
+    if (xMult > 1.0001) parts.push(`×${Number(xMult).toFixed(2)}`);
+    return parts.join(' ');
+  }
+
+  // 契约 2.4：执行单张在席兄弟卡的 benchAssist 跳分词条
+  function computeBenchAssistForEntry(entry, ctx) {
+    const cid = entry.cardId;
+    const def = entry.def;
+    const meta = getCardFactionRoleMeta(def, entry.awakened);
+    if (!meta.awakened) return null;
+
+    const {
+      strikerMeta,
+      strikerSchools,
+      lineupCounts,
+      flippedCount,
+      flippedAnchorCount,
+      flippedThickCount,
+      curledFlippedCount,
+      totalCollisions,
+      sweet,
+      hasFire,
+      hasIron,
+      shotsUsed,
+      thickEnemyCount
+    } = ctx;
+
+    let addChips = 0;
+    let addMult = 0;
+    let xMult = 1.00;
+    let qiBonus = 0;
+
+    switch (cid) {
+      // ---------- 三国群雄 4 杰 ----------
+      case 'h13_zhuge': // 卧龙·诸葛亮：+4.0 Mult（若本拍掀翻翘边卡额外 +2.0 Mult/张）
+        addMult = 4.0 + curledFlippedCount * 2.0;
+        break;
+      case 'h14_guanyu': // 美髯公·关羽：+35 Chips，若本拍掀翻敌卡赋予独立乘 ×1.30
+        addChips = 35;
+        if (flippedCount > 0) xMult = 1.30;
+        break;
+      case 'h27_zhaoyun': // 常山龙胆·赵云：+30 Chips & +3.0 Mult（碰撞≥1次再回 +0.4格气）
+        addChips = 30;
+        addMult = 3.0;
+        if (totalCollisions >= 1) qiBonus = 0.4;
+        break;
+      case 'h18_lvbu': { // 飞将·吕布：×1.50（若出战卡同为【三国】或【猛将】升至 ×1.68）
+        const isPartnerMatch = strikerMeta.faction === 'sanguo' || strikerMeta.isWildFaction || strikerMeta.role === 'vanguard';
+        xMult = isPartnerMatch ? 1.68 : 1.50;
+        break;
+      }
+
+      // ---------- 楚汉风云 4 杰 ----------
+      case 'h28_zhangliang': // 谋圣·张良：+4.5 Mult（掐中完美巧劲再 +3.5 Mult）
+        addMult = sweet ? 8.0 : 4.5;
+        break;
+      case 'h15_huo': // 冠军侯·霍去病：+35 Chips & +3.0 Mult，每掀翻 1 张回 +0.3格气
+        addChips = 35;
+        addMult = 3.0;
+        if (flippedCount > 0) qiBonus = Number((flippedCount * 0.3).toFixed(2));
+        break;
+      case 'h16_hanxin': // 兵仙·韩信：本关已耗每 1 拍提供 +3.0 Mult，且独立乘 ×1.48
+        addMult = Math.max(0, shotsUsed) * 3.0;
+        xMult = 1.48;
+        break;
+      case 'h17_xiangyu': { // 西楚霸王·项羽：+50 Chips 且 ×1.55（掀翻厚卡/阵眼升至 ×1.75）
+        addChips = 50;
+        const hitHeavyOrAnchor = flippedAnchorCount > 0 || flippedThickCount > 0 || (thickEnemyCount > 0 && flippedCount > 0);
+        xMult = hitHeavyOrAnchor ? 1.75 : 1.55;
+        break;
+      }
+
+      // ---------- 铁血军魂 4 杰 ----------
+      case 'h29_mulan': // 巾帼将军·花木兰：+30 Chips & +4.0 Mult
+        addChips = 30;
+        addMult = 4.0;
+        break;
+      case 'h30_qinqiong': // 门神双锏·秦琼：+45 Chips & +3.0 Mult
+        addChips = 45;
+        addMult = 3.0;
+        break;
+      case 'h31_baiqi': // 武安人屠·白起：每掀翻 1 张敌卡 +35 Chips 且独立乘 ×1.55
+        addChips = flippedCount * 35;
+        xMult = 1.55;
+        break;
+      case 'h32_yuefei': // 武穆元帅·岳飞：同阵营每有 1 人 +3.0 Mult 且独立乘 ×1.55
+        addMult = Math.max(1, lineupCounts.junhunCount) * 3.0;
+        xMult = 1.55;
+        break;
+
+      // ---------- 传世神兵仙宝 4 件 (MR) ----------
+      case 'h19_chitu': { // 胭脂赤兔：×1.70（配三国猛将 ×2.10）
+        const withSanguoVanguard = (strikerMeta.faction === 'sanguo' && strikerMeta.role === 'vanguard') || lineupCounts.hasSanguoVanguard;
+        xMult = withSanguoVanguard ? 2.10 : 1.70;
+        break;
+      }
+      case 'h20_bajiao': // 翠云芭蕉扇：+6.0 Mult & ×1.65
+        addMult = 6.0;
+        xMult = 1.65;
+        break;
+      case 'h21_fenghuo': // 乾坤风火轮：+60 Chips & ×1.70
+        addChips = 60;
+        xMult = 1.70;
+        break;
+      case 'h22_bagua': // 兜率八卦炉：火/铁反应 +5.0 Mult & ×1.75
+        if (hasFire || hasIron || strikerSchools.has('fire') || strikerSchools.has('iron')) {
+          addMult = 5.0;
+        }
+        xMult = 1.75;
+        break;
+
+      // ---------- 国运神话真神 4 尊 (唯一 SSR) ----------
+      case 'h23_wukong': // 齐天大圣·孙悟空：+120 Chips & ×2.10
+        addChips = 120;
+        xMult = 2.10;
+        break;
+      case 'h24_nezha': // 三坛海会大神·哪吒：+8.0 Mult & ×2.10
+        addMult = 8.0;
+        xMult = 2.10;
+        break;
+      case 'h25_yangjian': // 二郎显圣真君·杨戬：回 +0.8格气 & ×2.05
+        qiBonus = 0.8;
+        xMult = 2.05;
+        break;
+      case 'h26_xingtian': // 上古战神·刑天：+150 Chips & ×2.15
+        addChips = 150;
+        xMult = 2.15;
+        break;
+
+      // ---------- 凡俗战兽 / 自定义 benchAssist 读取 ----------
+      default: {
+        const ba = def?.benchAssist;
+        if (ba && typeof ba === 'object') {
+          addChips = Math.max(0, Math.round(Number(ba.addChips) || 0));
+          addMult = Math.max(0, Number(ba.addMult) || 0);
+          xMult = Math.max(1.0, Number(ba.xMult) || 1.0);
+          qiBonus = Math.max(0, Number(ba.qiBonus) || 0);
+        } else if (meta.faction === 'beast') {
+          if (meta.grade === 'PR') { addChips = 20; addMult = 1.0; }
+          else if (meta.grade === 'SR') { addChips = 12; addMult = 0.5; }
+          else if (meta.grade === 'R') { addChips = 8; }
+          else { addChips = 5; }
+        }
+        break;
+      }
+    }
+
+    return {
+      slotIdx: entry.slotIdx,
+      cardId: cid,
+      name: meta.name,
+      faction: meta.faction,
+      role: meta.role,
+      addChips: Math.round(addChips),
+      addMult: Number(addMult.toFixed(2)),
+      xMult: Number(xMult.toFixed(4)),
+      qiBonus: Number(qiBonus.toFixed(2))
+    };
   }
 
   // 契约第五节：连招独立乘区 1连1.0 -> 2连1.20 -> 3连1.45 -> 4连1.75 -> 5连2.10 -> 每多1连 +0.40
@@ -321,7 +997,7 @@
         involvesStriker = true;
       }
 
-      // 条件 ②：10 秒猎人时刻 4 张首发手牌同时包含该组合双卡
+      // 条件 ②：10 秒猎人时刻 5 张上阵手牌同时包含该组合双卡
       if (!matched && hunterActive && handIdSet.has(relicCardId) && partners.some((p) => handIdSet.has(p))) {
         matched = true;
         involvesStriker = strikerId === relicCardId || partners.includes(strikerId);
@@ -480,14 +1156,15 @@
 
   function createBoardCard(spec, idx) {
     const cardMap = host.V4Cards?.CARD_MAP || {};
-    const fallbackDef = host.V4Cards?.CARDS?.[0] || {
+    const fb = spec.cardId ? FALLBACK_CARD_BOND_META[spec.cardId] : null;
+    const fallbackDef = host.V4Cards?.CARDS?.[0] || (fb ? { id: spec.cardId, ...fb } : {
       id: spec.cardId || 'b01_sparrow',
       name: '灵卡',
       grade: 'N',
       chips: 20,
       mat: spec.mat || 'thin',
       school: 'wind'
-    };
+    });
     const def = cardMap[spec.cardId] || (spec.def || fallbackDef);
     const rawMatKey = spec.mat || def.mat || 'thin';
     const mat = getMaterialDef(rawMatKey);
@@ -569,20 +1246,23 @@
 
   function getStrikerSchools(sDef, modObj) {
     const set = new Set();
-    set.add(normSchool(sDef?.school));
-    // 复合流派历史名将/真神支持
+    set.add(normSchool(sDef?.school || FALLBACK_CARD_BOND_META[sDef?.id]?.school));
+    // 复合流派历史名将/真神支持（含新增赵云/张良/花木兰/秦琼/白起/岳飞）
     const id = sDef?.id || '';
     if (id === 'b12_goldlion' || id === 'h14_guanyu' || id === 'h18_lvbu' || id === 'h19_chitu' || id === 'h22_bagua' || id === 'h23_wukong' || id === 'h26_xingtian') {
       set.add('fire'); set.add('iron');
-    } else if (id === 'h15_huo') {
-      set.add('volt'); set.add('wind');
-    } else if (id === 'h16_hanxin') {
+    } else if (id === 'h15_huo' || id === 'h27_zhaoyun') {
+      set.add('wind'); if (id === 'h15_huo') set.add('volt');
+    } else if (id === 'h16_hanxin' || id === 'h32_yuefei') {
       set.add('wind'); set.add('iron');
-    } else if (id === 'h24_nezha') {
+    } else if (id === 'h24_nezha' || id === 'h29_mulan') {
       set.add('fire'); set.add('wind');
-    } else if (id === 'h25_yangjian') {
+    } else if (id === 'h25_yangjian' || id === 'h30_qinqiong') {
       set.add('volt'); set.add('iron');
+    } else if (id === 'h31_baiqi') {
+      set.add('iron');
     }
+    if (sDef?.secondarySchool) set.add(normSchool(sDef.secondarySchool));
     if (modObj?.school) set.add(normSchool(modObj.school));
     return set;
   }
@@ -664,45 +1344,79 @@
     return { anchor: { x: ax, y: ay }, snapped: false, target: null };
   }
 
-  /* ==================== 契约第五节：《小丑牌》三段跳表公式唯一真源计算器 ==================== */
+  /* ==================== v7.0《小丑牌》双排连环跳分唯一真源数学引擎 computeBalatroTally ==================== */
   function computeBalatroTally(params) {
     const {
       sDef,
       sAwakened,
-      baseChips,
+      baseChips: rawBaseChips,
       modObj,
       orderedRelics,
       relayCards,
       hunterActive,
       activeHandDefs,
+      lineupEntries: paramLineupEntries,
+      activeSlot: paramActiveSlot,
+      bondInfo: paramBondInfo,
+      lineupCounts: paramLineupCounts,
+      bondLevels: paramBondLevels,
       combo,
       sweet,
       flippedCount,
-      flippedAnchorCount,
-      curledFlippedCount,
-      priedCount,
-      cardCollisions,
-      rimCollisions,
-      returnedRelays,
-      reactionSet,
-      interruptedIntent,
-      hotRimHit,
-      loneBreak,
-      tableCleared,
-      oilAffectedCount,
-      wetOrVoltCount,
-      thickEnemyCount,
-      baguaOnBoard,
-      apeRelayOnBoard,
-      guanyuInstantSlash,
-      shotsUsed,
-      shotsLeft,
-      comeback,
-      isRisky,
-      potMao
+      flippedAnchorCount = 0,
+      flippedThickCount = 0,
+      curledFlippedCount = 0,
+      priedCount = 0,
+      cardCollisions = 0,
+      rimCollisions = 0,
+      returnedRelays = 0,
+      reactionSet = new Set(),
+      interruptedIntent = false,
+      hotRimHit = false,
+      loneBreak = false,
+      tableCleared = false,
+      oilAffectedCount = 0,
+      wetOrVoltCount = 0,
+      thickEnemyCount = 0,
+      baguaOnBoard = false,
+      apeRelayOnBoard = false,
+      guanyuInstantSlash = false,
+      styleChanged = false,
+      shotsUsed = 0,
+      shotsLeft = 5,
+      comeback = false,
+      isRisky = false,
+      potMao = 0
     } = params;
 
+    const baseChips = Math.max(1, Math.round(Number(rawBaseChips) || resolveTrueBaseChips(null, sDef, sAwakened)));
+    const resolvedCtx = (paramBondInfo && paramLineupCounts && Array.isArray(paramLineupEntries))
+      ? {
+          entries: paramLineupEntries,
+          activeSlot: paramActiveSlot ?? 0,
+          bondInfo: paramBondInfo,
+          lineupCounts: paramLineupCounts
+        }
+      : resolveLineupBondContext(
+          paramLineupEntries || activeHandDefs,
+          paramBondLevels,
+          null,
+          sDef,
+          sAwakened,
+          modObj,
+          { activeSlot: paramActiveSlot }
+        );
+
+    const lineupEntries = resolvedCtx.entries;
+    const activeSlot = resolvedCtx.activeSlot;
+    const bondInfo = resolvedCtx.bondInfo;
+    const lineupCounts = resolvedCtx.lineupCounts;
+
+    const bondBaseChips = Math.max(0, Math.round(Number(bondInfo?.bondBaseChips) || 0));
+    const bondBaseMult = Math.max(0, Number((Number(bondInfo?.bondBaseMult) || 0).toFixed(4)));
+
     const cardId = sAwakened ? (sDef?.id || '') : '';
+    const strikerMeta = getCardFactionRoleMeta(sDef, sAwakened);
     const strikerSchools = getStrikerSchools(sDef, modObj);
     const hasWind = reactionSet.has('gap_cup');
     const hasFire = reactionSet.has('oil_fire');
@@ -711,14 +1425,13 @@
     const reactionCount = reactionSet.size;
     const totalCollisions = cardCollisions + rimCollisions;
 
-    // 1. 基础动作物理底劲 (掀翻 +15/普, +30/阵眼; 碰撞 +8/卡撞卡, +10/撞井沿; 撬角 +6; 顶回旧桩 +30)
+    // 1. 物理动作与主拍卡专属 +Chips（严格独立于 modChips / benchAddChips / relicAddChips / bondBaseChips！）
     const normalFlips = Math.max(0, flippedCount - flippedAnchorCount);
     const flipChips = normalFlips * 15 + flippedAnchorCount * 30;
     const collisionChips = cardCollisions * 8 + rimCollisions * 10;
     const pryChips = priedCount * 6;
     const relayReturnChips = returnedRelays * 30;
 
-    // 卡牌专属 +Chips 词条
     let cardBonusChips = 0;
     if (cardId === 'b01_sparrow' && hasWind) cardBonusChips += 12;
     if (cardId === 'b05_fox' && (hasFire || oilAffectedCount > 0)) cardBonusChips += 15;
@@ -726,19 +1439,20 @@
     if (cardId === 'b10_rhino' && rimCollisions > 0) cardBonusChips += rimCollisions * 35;
     if (cardId === 'b12_goldlion' && (cardCollisions > 0 || hasIron)) cardBonusChips += 50;
     if (cardId === 'h26_xingtian' && thickEnemyCount > 0) cardBonusChips += thickEnemyCount * 30;
+    if (cardId === 'h30_qinqiong' && (hasVolt || hasIron)) cardBonusChips += 30;
+
+    const physChips = Math.round(flipChips + collisionChips + pryChips + relayReturnChips + cardBonusChips);
 
     // 改卡贴纸 +Chips
     let modChips = 0;
     if (modObj) {
-      modChips += Number(modObj.addChips || 0);
+      modChips += Math.round(Number(modObj.addChips || 0));
       if (modObj.id === 'talc_powder' && rimCollisions > 0) {
         modChips += rimCollisions * 25;
       }
     }
 
-    const rawPhysChipsBeforeRelics = flipChips + collisionChips + pryChips + relayReturnChips + cardBonusChips + modChips;
-
-    // 2. 反应与人杰加区倍率 reactMult + 改卡加区 modMult
+    // 2. 反应与主拍人杰加区倍率 reactMult + 改卡加区 modMult
     const baseMult = 1.0;
     let reactMult = 0;
     if (hasWind) reactMult += 1.5;
@@ -748,13 +1462,16 @@
     if (hotRimHit) reactMult += 3.0;
     if (interruptedIntent) reactMult += 2.0;
 
-    // 卡牌专属 +Mult 加区词条
+    // 主拍卡专属 +Mult 词条
     if (cardId === 'b07_wolf' && curledFlippedCount > 0) reactMult += curledFlippedCount * 1.5;
     if ((cardId === 'b08_ape' || apeRelayOnBoard) && hasFire) reactMult += 2.0;
     if (cardId === 'b11_falcon' && curledFlippedCount >= 2) reactMult += 3.0;
     if (cardId === 'h13_zhuge' && curledFlippedCount > 0) reactMult += curledFlippedCount * 2.0;
     if (cardId === 'h14_guanyu' && guanyuInstantSlash) reactMult += 2.0;
     if (cardId === 'h16_hanxin' && shotsUsed > 0) reactMult += shotsUsed * 2.5;
+    if (cardId === 'h28_zhangliang' && sweet) reactMult += 3.0;
+    if (cardId === 'h29_mulan' && (styleChanged || hunterActive)) reactMult += 4.5;
+    reactMult = Number(reactMult.toFixed(4));
 
     let modMult = 0;
     if (modObj) {
@@ -763,20 +1480,30 @@
       else if (modObj.id === 'copper_wire' && hasVolt) modMult += 1.0;
       else if (modObj.id === 'iron_plate') modMult += 1.0;
     }
+    modMult = Number(modMult.toFixed(4));
 
-    // 3. 基础独立连乘区（不含旧物）
+    // 3. 基础独立连乘区（主拍物理与共鸣）
     const flipXMult = Number(Math.pow(1.20, flippedCount).toFixed(4));
     const timingXMult = sweet ? 1.50 : 1.00;
     const comboXMult = computeComboXMult(combo);
     const hunterXMult = hunterActive ? 1.75 : 1.00;
-    const mythResonance = resolveMythResonance(sDef, sAwakened, relayCards, hunterActive, activeHandDefs);
-    const mythXMult = mythResonance ? mythResonance.xMult : 1.00;
+    const handDefsForMyth = (Array.isArray(activeHandDefs) && activeHandDefs.length)
+      ? activeHandDefs
+      : lineupEntries;
+    const mythResonance = resolveMythResonance(sDef, sAwakened, relayCards, hunterActive, handDefsForMyth);
+    const mythXMult = mythResonance ? Number(mythResonance.xMult) : 1.00;
 
-    // UR / SSR 专属神权独立乘区 & 改卡奖章 & 孤卡/清台破阵追击
     let cardSkillXMult = 1.00;
     if (cardId === 'h16_hanxin' && (shotsLeft <= 2 || comeback)) cardSkillXMult *= 1.50;
-    if (cardId === 'h17_xiangyu' && (flippedAnchorCount > 0 || (thickEnemyCount > 0 && flippedCount > 0))) cardSkillXMult *= 1.65;
+    if (cardId === 'h17_xiangyu' && (flippedAnchorCount > 0 || flippedThickCount > 0 || (thickEnemyCount > 0 && flippedCount > 0))) cardSkillXMult *= 1.65;
     if (cardId === 'h18_lvbu' && (totalCollisions >= 2 || flippedCount >= 2)) cardSkillXMult *= 1.60;
+    if (cardId === 'h31_baiqi' && flippedCount >= 1) {
+      // 白起主拍特技：单拍掀翻越多乘区越狠！
+      cardSkillXMult *= (1.25 + 0.22 * flippedCount);
+    }
+    if (cardId === 'h32_yuefei') {
+      cardSkillXMult *= (interruptedIntent || tableCleared) ? 1.72 : 1.50;
+    }
     if (cardId === 'h23_wukong') cardSkillXMult *= 1.40;
     if (cardId === 'h24_nezha') cardSkillXMult *= 1.45;
     if (cardId === 'h25_yangjian') cardSkillXMult *= 1.40;
@@ -793,24 +1520,183 @@
     }
     cardSkillXMult = Number(cardSkillXMult.toFixed(4));
 
-    // 4. 5 槽压桌旧物：严格按玩家排列顺序从左到右逐槽结算（左加右乘！）
-    // 若玩家把 +Mult 旧物摆在 ×Mult 旧物右侧，该 +Mult 不会吃左侧已触发的 ×Mult（调换到左排立即暴涨！），
-    // 同时保持 totalChips * additiveMult * totalXMult === finalDamage 100% 恒等！
-    let runningChips = baseChips + rawPhysChipsBeforeRelics;
+    // 4. 底栏 5 席兄弟从左到右依次助阵跳步 tally.benchSteps[] (slotIdx: 0 -> 1 -> 2 -> 3 -> 4)
+    let runningChips = baseChips + bondBaseChips + physChips + modChips;
+    let runningAddMult = Number((1.0 + bondBaseMult + reactMult + modMult).toFixed(4));
+    let runningXMult = Number((flipXMult * timingXMult * comboXMult * hunterXMult * mythXMult * cardSkillXMult).toFixed(6));
+
+    let benchAddChips = 0;
+    let benchAddMult = 0;
+    let benchXMultProduct = 1.00;
+    let benchQiBonus = 0;
+    const benchSteps = [];
+    const memberSlotSet = new Set(Array.isArray(bondInfo?.activeMemberSlots) ? bondInfo.activeMemberSlots : []);
+
+    const assistCtx = {
+      strikerMeta,
+      strikerSchools,
+      lineupCounts,
+      flippedCount,
+      flippedAnchorCount,
+      flippedThickCount,
+      curledFlippedCount,
+      totalCollisions,
+      sweet,
+      hasFire,
+      hasIron,
+      shotsUsed,
+      thickEnemyCount
+    };
+
+    for (const entry of lineupEntries) {
+      if (!entry || entry.slotIdx === activeSlot) continue; // 主拍卡已记入 baseChips
+      const meta = getCardFactionRoleMeta(entry.def, entry.awakened);
+      if (!meta.awakened) continue; // 未唤真名伪标卡绝不触发历史/神明助阵
+
+      const hitActiveSlot = memberSlotSet.has(entry.slotIdx);
+      const hitFaction =
+        (meta.faction === 'sanguo' && lineupCounts.sanguoCount >= 2) ||
+        (meta.faction === 'chuhan' && lineupCounts.chuhanCount >= 2) ||
+        (meta.faction === 'junhun' && lineupCounts.junhunCount >= 2) ||
+        (meta.faction === 'beast' && lineupCounts.beastCount >= 2) ||
+        (meta.faction === 'shenming' && lineupCounts.godCount >= 1);
+      const hitRole =
+        (meta.role === 'vanguard' && lineupCounts.vanguardCount >= 2) ||
+        (meta.role === 'strategist' && lineupCounts.strategistCount >= 2) ||
+        (meta.role === 'raider' && lineupCounts.raiderCount >= 2) ||
+        (meta.role === 'treasure' && lineupCounts.treasureCount >= 2);
+      const hitWild = meta.isWildFaction || meta.isRelicWild;
+
+      if (!hitActiveSlot && !hitFaction && !hitRole && !hitWild) continue;
+
+      const assist = computeBenchAssistForEntry(entry, assistCtx);
+      if (!assist) continue;
+      const hasEffect = assist.addChips > 0 || assist.addMult > 0 || assist.xMult > 1.0001 || assist.qiBonus > 0;
+      if (!hasEffect) continue;
+
+      if (assist.addChips > 0) {
+        benchAddChips += assist.addChips;
+        runningChips += assist.addChips;
+      }
+      if (assist.addMult > 0) {
+        benchAddMult = Number((benchAddMult + assist.addMult).toFixed(4));
+        runningAddMult = Number((runningAddMult + assist.addMult).toFixed(4));
+      }
+      if (assist.xMult > 1.0001) {
+        benchXMultProduct = Number((benchXMultProduct * assist.xMult).toFixed(6));
+        runningXMult = Number((runningXMult * assist.xMult).toFixed(6));
+      }
+      if (assist.qiBonus > 0) {
+        benchQiBonus = Number((benchQiBonus + assist.qiBonus).toFixed(2));
+      }
+
+      const label = formatStepLabel(assist);
+      benchSteps.push({
+        slotIdx: assist.slotIdx,
+        cardId: assist.cardId,
+        name: assist.name,
+        faction: assist.faction,
+        role: assist.role,
+        addChips: assist.addChips,
+        addMult: assist.addMult,
+        xMult: Number(assist.xMult.toFixed(2)),
+        qiBonus: assist.qiBonus,
+        isXMult: assist.xMult > 1.0001,
+        triggered: true,
+        label,
+        afterChips: runningChips,
+        afterAddMult: runningAddMult,
+        afterXMult: runningXMult
+      });
+    }
+
+    // 5. 顶栏 5 槽传世信物（Joker）从左到右逐槽结算 tally.relicSteps[]（左加右乘！）
     let relicAddChips = 0;
     let relicAddMult = 0;
-    let seenRelicXMult = 1.00;
+    let relicXMultProduct = 1.00;
+    let relicQiBonus = 0;
     const relicSteps = [];
     const activeRelayCount = (relayCards || []).filter((r) => r && !r.removed && r.isPlayerRelay).length;
     let bonusPotMao = (modObj?.id === 'gold_medal' && (sweet || tableCleared)) ? 3 : 0;
 
-    for (const r of (orderedRelics || [])) {
+    for (let rIdx = 0; rIdx < (orderedRelics || []).length; rIdx++) {
+      const r = orderedRelics[rIdx];
       let addChips = 0;
       let rawAddMult = 0;
       let xMult = 1.00;
+      let qiBonus = 0;
       let kind = r.kind || 'add';
 
       switch (r.id) {
+        // ---------- v7.0 契约 2.7：全部 12 件新阵营传世信物 ----------
+        case 'j01_taoyuan': // 桃园结义盏：每位【三国】上阵 +3.5 倍率（满 3 三国再 +70 底分）
+          kind = 'add';
+          rawAddMult = lineupCounts.sanguoCount * 3.5;
+          if (lineupCounts.sanguoCount >= 3) addChips = 70;
+          break;
+        case 'j02_pojun': // 破釜沉舟鼎：每位【楚汉】上阵 +3.5 倍率（每耗 1 拍再 +2.0 倍率）
+          kind = 'add';
+          rawAddMult = lineupCounts.chuhanCount * 3.5 + Math.max(0, shotsUsed) * 2.0;
+          break;
+        case 'j03_hubao': // 玄甲虎贲符：每位【军魂】或【猛将】上阵 +35 底分 & +2.5 倍率
+          kind = 'add';
+          addChips = lineupCounts.junhunOrVanguardCount * 35;
+          rawAddMult = lineupCounts.junhunOrVanguardCount * 2.5;
+          break;
+        case 'j04_jinnang': // 卧龙锦囊：每位【谋圣】上阵，巧劲窗扩宽 25% 且 +4.5 倍率
+          kind = 'add';
+          rawAddMult = lineupCounts.strategistCount * 4.5;
+          break;
+        case 'j05_langqi': // 冠军狼头旗：每位【奇袭】上阵，掀卡回 +0.3格气 且 +4.0 倍率
+          kind = 'add';
+          rawAddMult = lineupCounts.raiderCount * 4.0;
+          if (flippedCount > 0 && lineupCounts.raiderCount > 0) {
+            qiBonus = Number((lineupCounts.raiderCount * 0.3).toFixed(2));
+          }
+          break;
+        case 'j06_abacus': // 沈婆婆算盘：未揣兜连胜彩池每有 5毛 转化为 +2.5 倍率（上限 +65）
+          kind = 'add';
+          if (potMao >= 5) {
+            rawAddMult = clamp(Math.floor(potMao / 5) * 2.5, 0, 65.0);
+          }
+          break;
+        case 'j07_beads': // 鲁班铁算珠：结算到本槽时，当前累计每满 120 底分自动转 +3.0 倍率
+          kind = 'add';
+          if (runningChips >= 120) {
+            rawAddMult = Math.floor(runningChips / 120) * 3.0;
+          }
+          break;
+        case 'j08_dongfeng': // 赤壁东风令：激活【三国 ≥2】×1.95（【三国 ≥3】且掀翻翘边卡飙至 ×2.65）
+          kind = 'xmult';
+          if (lineupCounts.sanguoCount >= 3 && curledFlippedCount > 0) xMult = 2.65;
+          else if (lineupCounts.sanguoCount >= 2) xMult = 1.95;
+          break;
+        case 'j09_beishui': // 兵仙背水印：激活【楚汉 ≥2】×1.95（剩 ≤2 拍或豪赌局飙至 ×2.75）
+          kind = 'xmult';
+          if (lineupCounts.chuhanCount >= 2) {
+            xMult = (shotsLeft <= 2 || isRisky || comeback) ? 2.75 : 1.95;
+          }
+          break;
+        case 'j10_jingu': // 武穆破阵鼓：激活【军魂 ≥2】或【猛将 ≥3】独立乘 ×2.25
+          kind = 'xmult';
+          if (lineupCounts.junhunCount >= 2 || lineupCounts.vanguardCount >= 3) {
+            xMult = 2.25;
+          }
+          break;
+        case 'j11_yuxi': { // 传国玉玺角：主羁绊每有 1 级(Lv)，独立乘 ×(1.25 + 0.35 * Lv)
+          kind = 'xmult';
+          const lv = Math.max(1, Number(bondInfo?.primaryLevel) || 1);
+          xMult = Number((1.25 + 0.35 * lv).toFixed(4));
+          break;
+        }
+        case 'j12_jiuzhou': // 镇国九州鼎：10秒猎人延至 12秒；同时激活「阵营+定位」双羁绊时 ×2.50
+          kind = 'xmult';
+          if (bondInfo?.isDualBond) {
+            xMult = 2.50;
+          }
+          break;
+
+        // ---------- 旧版 v6 信物 ID 后向兼容 ----------
         case 'j01_marble':
           kind = 'add';
           addChips = totalCollisions * 12;
@@ -818,17 +1704,11 @@
           break;
         case 'j02_fan':
           kind = 'add';
-          if (hasWind) {
-            addChips = 12;
-            rawAddMult = 1.8;
-          }
+          if (hasWind) { addChips = 12; rawAddMult = 1.8; }
           break;
         case 'j03_flint':
           kind = 'add';
-          if (hasFire) {
-            rawAddMult = 1.8;
-            addChips = Math.max(1, oilAffectedCount) * 12;
-          }
+          if (hasFire) { rawAddMult = 1.8; addChips = Math.max(1, oilAffectedCount) * 12; }
           break;
         case 'j04_kettle':
           kind = 'add';
@@ -837,21 +1717,7 @@
           break;
         case 'j05_windmill':
           kind = 'add';
-          if (flippedCount >= 2) {
-            rawAddMult = clamp(Number((2.4 + globalWindmillBonus).toFixed(2)), 2.4, 12.0);
-          }
-          break;
-        case 'j06_abacus':
-          kind = 'add';
-          if (potMao >= 5) {
-            rawAddMult = clamp(Math.floor(potMao / 5) * 2.0, 0, 60.0);
-          }
-          break;
-        case 'j07_beads':
-          kind = 'add';
-          if (runningChips >= 120) {
-            rawAddMult = Math.floor(runningChips / 120) * 3.0;
-          }
+          if (flippedCount >= 2) rawAddMult = clamp(Number((2.4 + globalWindmillBonus).toFixed(2)), 2.4, 12.0);
           break;
         case 'j08_chalk':
           kind = 'xmult';
@@ -864,9 +1730,7 @@
           break;
         case 'j10_cracker':
           kind = 'xmult';
-          if ((reactionCount >= 1 && flippedCount >= 1) || reactionCount >= 2) {
-            xMult = 2.10;
-          }
+          if ((reactionCount >= 1 && flippedCount >= 1) || reactionCount >= 2) xMult = 2.10;
           break;
         case 'j11_bracer':
           kind = 'xmult';
@@ -876,48 +1740,71 @@
           break;
         case 'j12_stopwatch':
           kind = 'xmult';
-          if (combo >= 3) {
-            xMult = Number(Math.pow(1.22, combo - 2).toFixed(4));
-          }
+          if (combo >= 3) xMult = Number(Math.pow(1.22, combo - 2).toFixed(4));
           break;
         default:
           break;
       }
 
+      addChips = Math.round(addChips);
       if (addChips > 0) {
         runningChips += addChips;
         relicAddChips += addChips;
       }
 
+      const orderSuboptimal = rawAddMult > 0 && relicXMultProduct > 1.0001;
       let effectiveAddMult = rawAddMult;
-      if (rawAddMult > 0 && seenRelicXMult > 1.0001) {
-        // 摆在右乘旧物右侧的加区旧物不享受左侧已结算的乘区（鼓励玩家按左加右乘排盘）
-        effectiveAddMult = Number((rawAddMult / seenRelicXMult).toFixed(4));
-      }
-      if (effectiveAddMult > 0) {
-        relicAddMult += effectiveAddMult;
-      }
-      if (xMult > 1.0) {
-        seenRelicXMult *= xMult;
+      if (orderSuboptimal) {
+        // 摆在右乘信物右侧的加区信物不享受左侧已结算的乘区（调换到左排立即暴涨！）
+        effectiveAddMult = Number((rawAddMult / relicXMultProduct).toFixed(4));
+      } else {
+        effectiveAddMult = Number(rawAddMult.toFixed(4));
       }
 
-      const triggered = addChips > 0 || rawAddMult > 0 || xMult > 1.0;
+      if (effectiveAddMult > 0) {
+        relicAddMult = Number((relicAddMult + effectiveAddMult).toFixed(4));
+        runningAddMult = Number((runningAddMult + effectiveAddMult).toFixed(4));
+      }
+      if (xMult > 1.0001) {
+        relicXMultProduct = Number((relicXMultProduct * xMult).toFixed(6));
+        runningXMult = Number((runningXMult * xMult).toFixed(6));
+      }
+      if (qiBonus > 0) {
+        relicQiBonus = Number((relicQiBonus + qiBonus).toFixed(2));
+      }
+
+      const triggered = addChips > 0 || rawAddMult > 0 || xMult > 1.0001;
+      const label = triggered
+        ? formatStepLabel({ addChips, addMult: rawAddMult, xMult, qiBonus })
+        : '';
+
       relicSteps.push({
+        slotIdx: rIdx,
         relicId: r.id,
         name: r.name,
         kind,
         addChips,
         addMult: Number(rawAddMult.toFixed(2)),
-        effectiveAddMult: Number(effectiveAddMult.toFixed(4)),
+        effectiveAddMult,
         xMult: Number(xMult.toFixed(3)),
+        qiBonus,
+        isXMult: kind === 'xmult' || xMult > 1.0001,
         triggered,
-        orderSuboptimal: rawAddMult > 0 && seenRelicXMult > 1.0001
+        orderSuboptimal,
+        label,
+        afterChips: runningChips,
+        afterAddMult: runningAddMult,
+        afterXMult: runningXMult
       });
     }
 
-    const physChips = rawPhysChipsBeforeRelics + relicAddChips;
-    const totalChips = Math.max(1, Math.round(baseChips + physChips));
-    const additiveMult = Number((baseMult + reactMult + modMult + relicAddMult).toFixed(4));
+    // 6. 总公式 100% 恒等闭环（零衰减、零封顶！）
+    const totalChips = Math.max(1, Math.round(
+      baseChips + bondBaseChips + physChips + modChips + benchAddChips + relicAddChips
+    ));
+    const additiveMult = Number((
+      1.0 + bondBaseMult + reactMult + modMult + benchAddMult + relicAddMult
+    ).toFixed(4));
     const totalXMult = Number((
       flipXMult *
       timingXMult *
@@ -925,30 +1812,45 @@
       hunterXMult *
       mythXMult *
       cardSkillXMult *
-      seenRelicXMult
-    ).toFixed(4));
+      benchXMultProduct *
+      relicXMultProduct
+    ).toFixed(6));
 
     const finalDamage = Math.max(0, Math.floor(totalChips * additiveMult * totalXMult));
 
     return {
       tally: {
+        bondInfo,
+        activeSlot,
         baseChips,
+        bondBaseChips,
         physChips,
+        modChips,
+        benchAddChips,
+        relicAddChips,
         totalChips,
         baseMult,
-        reactMult: Number(reactMult.toFixed(2)),
-        modMult: Number(modMult.toFixed(2)),
-        relicAddMult: Number(relicAddMult.toFixed(2)),
-        additiveMult: Number(additiveMult.toFixed(2)),
+        bondBaseMult,
+        reactMult,
+        modMult,
+        benchAddMult,
+        relicAddMult,
+        additiveMult,
         flipXMult,
         timingXMult,
         comboXMult,
         hunterXMult,
         mythResonance,
+        mythXMult,
         cardSkillXMult,
+        benchXMultProduct,
+        relicXMultProduct,
         loneXMult: (!hunterActive && loneBreak) ? 1.60 : 1.00,
         clearXMult: (!hunterActive && !loneBreak && tableCleared && flippedCount >= 2) ? 1.50 : 1.00,
+        benchSteps,
         relicSteps,
+        benchQiBonus,
+        relicQiBonus,
         totalXMult,
         finalDamage
       },
@@ -980,12 +1882,13 @@
     const angle = Math.atan2(dir.x, -dir.y);
 
     const cardMap = host.V4Cards?.CARD_MAP || {};
-    const sDef = striker?.def || (striker?.cardId && cardMap[striker.cardId]) || (striker?.id && striker.chips ? striker : (host.V4Cards?.CARDS?.[0] || { id: 'b01_sparrow', name: '疾风野雀', grade: 'N', chips: 20, school: 'wind', mat: 'thin' }));
+    const fbStriker = (striker?.cardId && FALLBACK_CARD_BOND_META[striker.cardId]) || (striker?.id && FALLBACK_CARD_BOND_META[striker.id]);
+    const sDef = striker?.def || (striker?.cardId && cardMap[striker.cardId]) || (striker?.id && (striker.chips || fbStriker) ? { ...(fbStriker || {}), ...striker } : (fbStriker ? { id: striker.cardId || striker.id, ...fbStriker } : (host.V4Cards?.CARDS?.[0] || { id: 'b01_sparrow', name: '疾风野雀', grade: 'N', chips: 20, school: 'wind', mat: 'thin' })));
     const sAwakened = isStrikerAwakened(striker, sDef, opts);
     const sStage = sAwakened ? Math.max(1, Number(striker?.peelStage ?? striker?.entry?.peelStage ?? 1) || 1) : 0;
     const sStars = clamp(Math.round(Number(striker?.stars ?? striker?.entry?.stars ?? opts.stars ?? 1) || 1), 1, 3);
-    const sMat = getMaterialDef(sDef.mat);
-    const school = normSchool(sDef.school);
+    const sMat = getMaterialDef(sDef.mat || fbStriker?.mat);
+    const school = normSchool(sDef.school || fbStriker?.school);
     const activeCardId = sAwakened ? (sDef.id || '') : '';
 
     const modObj = resolveMod(opts.cardMod !== undefined ? opts.cardMod : (striker?.modId ?? striker?.entry?.modId));
@@ -994,7 +1897,18 @@
     const hasRelic = (id) => orderedRelics.some((r) => r.id === id);
     const tools = opts.tools || world?.tools || {};
 
-    // 破洞洒水壶：若携带且场上尚无水洼，自动补导电水洼
+    // 解析 5 席上阵列表与羁绊牌型底盘 bondInfo
+    const rawLineup = opts.lineupEntries || opts.handEntries || opts.activeHandDefs || world?.lineupEntries || (hunterActive ? world?.hunter?.handCards : null);
+    const rawBondLevels = opts.bondLevels || world?.bondLevels || (hunterActive ? world?.hunter?.opts?.bondLevels : null);
+    const {
+      entries: lineupEntries,
+      activeSlot,
+      bondLevels,
+      bondInfo,
+      lineupCounts
+    } = resolveLineupBondContext(rawLineup, rawBondLevels, striker, sDef, sAwakened, modObj, opts);
+
+    // 破洞洒水壶（兼容旧信物）：若携带且场上尚无水洼，自动补导电水洼
     if (hasRelic('j04_kettle') && world && Array.isArray(world.puddles) && world.puddles.length === 0) {
       world.puddles.push({ x: -16, y: 10, rx: 74, ry: 54, rot: 0.16, fromKettle: true });
     }
@@ -1020,15 +1934,8 @@
     const boosted = !!opts.boosted;
     const combo = Math.max(0, Math.floor(Number(opts.combo ?? (hunterActive ? world?.hunter?.combo : 0)) || 0));
 
-    // #4 135ms 等效黄金巧劲窗（竹骨旧折扇 +35% 扩窗，绝境红眼再扩宽）
-    const hasFan = hasRelic('j02_fan');
-    const sweetBand = (comeback && hasFan)
-      ? SWEET_BAND_ULTRA.slice()
-      : comeback
-        ? SWEET_BAND_WIDE.slice()
-        : hasFan
-          ? SWEET_BAND_FAN.slice()
-          : SWEET_BAND_DEFAULT.slice();
+    // #4 黄金巧劲窗（含张良 +30%、卧龙锦囊每位谋圣 +25%、旧折扇 +35%、绝境红眼扩窗）
+    const sweetBand = computeDynamicSweetBand({ comeback, sDef, sAwakened, orderedRelics, lineupCounts });
     const sweet = hunterActive
       ? !!(opts.forceSweet || (world?.hunter && world.hunter.remainSec <= 3.0))
       : (valid && power >= sweetBand[0] && power <= sweetBand[1]);
@@ -1036,9 +1943,11 @@
     // #12 末 2 拍铸铁井沿外圈 42px 灼热高压圈
     const hotRimActive = !!(world?.hotRimActive || shotsLeft <= 2);
 
-    // #3 防复读看破预检（仅常态拍卡生效，猎人时刻自动轮转免检）
+    // #3 防复读看破预检 & 花木兰切换手法检测
     const moveSig = `${style}:${school}`;
     const prevSig = opts.prevMoveSig || world?._repeatGuard?.lastSig || null;
+    const prevStyle = opts.prevStyle || (prevSig ? prevSig.split(':')[0] : (world?._repeatGuard?.lastStyle || null));
+    const styleChanged = !!(prevStyle && prevStyle !== style);
     const repeatStale = !hunterActive && !!prevSig && prevSig === moveSig;
 
     const strikerSchools = getStrikerSchools(sDef, modObj);
@@ -1056,6 +1965,8 @@
       orderedRelics: orderedRelics.map((r) => r.id),
       relics: orderedRelics.map((r) => r.id),
       cardMod: modObj?.id || null,
+      activeSlot,
+      bondLevels,
       comeback,
       isRisky,
       shotsUsed,
@@ -1072,12 +1983,13 @@
       const emptyTally = computeBalatroTally({
         sDef, sAwakened, baseChips, modObj, orderedRelics, relayCards,
         hunterActive, activeHandDefs: opts.activeHandDefs || world?.hunter?.handCards || [],
-        combo, sweet: false, flippedCount: 0, flippedAnchorCount: 0, curledFlippedCount: 0,
+        lineupEntries, activeSlot, bondInfo, lineupCounts, bondLevels,
+        combo, sweet: false, flippedCount: 0, flippedAnchorCount: 0, flippedThickCount: 0, curledFlippedCount: 0,
         priedCount: 0, cardCollisions: 0, rimCollisions: 0, returnedRelays: 0,
         reactionSet: new Set(), interruptedIntent: false, hotRimHit: false,
         loneBreak: false, tableCleared: false, oilAffectedCount: 0, wetOrVoltCount: 0,
         thickEnemyCount: 0, baguaOnBoard: false, apeRelayOnBoard: false, guanyuInstantSlash: false,
-        shotsUsed, shotsLeft, comeback, isRisky, potMao
+        styleChanged, shotsUsed, shotsLeft, comeback, isRisky, potMao
       }).tally;
 
       return {
@@ -1085,8 +1997,9 @@
         magnetSnapped: snapRes.snapped, magnetTarget: snapRes.target,
         impacts, relayHits, striker, sDef, sStage, sStars, awakened: sAwakened, cardStats,
         sweet: false, sweetBand, sweetMult: 1.0, comboMult: emptyTally.comboXMult,
-        boosted, comeback, repeatStale, hotRimHit: false,
+        boosted, comeback, repeatStale, styleChanged, hotRimHit: false,
         synergies, willInterrupt: false, modObj, relics: orderedRelics,
+        bondInfo, lineupEntries, activeSlot, lineupCounts,
         tally: emptyTally, estimatedDamage: 0, estimatedFlips: 0, opts: normOpts
       };
     }
@@ -1097,12 +2010,19 @@
     const baguaOnBoard = relayCards.some((r) => r.cardId === 'h22_bagua' && r.awakened !== false);
     const apeRelayOnBoard = relayCards.some((r) => r.cardId === 'b08_ape');
 
-    // 作用扇面与攻击半径（含野雀+20%、诸葛亮借东风+40%、吕布方天画戟+35%、猎人态宽幅）
+    // 阵营专属物理特技 1：【三国群雄 ≥2】拱掌进风扇面 +18%（≥3人 +32% 且风尾流更易掀邻卡）
+    const sanguoCupFanBoost = (style === 'cup')
+      ? (lineupCounts.sanguoCount >= 3 ? 1.32 : lineupCounts.sanguoCount >= 2 ? 1.18 : 1.0)
+      : 1.0;
+
+    // 作用扇面与攻击半径（含三国羁绊扩扇、野雀+20%、诸葛亮+40%、赵云七进七出+25%、吕布+35%、猎人态宽幅）
     const reachScale =
       (0.68 + 0.34 * power) *
+      sanguoCupFanBoost *
       (strikerSchools.has('wind') ? 1.12 : 1.0) *
       (activeCardId === 'b01_sparrow' && style === 'cup' ? 1.20 : 1.0) *
       (activeCardId === 'h13_zhuge' && style === 'cup' ? 1.40 : 1.0) *
+      (activeCardId === 'h27_zhaoyun' && (style === 'slice' || style === 'cup') ? 1.25 : 1.0) *
       (activeCardId === 'h18_lvbu' ? 1.35 : 1.0) *
       (comeback ? 1.14 : 1.0) *
       (hunterActive ? 1.24 : 1.0) *
@@ -1112,26 +2032,32 @@
     const ry = (style === 'cup' ? 64 : style === 'slice' ? 148 : style === 'knuckle' ? 46 : 164) * reachScale;
     const offset = style === 'slice' ? ry * 0.65 : style === 'throw' ? ry * 0.72 : style === 'cup' ? 16 : 8;
 
+    // 阵营专属物理特技 3：【铁血军魂 ≥2】扣角撬厚卡额外 +6°
+    const junhunThickPryBonus = lineupCounts.junhunCount >= 2 ? 6 : 0;
     const toolPryBonus = (tools?.magnetWrench ? 5 : 0) + (activeCardId === 'b02_turtle' ? 6 : 0);
     const toolFilmSliceMult = tools?.voltCutter ? 1.35 : 1.0;
     const relicPryBonus = (modPhys.pryBonus || 0) + toolPryBonus + (boosted ? 6 : 0);
     const relicPushMult = (hasRelic('j01_marble') ? 1.22 : 1.0) * (activeCardId === 'h19_chitu' ? 1.30 : 1.0);
 
-    // 物理破防力矩微阶梯（保证高阶名将手感更霸道，同时未撬平的厚卡/吸地膜卡依然必须靠手法破防！）
+    // 物理破防力矩微阶梯
     const tierPhysForce = 1.0 + clamp((baseChips - 20) / 630, 0, 1) * 0.28;
 
-    const canIgniteOil = strikerSchools.has('fire') || !!modPhys.igniteOil || activeCardId === 'b05_fox' || activeCardId === 'h21_fenghuo';
-    const canConductVolt = strikerSchools.has('volt') || !!modPhys.conductVolt || activeCardId === 'b03_frog' || activeCardId === 'b06_hawk' || activeCardId === 'h25_yangjian';
+    const canIgniteOil = strikerSchools.has('fire') || !!modPhys.igniteOil || activeCardId === 'b05_fox' || activeCardId === 'h21_fenghuo' || activeCardId === 'h29_mulan';
+    const canConductVolt = strikerSchools.has('volt') || !!modPhys.conductVolt || activeCardId === 'b03_frog' || activeCardId === 'b06_hawk' || activeCardId === 'h25_yangjian' || activeCardId === 'h30_qinqiong';
     const isIronStriker = strikerSchools.has('iron') || modObj?.id === 'iron_plate' || !!modPhys.impactMult;
 
-    // 芭蕉扇出场即卷起狂风翻倍翘角预演
     const bajiaoMult = activeCardId === 'h20_bajiao' ? 2.0 : 1.0;
-    // 杨戬落掌全桌紫霄神雷清零吸力
     const yangjianAllThunder = activeCardId === 'h25_yangjian';
+    const qinqiongHeavyVolt = activeCardId === 'h30_qinqiong' && (style === 'knuckle' || style === 'throw');
     const wukongIgnoreImpedance = activeCardId === 'h23_wukong';
     const xiangyuIgnoreHeavy = activeCardId === 'h17_xiangyu';
+    const yuefeiIgnoreGuard = activeCardId === 'h32_yuefei'; // 岳飞主拍：无视一切护卫叠压
+    const mulanSwitchBoost = activeCardId === 'h29_mulan' && (styleChanged || hunterActive);
 
-    const gapWindThreshold = Math.max(7, 13 - (modPhys.gapThresholdDrop || modPhys.gapThresholdDropDeg || 0) - (comeback ? 3 : 0));
+    const gapWindThreshold = Math.max(
+      6,
+      13 - (modPhys.gapThresholdDrop || modPhys.gapThresholdDropDeg || 0) - (comeback ? 3 : 0) - (lineupCounts.sanguoCount >= 3 ? 2 : 0)
+    );
     let guanyuInstantSlashUsed = false;
     let oilAffectedCount = 0;
     let wetOrVoltCount = 0;
@@ -1154,7 +2080,6 @@
       const v = side / rx;
       let field = 0;
       if (yangjianAllThunder) {
-        // 杨戬全桌天眼紫雷波及全场，主落点附近更高
         field = Math.max(0.45, clamp(1 - (dCenter / (LID_RADIUS * 1.45)), 0.45, 1));
       } else if (style === 'cup') {
         const dRing = Math.hypot(rxp - dir.x * offset * 0.4, ryp - dir.y * offset * 0.4) / (rx * 1.14);
@@ -1194,24 +2119,25 @@
         46
       );
 
-      const onWet = c.wet || inPuddle(c.x, c.y, puddles) || hasRelic('j04_kettle') && inPuddle(c.x, c.y, world.puddles);
+      const onWet = c.wet || inPuddle(c.x, c.y, puddles) || (hasRelic('j04_kettle') && inPuddle(c.x, c.y, world.puddles));
       const onOil = c.oil || inOilSpot(c.x, c.y, oilSpots);
       const willOilSplash = !!modPhys.oilSplash || activeCardId === 'h21_fenghuo' || activeCardId === 'b08_ape';
       const hasOilPresent = onOil || willOilSplash;
 
-      if (onWet || yangjianAllThunder) wetOrVoltCount++;
+      if (onWet || yangjianAllThunder || qinqiongHeavyVolt) wetOrVoltCount++;
       if (hasOilPresent) oilAffectedCount++;
 
       // 真空吸地与叠压阻抗计算
-      let suction = c.mat.suction;
+      // 阵营专属物理特技 4：【华夏诸神 ≥1】神威压制敌阵，全场敌卡初始吸力降低 25%！
+      let suction = c.mat.suction * (lineupCounts.godCount >= 1 ? 0.75 : 1.0);
       if (onWet) suction *= 1.12;
-      if (isLoneTargetBoard) suction *= 0.50; // 孤卡吸力减半
-      if (style === 'slice') suction *= 0.12; // 斜切铲底破膜
-      if ((canConductVolt && onWet) || yangjianAllThunder || wukongIgnoreImpedance) suction = 0;
+      if (isLoneTargetBoard) suction *= 0.50;
+      if (style === 'slice') suction *= 0.12;
+      if ((canConductVolt && onWet) || yangjianAllThunder || qinqiongHeavyVolt || wukongIgnoreImpedance) suction = 0;
 
       const buriedCount = targetCards.filter((o) => o !== c && o.stackZ > c.stackZ && dist(o.x, o.y, c.x, c.y) < c.w * 0.72).length;
       let buryDef = 1 + buriedCount * 0.48;
-      if (wukongIgnoreImpedance || xiangyuIgnoreHeavy) buryDef = 1;
+      if (wukongIgnoreImpedance || xiangyuIgnoreHeavy || yuefeiIgnoreGuard) buryDef = 1;
       else if (isIronStriker && (style === 'knuckle' || style === 'throw')) buryDef = 1 + buriedCount * 0.16;
 
       let poiseTorque = 0;
@@ -1227,7 +2153,11 @@
       let gapTorqueMult = 1 + (usedGap / 16) * 0.58;
       if (style === 'cup' && !pressedOnBody && usedGap >= gapWindThreshold) {
         trigGapCup = true;
-        gapTorqueMult = clamp(2.15 + (usedGap - gapWindThreshold) * 0.045 + (strikerSchools.has('wind') ? 0.25 : 0), 2.15, 2.95);
+        gapTorqueMult = clamp(
+          2.15 + (usedGap - gapWindThreshold) * 0.045 + (strikerSchools.has('wind') ? 0.25 : 0) + (lineupCounts.sanguoCount >= 3 ? 0.22 : 0),
+          2.15,
+          3.15
+        );
         pushSynergy(synergies, synergySeen, 'gap_cup');
         triggeredForCard.push('gap_cup');
       }
@@ -1240,13 +2170,14 @@
           curlDelta = [-6, -6, -6, -6];
         } else {
           const sweetRing = dCenter >= c.w * 0.38 && dCenter <= c.w * 1.55 ? 1.18 : 0.94;
-          const massResist = (wukongIgnoreImpedance || xiangyuIgnoreHeavy) ? 1.0 : Math.pow(c.mat.mass, 0.75);
-          poiseTorque = ((24 + 30 * power) * field * sweetRing * tierPhysForce * gapTorqueMult) / ((1 + suction * 1.75) * buryDef * massResist);
+          const massResist = (wukongIgnoreImpedance || xiangyuIgnoreHeavy || yuefeiIgnoreGuard) ? 1.0 : Math.pow(c.mat.mass, 0.75);
+          const zhaoyunCup = activeCardId === 'h27_zhaoyun' ? 1.28 : 1.0;
+          poiseTorque = ((24 + 30 * power) * field * sweetRing * tierPhysForce * gapTorqueMult * zhaoyunCup) / ((1 + suction * 1.75) * buryDef * massResist);
           const pushSpd = (95 + 165 * power) * field * relicPushMult / c.mat.mass;
           vx = windVecX * pushSpd;
           vy = windVecY * pushSpd;
           spin = (side * 0.032) / c.mat.mass;
-          curlDelta[bestEntryEdge] = clamp(12 * power * field * c.mat.curlEase + relicPryBonus, 4, 26);
+          curlDelta[bestEntryEdge] = clamp(12 * power * field * c.mat.curlEase + relicPryBonus + (lineupCounts.sanguoCount >= 3 ? 4 : 0), 4, 28);
           if (trigGapCup) critTag = '风吹翘边 +1.5M';
           else if (usedGap >= 10) critTag = `灌风 +${Math.round(usedGap)}°`;
           outcome = 'pry';
@@ -1257,20 +2188,22 @@
         const filmMult = (isFilm ? 1.78 * toolFilmSliceMult : 1.05) * (activeCardId === 'b09_wyvern' && isFilm ? 1.35 : 1.0);
         const frogMult = (activeCardId === 'b03_frog' && onWet) ? 1.25 : 1.0;
         const guanyuMult = (activeCardId === 'h14_guanyu' && (sweet || hunterActive)) ? 1.60 : 1.0;
-        poiseTorque = ((24 + 30 * power) * field * (0.92 + (usedGap / 20) * 0.62) * tierPhysForce * filmMult * guanyuMult) / ((1 + suction * 0.25) * buryDef);
+        const zhaoyunSlice = activeCardId === 'h27_zhaoyun' ? 1.32 : 1.0;
+        poiseTorque = ((24 + 30 * power) * field * (0.92 + (usedGap / 20) * 0.62) * tierPhysForce * filmMult * guanyuMult * zhaoyunSlice) / ((1 + suction * 0.25) * buryDef);
 
-        const slipBoost = (isFilm ? 1.82 : 1.08) * (onWet ? 1.58 : 1.0) * frogMult * (modPhys.sliceSpeedMult || 1.0);
+        const slipBoost = (isFilm ? 1.82 : 1.08) * (onWet ? 1.58 : 1.0) * frogMult * (activeCardId === 'h27_zhaoyun' ? 1.22 : 1.0) * (modPhys.sliceSpeedMult || 1.0);
         const pushSpd = (240 + 295 * power) * field * slipBoost * relicPushMult / Math.sqrt(c.mat.mass);
         vx = dir.x * pushSpd + side * 0.25 * dir.y;
         vy = dir.y * pushSpd - side * 0.25 * dir.x;
         spin = (3.0 + side * 0.045) / c.mat.mass;
         curlDelta[bestEntryEdge] = clamp(13 * power * field * c.mat.curlEase + relicPryBonus, 5, 25);
 
-        // 关羽【拖刀斩】：完美巧劲斜切秒斩首张翘边卡
         if (activeCardId === 'h14_guanyu' && (sweet || hunterActive) && usedGap >= 8 && !guanyuInstantSlashUsed) {
           guanyuInstantSlashUsed = true;
           poiseTorque = Math.max(poiseTorque, c.hp + 25);
           critTag = '拖刀秒斩!';
+        } else if (activeCardId === 'h27_zhaoyun') {
+          critTag = '龙胆破阵!';
         } else if (isFilm) {
           critTag = '斜切破膜';
         } else if (onWet) {
@@ -1281,11 +2214,13 @@
       } else if (style === 'knuckle') {
         const edgeHit = !pressedOnBody && dCenter <= c.w * 1.15;
         const leverMult = edgeHit ? 1.35 : 0.96;
-        const thickBonus = c.mat.id === 'thick' ? 1.25 : 1.0;
+        const isThickCard = c.mat.id === 'thick';
+        const thickBonus = (isThickCard ? 1.25 : 1.0) * (isThickCard && junhunThickPryBonus > 0 ? 1.18 : 1.0);
         const oppEdge = (bestEntryEdge + 2) % 4;
-        // 扣角撬厚卡确保撬出 +18° ~ +26° 大翘口！
+        // 扣角撬厚卡：基础 +18°~+26° 大翘口，【铁血军魂 ≥2】撬厚卡额外 +6°！
         const basePry = (19 + 11 * power) * clamp(field * 1.22, 0.75, 1.15) * leverMult;
-        const pryAngle = clamp(basePry + relicPryBonus + (c.mat.id === 'thick' ? 3 : 0), 18, 34);
+        const extraThickPry = isThickCard ? (3 + junhunThickPryBonus) : 0;
+        const pryAngle = clamp(basePry + relicPryBonus + extraThickPry, 18, 38);
         curlDelta[oppEdge] = pryAngle;
         curlDelta[bestEntryEdge] = Math.round(pryAngle * 0.45);
         poiseTorque = ((25 + 28 * power) * field * leverMult * thickBonus * tierPhysForce * (0.92 + usedGap / 26)) / ((1 + suction * 0.4) * Math.sqrt(buryDef));
@@ -1313,35 +2248,37 @@
         reason = '砸散叠阵并留场共鸣';
       }
 
-      // 旧物与神权对物理破防力矩的加成
+      // 信物、阵营与神权对物理破防力矩的加成
       if (hasRelic('j09_magnet') && c.mat.id === 'thick') poiseTorque *= 1.40;
-      if ((xiangyuIgnoreHeavy || activeCardId === 'h26_xingtian' || wukongIgnoreImpedance) && c.mat.id === 'thick') {
+      if ((xiangyuIgnoreHeavy || yuefeiIgnoreGuard || activeCardId === 'h26_xingtian' || activeCardId === 'h31_baiqi' || wukongIgnoreImpedance) && c.mat.id === 'thick') {
         poiseTorque *= 1.55;
       }
-      if (isLoneTargetBoard) poiseTorque *= 1.60; // 孤阵破绽物理易翻
-      if (c._vulnerableRecovery > 0) poiseTorque *= 1.45; // #9 敌招施放后 0.8s 反翘硬直破绽
+      if (mulanSwitchBoost) poiseTorque *= 1.35;
+      if (isLoneTargetBoard) poiseTorque *= 1.60;
+      if (c._vulnerableRecovery > 0) poiseTorque *= 1.45;
 
       // 反应 4：铁撞连弹
       let trigIronImpact = false;
       if (isIronStriker && (style === 'knuckle' || style === 'throw')) {
         trigIronImpact = true;
         poiseTorque *= 1.42;
-        curlDelta = curlDelta.map((d) => Math.max(d, 16));
+        const ironCurlFloor = 16 + (lineupCounts.junhunCount >= 3 ? 6 : 0);
+        curlDelta = curlDelta.map((d) => Math.max(d, ironCurlFloor));
         pushSynergy(synergies, synergySeen, 'iron_impact');
         triggeredForCard.push('iron_impact');
         if (!critTag.startsWith('撬')) critTag = '铁撞连弹 +1.5M';
       }
 
-      // 反应 3：雷导水洼（或杨戬紫霄神雷）
+      // 反应 3：雷导水洼（含杨戬紫霄神雷 & 秦琼金锏紫雷震翘）
       let trigWaterVolt = false;
-      if ((canConductVolt && onWet) || yangjianAllThunder) {
+      if ((canConductVolt && onWet) || yangjianAllThunder || qinqiongHeavyVolt) {
         trigWaterVolt = true;
         poiseTorque *= 1.52;
         const voltCurl = modPhys.wetCurlShock || modPhys.wetCurlBonus || (activeCardId === 'b06_hawk' ? 12 : 18);
         curlDelta = curlDelta.map((d) => Math.max(d, voltCurl));
         pushSynergy(synergies, synergySeen, 'water_volt');
         triggeredForCard.push('water_volt');
-        critTag = yangjianAllThunder ? '天眼紫雷!' : '雷导水洼 +1.5M';
+        critTag = yangjianAllThunder ? '天眼紫雷!' : qinqiongHeavyVolt ? '金锏紫雷!' : '雷导水洼 +1.5M';
         if (outcome === 'none' || outcome === 'press') outcome = 'pry';
       }
 
@@ -1361,7 +2298,6 @@
       if (hunterActive) poiseTorque *= 1.35;
       if (boosted) poiseTorque *= 1.45;
 
-      // 预测滑行是否冲入 #12 末 2 拍外圈 42px 灼热高压圈
       const predEndX = c.x + vx * 0.22;
       const predEndY = c.y + vy * 0.22;
       if (hotRimActive && Math.hypot(predEndX, predEndY) >= HOT_RIM_INNER_R) {
@@ -1388,7 +2324,7 @@
         field,
         usedGap,
         entryEdge: bestEntryEdge,
-        damage, // 单卡归一化物理破防力矩值（对应 c.hp 破防槽）
+        damage,
         poiseDamage: damage,
         critTag,
         willFlip,
@@ -1408,7 +2344,7 @@
       });
     }
 
-    // 留场接力二段弹射（扫过己方留场桩弹射轰向最近敌卡）
+    // 留场接力二段弹射
     let predictedReturnedRelays = (style === 'throw' && relayCards.length >= 2) ? 1 : 0;
     for (const rc of relayCards) {
       const rxp = rc.x - anchor.x;
@@ -1434,15 +2370,17 @@
       }
     }
 
-    // 汇总预演统计，送入统一《小丑牌》三段跳表计算器！
+    // 汇总预演统计，送入统一《小丑牌》双排连环跳分计算器（100% 同源）！
     const flippedCardSet = new Set();
     let flippedAnchorCount = 0;
+    let flippedThickCount = 0;
     let curledFlippedCount = 0;
     let priedCount = 0;
     for (const imp of impacts) {
       if (imp.willFlip) {
         flippedCardSet.add(imp.card);
         if (imp.card.intent || imp.card._intentAnim?.phase === 'windup') flippedAnchorCount++;
+        if (imp.card.mat?.id === 'thick') flippedThickCount++;
         if (imp.wasCurled) curledFlippedCount++;
       } else if (imp.outcome === 'pry' || imp.outcome === 'slide') {
         priedCount++;
@@ -1452,6 +2390,7 @@
       if (rel.willFlip && !flippedCardSet.has(rel.to)) {
         flippedCardSet.add(rel.to);
         if (rel.to.intent || rel.to._intentAnim?.phase === 'windup') flippedAnchorCount++;
+        if (rel.to.mat?.id === 'thick') flippedThickCount++;
       }
     }
 
@@ -1472,10 +2411,16 @@
       relayCards,
       hunterActive,
       activeHandDefs: opts.activeHandDefs || world?.hunter?.handCards || [],
+      lineupEntries,
+      activeSlot,
+      bondInfo,
+      lineupCounts,
+      bondLevels,
       combo,
       sweet,
       flippedCount: estFlips,
       flippedAnchorCount,
+      flippedThickCount,
       curledFlippedCount,
       priedCount,
       cardCollisions: Math.max(0, estCardCollisions),
@@ -1492,6 +2437,7 @@
       baguaOnBoard,
       apeRelayOnBoard,
       guanyuInstantSlash: guanyuInstantSlashUsed,
+      styleChanged,
       shotsUsed,
       shotsLeft,
       comeback,
@@ -1527,11 +2473,16 @@
       boosted,
       comeback,
       repeatStale,
+      styleChanged,
       hotRimHit,
       synergies,
       willInterrupt,
       modObj,
       relics: orderedRelics,
+      bondInfo,
+      lineupEntries,
+      activeSlot,
+      lineupCounts,
       tally,
       bonusPotMao,
       estimatedDamage: tally.finalDamage,
@@ -1738,7 +2689,9 @@
       this._initialEnemyMove = cfg.enemyMove || null;
       this._waveIndex = 0;
       this._battleEnded = false;
-      this._repeatGuard = { lastSig: null, sameCount: 0 };
+      this._repeatGuard = { lastSig: null, lastStyle: null, sameCount: 0 };
+      this.lineupEntries = Array.isArray(cfg.lineupEntries) ? cfg.lineupEntries : null;
+      this.bondLevels = cfg.bondLevels || null;
 
       this.cards = this._initialCardSpecs.map((spec, i) => createBoardCard(spec, i));
       this.puddles = (cfg.puddles || []).map((p) => ({ rx: 64, ry: 48, rot: 0, ...p }));
@@ -2270,23 +3223,27 @@
       if (this._shockDepth >= 2) return;
       this._shockDepth++;
       this._recordSynergy('iron_impact');
+      // 【铁血军魂 ≥3】重撞震波波及周围邻卡额外 +8°！
+      const junhunShockBonus = (this._shotCtx?.lineupCounts?.junhunCount || 0) >= 3 ? 8 : 0;
+      const effCurlAdd = curlAdd + junhunShockBonus;
+      const effRadius = junhunShockBonus > 0 ? radius * 1.12 : radius;
       this.triggerHitStop(0.052);
       this.triggerSpeedLines('#ffba49', 1.02, 0.40);
       this._fireShotSfxOnce('iron_impact', '咚!! 连弹!!', cx, cy, 'iron', { priority: 5 });
       this.shake = Math.max(this.shake, 9.5);
-      this.spawnRing(cx, cy, radius, '#ffca44', 5.4, 0.38);
-      this.spawnRing(cx, cy, radius * 0.62, '#ff8e42', 3.2, 0.28);
+      this.spawnRing(cx, cy, effRadius, '#ffca44', 5.4, 0.38);
+      this.spawnRing(cx, cy, effRadius * 0.62, '#ff8e42', 3.2, 0.28);
       this.spawnDust(cx, cy, '#ffcf5c', 16, 185);
       if (host.V4SFX) host.V4SFX.clack(true, 0.85);
 
       for (const other of this.cards) {
         if (other === excludeCard || other.flipped || other.isPlayerRelay || other.removed) continue;
         const d = dist(cx, cy, other.x, other.y);
-        if (d <= radius) {
-          const falloff = 1 - (d / radius) * 0.45;
+        if (d <= effRadius) {
+          const falloff = 1 - (d / effRadius) * 0.45;
           const nx = (other.x - cx) / (d || 1);
           const ny = (other.y - cy) / (d || 1);
-          other.curls = other.curls.map((v) => clamp(v + curlAdd * falloff, 0, 38));
+          other.curls = other.curls.map((v) => clamp(v + effCurlAdd * falloff, 0, 38));
           other.vx += (nx * 118 * falloff) / Math.sqrt(other.mat.mass);
           other.vy += (ny * 118 * falloff) / Math.sqrt(other.mat.mass);
           other.vz = Math.max(other.vz, 120 * falloff);
@@ -2348,11 +3305,17 @@
         relayCards: activeRelays,
         hunterActive: !!ctx.isHunterSlap,
         activeHandDefs: ctx.activeHandDefs,
+        lineupEntries: ctx.lineupEntries,
+        activeSlot: ctx.activeSlot,
+        bondInfo: ctx.bondInfo,
+        lineupCounts: ctx.lineupCounts,
+        bondLevels: ctx.bondLevels,
         combo: ev.opts.combo,
         sweet: ev.sweet,
         flippedCount: stats.flippedCount,
         flippedAnchorCount: stats.flippedAnchorCount || 0,
-        curledFlippedCount: stats.curledFlippedCount || stats.flippedCount,
+        flippedThickCount: stats.flippedThickCount || 0,
+        curledFlippedCount: stats.curledFlippedCount ?? 0,
         priedCount: stats.priedCount,
         cardCollisions: stats.cardCollisions || 0,
         rimCollisions: stats.rimCollisions || 0,
@@ -2368,6 +3331,7 @@
         baguaOnBoard,
         apeRelayOnBoard,
         guanyuInstantSlash: !!ctx.guanyuInstantSlash,
+        styleChanged: !!ctx.styleChanged,
         shotsUsed: ev.opts.shotsUsed,
         shotsLeft: ev.opts.shotsLeft,
         comeback: ev.comeback,
@@ -2376,6 +3340,9 @@
       });
 
       stats.tally = tally;
+      stats.bondInfo = tally.bondInfo;
+      stats.benchSteps = tally.benchSteps;
+      stats.relicSteps = tally.relicSteps;
       stats.totalDamage = tally.finalDamage;
       stats.finalDamage = tally.finalDamage;
       stats.mythResonance = tally.mythResonance;
@@ -2384,7 +3351,7 @@
       stats.loneBreak = loneBreak;
       stats.remainEnemies = remainEnemies;
 
-      // 6 格气势获取计算（#4 巧劲 +1.5、#9 破招 +1.5、霍去病穿透每张 +0.5、杨戬麻痹偷气）
+      // 6 格气势获取计算（#4 巧劲 +1.5、#9 破招 +1.5、【楚汉风云≥3】每掀1张+0.25、在席兄弟/信物回气、霍去病/杨戬回气）
       if (ctx.isHunterSlap) {
         stats.qiGain = 0;
       } else {
@@ -2394,8 +3361,12 @@
         if (ev.sweet) qi += 1.5;
         if (stats.interruptedIntent) qi += 1.5;
         if (reactionSet.size > 0) qi += 0.5;
+        if ((ctx.lineupCounts?.chuhanCount || 0) >= 3 && stats.flippedCount > 0) {
+          qi += stats.flippedCount * 0.25;
+        }
         if (ctx.activeCardId === 'h15_huo' && stats.flippedCount > 0) qi += stats.flippedCount * 0.5;
         if (ctx.activeCardId === 'h25_yangjian' && (stats.paralyzedCount || 0) > 0) qi += stats.paralyzedCount * 1.0;
+        qi += (tally.benchQiBonus || 0) + (tally.relicQiBonus || 0);
         if (qi === 0 && stats.priedCount > 0) qi = 0.5;
         stats.qiGain = Number(clamp(qi, 0, 6).toFixed(2));
       }
@@ -2452,14 +3423,17 @@
       const relics = ev.relics || [];
       const hasRelic = (id) => relics.some((r) => r.id === id);
       const modObj = ev.modObj || null;
-      const strikerSchool = normSchool(ev.sDef.school);
+      const strikerSchool = normSchool(ev.sDef.school || FALLBACK_CARD_BOND_META[ev.sDef.id]?.school);
       const activeCardId = ev.awakened ? (ev.sDef.id || '') : '';
       const moveSig = `${ev.style}:${strikerSchool}`;
       const repeatStale = !isHunterSlap && this._repeatGuard.lastSig === moveSig;
       if (!isHunterSlap) {
         this._repeatGuard.sameCount = repeatStale ? (this._repeatGuard.sameCount + 1) : 1;
         this._repeatGuard.lastSig = moveSig;
+        this._repeatGuard.lastStyle = ev.style;
       }
+      if (Array.isArray(opts.lineupEntries)) this.lineupEntries = opts.lineupEntries;
+      if (opts.bondLevels) this.bondLevels = opts.bondLevels;
 
       const liveEnemiesAtStart = this.cards.filter((c) => !c.isPlayerRelay && !c.flipped && !c.removed);
 
@@ -2477,6 +3451,12 @@
         relics,
         hasRelic,
         activeHandDefs: opts.activeHandDefs || this.hunter.handCards || [],
+        lineupEntries: ev.lineupEntries,
+        activeSlot: ev.activeSlot,
+        bondInfo: ev.bondInfo,
+        lineupCounts: ev.lineupCounts,
+        bondLevels: ev.opts.bondLevels,
+        styleChanged: ev.styleChanged,
         initialEnemyCount: liveEnemiesAtStart.length,
         thickEnemyCount: liveEnemiesAtStart.filter((c) => c.mat.id === 'thick').length,
         guanyuInstantSlash: ev.impacts.some((x) => x.critTag === '拖刀秒斩!'),
@@ -2487,6 +3467,7 @@
       this.shotStats = {
         flippedCount: 0,
         flippedAnchorCount: 0,
+        flippedThickCount: 0,
         curledFlippedCount: 0,
         priedCount: 0,
         collisions: 0,
@@ -2498,6 +3479,9 @@
         totalDamage: ev.tally.finalDamage,
         finalDamage: ev.tally.finalDamage,
         tally: ev.tally,
+        bondInfo: ev.bondInfo,
+        benchSteps: ev.tally.benchSteps,
+        relicSteps: ev.tally.relicSteps,
         relayTriggered: false,
         triggeredMyth: !!ev.tally.mythResonance,
         mythResonance: ev.tally.mythResonance,
@@ -2589,6 +3573,15 @@
           this.trails.push({ x1: anchor.x, y1: anchor.y, x2: prey.x, y2: prey.y, color: '#e2c4ff', width: 9, age: 0, life: 0.38 });
           this.applyDamage(prey, 64, angle, '哮天逐猎', true);
         }
+      } else if (activeCardId === 'h27_zhaoyun' && (style === 'slice' || style === 'cup')) {
+        this.spawnText(anchor.x, anchor.y - 36, '七进七出 · 无损穿透!', '#73f5e8', 15);
+      } else if (activeCardId === 'h29_mulan' && (ev.styleChanged || isHunterSlap)) {
+        this.spawnText(anchor.x, anchor.y - 36, '易帜奇袭 +4.5倍率!', '#ff925c', 15.5);
+      } else if (activeCardId === 'h30_qinqiong' && (style === 'knuckle' || style === 'throw')) {
+        this.spawnFlash('#cfa0ff', 0.28, 0.22);
+        this.spawnText(anchor.x, anchor.y - 36, '双锏紫雷 · 破甲震翘!', '#d7a8ff', 15.5);
+      } else if (activeCardId === 'h32_yuefei') {
+        this.spawnText(anchor.x, anchor.y - 36, '撼山易 · 破尽叠压!', '#ffe178', 15.5);
       }
 
       // 典故共鸣爆发特效
@@ -2704,11 +3697,14 @@
           this.triggerSpeedLines('#6bf2e6', 1.0, 0.40);
           this._fireShotSfxOnce('gap_cup', '呼—掀翻!!', c.x, c.y, 'cyan', { priority: 5 });
           this.spawnSprite(4, c.x, c.y, 175, 0.34);
-          this.spawnRing(c.x, c.y, 108, '#ffdf6b', 4.4, 0.34);
+          const sanguoWindWake = (ev.lineupCounts?.sanguoCount || 0) >= 3;
+          const gustRadius = sanguoWindWake ? 132 : 108;
+          const gustCurl = (activeCardId === 'b07_wolf' ? 14 : 10) + (sanguoWindWake ? 6 : 0);
+          this.spawnRing(c.x, c.y, gustRadius, '#ffdf6b', 4.4, 0.34);
           for (const other of this.cards) {
             if (other === c || other.flipped || other.isPlayerRelay || other.removed) continue;
-            if (dist(c.x, c.y, other.x, other.y) < 108) {
-              other.curls = other.curls.map((v) => clamp(v + (activeCardId === 'b07_wolf' ? 14 : 10), 0, 38));
+            if (dist(c.x, c.y, other.x, other.y) < gustRadius) {
+              other.curls = other.curls.map((v) => clamp(v + gustCurl, 0, 38));
             }
           }
         }
@@ -2817,6 +3813,9 @@
 
       if (flipped && this.shotStats) {
         this.shotStats.flippedCount++;
+        if (c.mat?.id === 'thick') {
+          this.shotStats.flippedThickCount = (this.shotStats.flippedThickCount || 0) + 1;
+        }
         if (host.V4SFX) host.V4SFX.flip(this.shotStats.flippedCount);
         this.spawnDust(c.x, c.y, '#ffe178', 14, 175);
         this.spawnSprite(1, c.x, c.y, 108, 0.28);
@@ -2875,23 +3874,24 @@
           this.spawnFlash('#ff7638', 0.38, 0.32);
         }
 
-        // 掀翻气浪尾流扰动后排
+        // 掀翻气浪尾流扰动后排（【三国群雄 ≥3】风尾流范围扩宽且掀邻卡更容易！）
         const isFire = ctx?.strikerSchools?.has('fire');
-        const wakeRadius = isFire ? 116 : 94;
+        const sanguoWakeBoost = (ctx?.lineupCounts?.sanguoCount || 0) >= 3;
+        const wakeRadius = (isFire ? 116 : 94) + (sanguoWakeBoost ? 24 : 0);
         for (const other of this.cards) {
           if (other === c || other.flipped || other.isPlayerRelay || other.removed) continue;
           const d = dist(c.x, c.y, other.x, other.y);
           if (d < wakeRadius) {
-            const wakePower = (1 - d / wakeRadius) * (isFire ? 1.35 : 0.95);
-            other.curls = other.curls.map((v) => clamp(v + 12 * wakePower, 0, 38));
+            const wakePower = (1 - d / wakeRadius) * (isFire ? 1.35 : (sanguoWakeBoost ? 1.32 : 0.95));
+            other.curls = other.curls.map((v) => clamp(v + (sanguoWakeBoost ? 17 : 12) * wakePower, 0, 38));
             const nx = (other.x - c.x) / (d || 1);
             const ny = (other.y - c.y) / (d || 1);
             other.vx += (nx * 135 * wakePower) / other.mat.mass;
             other.vy += (ny * 135 * wakePower) / other.mat.mass;
             other.vz = Math.max(other.vz, 105 * wakePower);
-            const wakePoise = Math.round((isFire ? 42 : 22) * wakePower);
+            const wakePoise = Math.round((isFire ? 42 : (sanguoWakeBoost ? 34 : 22)) * wakePower);
             if (wakePoise >= 8) {
-              this.applyDamage(other, wakePoise, Math.atan2(nx, -ny), isFire ? '爆燃尾流' : '气浪尾流', true);
+              this.applyDamage(other, wakePoise, Math.atan2(nx, -ny), isFire ? '爆燃尾流' : (sanguoWakeBoost ? '借风尾流' : '气浪尾流'), true);
             }
             if (isFire && (other.oil || inOilSpot(other.x, other.y, this.oilSpots)) && !other._oilDetonated && !other.flipped) {
               other._oilDetonated = true;
@@ -3027,14 +4027,32 @@
 
     startHunterMode(cfg = {}) {
       const orderedRelics = resolveRelics(cfg.orderedRelics || cfg.relics || []);
-      const hasStopwatch = orderedRelics.some((r) => r.id === 'j12_stopwatch');
+      // 带 j12_jiuzhou 镇国九州鼎（或旧版 j12_stopwatch）时延长猎人时刻至 12.0 秒！
+      const hasExtendedHunter = orderedRelics.some(
+        (r) => r.id === 'j12_jiuzhou' || r.id === 'j12_stopwatch' || (r.effect && r.effect.hunterDurationSec >= 12)
+      );
       const duration = Number(cfg.durationSec) > 0
         ? Number(cfg.durationSec)
-        : (hasStopwatch ? 12.0 : 10.0);
+        : (hasExtendedHunter ? 12.0 : 10.0);
 
-      const rawHand = Array.isArray(cfg.handCards) && cfg.handCards.length
-        ? cfg.handCards.slice(0, 4)
+      // v7.0：支持 5 张上阵手牌 (0 -> 1 -> 2 -> 3 -> 4 -> 0 顺时针轮转狂轰！)
+      const rawInputHand = (Array.isArray(cfg.handCards) && cfg.handCards.length)
+        ? cfg.handCards
+        : (Array.isArray(cfg.lineupEntries) && cfg.lineupEntries.length ? cfg.lineupEntries : null);
+      const rawHand = rawInputHand
+        ? rawInputHand.slice(0, 5)
         : [{ id: 'b01_sparrow', name: '疾风野雀', chips: 20, school: 'wind', mat: 'thin' }];
+
+      const normalizedLineup = Array.isArray(cfg.lineupEntries) && cfg.lineupEntries.length
+        ? cfg.lineupEntries.slice(0, 5)
+        : rawHand.map((item, idx) => ({
+            slotIdx: Number.isInteger(item?.slotIdx) ? item.slotIdx : idx,
+            cardId: item?.cardId || item?.id || item?.def?.id || 'b01_sparrow',
+            def: item?.def || null,
+            awakened: isStrikerAwakened(item, item?.def || item, {}),
+            modId: item?.modId ?? item?.entry?.modId ?? null
+          }));
+      const bondLevels = cfg.bondLevels || this.bondLevels || null;
 
       if (typeof cfg.bossMaxHp === 'number' && cfg.bossMaxHp > 0) this.bossMaxHp = cfg.bossMaxHp;
       if (typeof cfg.bossHp === 'number') this.bossHp = cfg.bossHp;
@@ -3062,6 +4080,8 @@
         cursorY: 0,
         opts: {
           orderedRelics: orderedRelics.map((r) => r.id),
+          lineupEntries: normalizedLineup,
+          bondLevels,
           tools: cfg.tools || this.tools || {},
           potMao: cfg.potMao || 0,
           isRisky: cfg.isRisky ?? this.isRisky,
@@ -3157,12 +4177,13 @@
       // 220ms 极速冷却
       this.hunter.cooldown = 0.22;
 
-      // 按 0 -> 1 -> 2 -> 3 -> 0 顺时针自动轮转 4 张首发手牌！
+      // 按 0 -> 1 -> 2 -> 3 -> 4 -> 0 顺时针自动轮转 5 张上阵手牌！
       const hand = this.hunter.handCards;
-      const usedSlot = this.hunter.slotIdx % Math.max(1, hand.length);
+      const chamberCount = Math.max(1, Math.min(5, hand.length));
+      const usedSlot = this.hunter.slotIdx % chamberCount;
       const striker = hand[usedSlot];
-      this.hunter.slotIdx = (usedSlot + 1) % Math.max(1, hand.length);
-      this.hunter.targetDrumAngle += PI * 0.5;
+      this.hunter.slotIdx = (usedSlot + 1) % chamberCount;
+      this.hunter.targetDrumAngle += TAU / chamberCount;
 
       const cardMap = host.V4Cards?.CARD_MAP || {};
       const sDef = striker?.def || (striker?.cardId && cardMap[striker.cardId]) || striker;
@@ -3222,6 +4243,7 @@
 
       const shotOpts = {
         ...this.hunter.opts,
+        activeSlot: usedSlot,
         hunterActive: true,
         hunterTimeLeft: this.hunter.remainSec,
         hunterPower: isFinalWindow ? 1.0 : 0.92,
@@ -3459,7 +4481,7 @@
       const hasMarbleJar = ctx?.hasRelic?.('j01_marble');
       const hasMagnet = ctx?.hasRelic?.('j09_magnet');
       const modPhys = ctx?.modPhys || {};
-      const losslessRim = !!(modPhys.losslessRim || modPhys.losslessRimBounce) || activeId === 'b10_rhino' || activeId === 'h24_nezha';
+      const losslessRim = !!(modPhys.losslessRim || modPhys.losslessRimBounce) || activeId === 'b10_rhino' || activeId === 'h24_nezha' || activeId === 'h27_zhaoyun';
       const modBounceMult = modPhys.bounceMult || 1.0;
       const modCollMult = modPhys.collisionMult || 1.0;
       const frictionMult = modPhys.frictionMult || 1.0;
@@ -3605,7 +4627,12 @@
                   if (host.V4SFX) host.V4SFX.clack(heavyCollision, clamp(impactSpd / 250, 0.3, 0.85));
                   this.spawnDust(midX, midY, (a._curlingBoost || b._curlingBoost) ? '#7eeada' : '#fff0b3', 10, 145);
 
-                  const penetrationKeep = (activeId === 'h15_huo' || activeId === 'h24_nezha') ? 1.0 : 0.78;
+                  const isFullPenetrate = activeId === 'h15_huo' || activeId === 'h24_nezha' ||
+                    (activeId === 'h27_zhaoyun' && (ctx?.ev?.style === 'slice' || ctx?.ev?.style === 'cup'));
+                  // 【楚汉风云 ≥2】穿透动量保留升至 88%！（赵云斜切/拱掌、霍去病、哪吒 100% 无损穿透）
+                  const penetrationKeep = isFullPenetrate
+                    ? 1.0
+                    : ((ctx?.lineupCounts?.chuhanCount || 0) >= 2 ? 0.88 : 0.78);
                   for (const [target, hitter, preHvx, preHvy] of [[a, b, preBvx, preBvy], [b, a, preAvx, preAvy]]) {
                     if (target.isPlayerRelay || target.flipped) continue;
                     target.curls = target.curls.map((v) => clamp(v + impactSpd * 0.09, 0, 38));
@@ -4149,47 +5176,89 @@
       g.fillText(`★ 猎人 ${h.remainSec.toFixed(1)}s · ${h.combo}连 (×${computeComboXMult(h.combo).toFixed(2)})`, 0, -2);
       g.restore();
 
-      // 3. 准星旁酷炫四色轮转弹鼓（0 -> 1 -> 2 -> 3 顺时针自动轮换 4 张首发手牌）
-      const drumX = clamp(h.cursorX + (h.cursorX > 92 ? -54 : 54), -134, 134);
-      const drumY = clamp(h.cursorY + (h.cursorY < -92 ? 48 : -44), -124, 124);
+      // 3. 准星旁酷炫 5 格阵营弹鼓环（0 -> 1 -> 2 -> 3 -> 4 -> 0 顺时针轮转 5 张上阵手牌）
+      const drumX = clamp(h.cursorX + (h.cursorX > 92 ? -56 : 56), -134, 134);
+      const drumY = clamp(h.cursorY + (h.cursorY < -92 ? 50 : -46), -124, 124);
       const cardMap = host.V4Cards?.CARD_MAP || {};
+      const chamberCount = Math.max(1, Math.min(5, hand.length || 5));
+      const stepAng = TAU / chamberCount;
+      const curSlot = h.slotIdx % Math.max(1, hand.length);
 
       g.save();
       g.translate(drumX, drumY);
 
-      // 弹鼓底盘与 2.0s 连招外环
-      g.fillStyle = 'rgba(11, 12, 20, 0.88)';
+      // 弹鼓重金属底盘与 2.0s 连招能量外环
+      g.fillStyle = 'rgba(10, 12, 22, 0.90)';
       g.strokeStyle = '#140c10';
-      g.lineWidth = 3;
+      g.lineWidth = 3.2;
       g.beginPath();
-      g.arc(0, 0, 26, 0, TAU);
+      g.arc(0, 0, 29, 0, TAU);
       g.fill();
       g.stroke();
 
-      g.strokeStyle = urgent ? '#ff3b24' : '#ffd24c';
-      g.lineWidth = 2.4;
+      // 内圈机械刻度细环与中心准星轴
+      g.strokeStyle = 'rgba(255, 220, 120, 0.22)';
+      g.lineWidth = 1.1;
       g.beginPath();
-      g.arc(0, 0, 26, -PI * 0.5, -PI * 0.5 + TAU * comboRatio);
+      g.arc(0, 0, 16, 0, TAU);
       g.stroke();
 
-      // 4 腔顺时针轮转色膛
-      for (let i = 0; i < 4; i++) {
+      g.fillStyle = '#ffd24c';
+      g.beginPath();
+      g.arc(0, 0, 3.2, 0, TAU);
+      g.fill();
+
+      // 外圈连招倒计时弧
+      g.strokeStyle = urgent ? '#ff3b24' : '#ffd24c';
+      g.lineWidth = 2.6;
+      g.beginPath();
+      g.arc(0, 0, 29, -PI * 0.5, -PI * 0.5 + TAU * comboRatio);
+      g.stroke();
+
+      // 顶部待击发金色击针三角
+      g.fillStyle = '#fff3a8';
+      g.strokeStyle = '#120a0e';
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.moveTo(0, -25.5);
+      g.lineTo(-4.2, -31.5);
+      g.lineTo(4.2, -31.5);
+      g.closePath();
+      g.fill();
+      g.stroke();
+
+      // 5 格顺时针轮转阵营色膛
+      const FACTION_DRUM_TAG = {
+        sanguo: '三',
+        chuhan: '楚',
+        junhun: '军',
+        shenming: '神',
+        beast: '兽',
+        none: '封'
+      };
+      for (let i = 0; i < chamberCount; i++) {
         const item = hand[i % Math.max(1, hand.length)];
-        const cDef = item?.def || (item?.cardId && cardMap[item.cardId]) || item;
-        const sch = getSchoolDef(cDef?.school);
-        const isNext = (i === (h.slotIdx % Math.max(1, hand.length)));
-        const chamberAng = -PI * 0.5 + (i - h.slotIdx) * (PI * 0.5) + (h.targetDrumAngle - h.drumAngle);
-        const cx = Math.cos(chamberAng) * 14;
-        const cy = Math.sin(chamberAng) * 14;
+        const cid = item?.cardId || item?.id || item?.def?.id;
+        const cDef = item?.def || (cid && cardMap[cid]) || (cid && FALLBACK_CARD_BOND_META[cid] ? { id: cid, ...FALLBACK_CARD_BOND_META[cid] } : item);
+        const cAwakened = isStrikerAwakened(item, cDef, {});
+        const fMeta = getCardFactionRoleMeta(cDef, cAwakened);
+        const fDef = getFactionDef(fMeta.faction);
+        const chamberCol = fMeta.isRelicWild ? '#32E6C5' : (fDef.color || '#7EEADA');
+        const chamberKey = !fMeta.awakened ? '封' : fMeta.isRelicWild ? '宝' : (FACTION_DRUM_TAG[fMeta.faction] || '灵');
+
+        const isNext = (i === curSlot);
+        const chamberAng = -PI * 0.5 + (i - curSlot) * stepAng + (h.targetDrumAngle - h.drumAngle);
+        const cx = Math.cos(chamberAng) * 16;
+        const cy = Math.sin(chamberAng) * 16;
 
         g.save();
         g.translate(cx, cy);
         g.beginPath();
-        g.arc(0, 0, isNext ? 8.2 : 5.8, 0, TAU);
-        g.fillStyle = sch.color;
+        g.arc(0, 0, isNext ? 8.5 : 6.0, 0, TAU);
+        g.fillStyle = chamberCol;
         if (isNext) {
           g.shadowColor = '#fff2a6';
-          g.shadowBlur = 10;
+          g.shadowBlur = 11;
         }
         g.fill();
         g.lineWidth = isNext ? 2.2 : 1.4;
@@ -4200,22 +5269,24 @@
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.fillStyle = '#0d0a10';
-        g.fillText(sch.key || '灵', 0, 0.5);
+        g.fillText(chamberKey, 0, 0.5);
         g.restore();
       }
 
-      // 当前待发首发卡短名签
-      const nextItem = hand[h.slotIdx % Math.max(1, hand.length)];
-      const nextDef = nextItem?.def || (nextItem?.cardId && cardMap[nextItem.cardId]) || nextItem;
-      const shortName = String(nextDef?.name || '首发').slice(0, 4);
+      // 当前待发上阵卡短名签
+      const nextItem = hand[curSlot];
+      const nextCid = nextItem?.cardId || nextItem?.id || nextItem?.def?.id;
+      const nextDef = nextItem?.def || (nextCid && cardMap[nextCid]) || (nextCid && FALLBACK_CARD_BOND_META[nextCid]) || nextItem;
+      const rawTitle = String(nextDef?.name || '首发').replace(/^.*·/, '');
+      const shortName = rawTitle.slice(0, 4);
       g.font = `1000 10.5px ${fonts}`;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.lineWidth = 3.2;
       g.strokeStyle = '#0d080c';
-      g.strokeText(`下掌:${shortName}`, 0, 35);
+      g.strokeText(`下掌:${shortName}`, 0, 38);
       g.fillStyle = '#ffe885';
-      g.fillText(`下掌:${shortName}`, 0, 35);
+      g.fillText(`下掌:${shortName}`, 0, 38);
       g.restore();
     }
 
@@ -5149,6 +6220,10 @@
     snapAimAnchor,
     computeComboXMult,
     computeBalatroTally,
+    computeDynamicSweetBand,
+    getCardFactionRoleMeta,
+    evaluateLineupBondsFallback,
+    resolveLineupBondContext,
     resolveMythResonance,
     evaluateShot,
     bestGapEdge,

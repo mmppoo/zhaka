@@ -1531,6 +1531,252 @@
     });
   }
 
+  // 11.5 v7.0 正宗《小丑牌》双排连环跳表升调音：支持连续 1~12+ 步大调五声/Lydian 阶梯清脆上扬
+  // add 为清脆硬木琴/玉算珠泛音，xmult 为带金属共鸣的铜管+金石编钟重音，越往右音调越高越燃！
+  const BOND_STEP_FREQS = [
+    523.25,  // 0: C5
+    587.33,  // 1: D5
+    659.25,  // 2: E5
+    783.99,  // 3: G5
+    880.00,  // 4: A5
+    1046.50, // 5: C6
+    1174.66, // 6: D6
+    1318.51, // 7: E6
+    1479.98, // 8: F#6 (高燃明亮色彩)
+    1567.98, // 9: G6
+    1760.00, // 10: A6
+    1975.53, // 11: B6
+    2093.00, // 12: C7
+    2349.32, // 13: D7
+    2637.02, // 14: E7
+    3135.96  // 15: G7
+  ];
+
+  function bondStepPop(stepIdx = 0, isXMult = false) {
+    if (!enabled) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime;
+    const rawIdx = Math.max(0, Math.round(Number(stepIdx) || 0));
+    const baseFreq = rawIdx < BOND_STEP_FREQS.length
+      ? BOND_STEP_FREQS[rawIdx]
+      : Math.min(5274, 3135.96 * Math.pow(2, Math.min(9, rawIdx - (BOND_STEP_FREQS.length - 1)) / 12));
+    const hype = Math.min(1, rawIdx / 11);
+
+    if (!isXMult) {
+      // 【左加 / 助阵加区】清脆硬木琴 (Marimba) + 玉算珠脆击泛音
+      const body = c.createOscillator();
+      const bg = c.createGain();
+      body.type = 'triangle';
+      body.frequency.setValueAtTime(baseFreq * 1.18, now);
+      body.frequency.exponentialRampToValueAtTime(baseFreq, now + 0.014);
+      bg.gain.setValueAtTime(0.004, now);
+      bg.gain.linearRampToValueAtTime(0.17 + hype * 0.04, now + 0.004);
+      bg.gain.exponentialRampToValueAtTime(0.001, now + 0.165);
+      body.connect(bg);
+      bg.connect(c.destination);
+      body.start(now);
+      body.stop(now + 0.175);
+
+      // 木琴标志性清透谐波（纯五度 + 十二度木槌脆音）
+      [1.4983, 3.0].forEach((ratio, i) => {
+        const fHi = Math.min(7600, baseFreq * ratio);
+        const harm = c.createOscillator();
+        const hg = c.createGain();
+        harm.type = 'sine';
+        harm.frequency.setValueAtTime(fHi, now);
+        hg.gain.setValueAtTime(i === 0 ? (0.085 + hype * 0.025) : 0.055, now);
+        hg.gain.exponentialRampToValueAtTime(0.001, now + (i === 0 ? 0.13 : 0.068));
+        harm.connect(hg);
+        hg.connect(c.destination);
+        harm.start(now);
+        harm.stop(now + 0.14);
+      });
+
+      // 算珠极短促颗粒敲击声
+      if (noiseBuf) {
+        const n = c.createBufferSource();
+        const bp = c.createBiquadFilter();
+        const ng = c.createGain();
+        n.buffer = noiseBuf;
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(Math.min(6400, 2600 + rawIdx * 240), now);
+        bp.Q.value = 3.0;
+        ng.gain.setValueAtTime(0.095, now);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
+        n.connect(bp);
+        bp.connect(ng);
+        ng.connect(c.destination);
+        n.start(now, Math.random() * 0.8, 0.026);
+      }
+    } else {
+      // 【独立连乘 XMult】金属共鸣铜管 (Brass) + 金石编钟重锤爆发音！
+      // 1) 低八度金石重音托底（胸腔力道感）
+      const sub = c.createOscillator();
+      const sg = c.createGain();
+      sub.type = 'triangle';
+      sub.frequency.setValueAtTime(Math.max(130, baseFreq * 0.5), now);
+      sub.frequency.exponentialRampToValueAtTime(Math.max(98, baseFreq * 0.485), now + 0.22);
+      sg.gain.setValueAtTime(0.19 + hype * 0.05, now);
+      sg.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      sub.connect(sg);
+      sg.connect(c.destination);
+      sub.start(now);
+      sub.stop(now + 0.25);
+
+      // 2) 双声部微失谐明亮铜管吐音
+      [-6, 6].forEach((det) => {
+        const brass = c.createOscillator();
+        const lp = c.createBiquadFilter();
+        const bg = c.createGain();
+        brass.type = 'sawtooth';
+        brass.frequency.setValueAtTime(baseFreq * 0.988, now);
+        brass.frequency.exponentialRampToValueAtTime(baseFreq, now + 0.022);
+        if (brass.detune && typeof brass.detune.setValueAtTime === 'function') {
+          brass.detune.setValueAtTime(det, now);
+        }
+        lp.type = 'lowpass';
+        lp.Q.value = 2.2;
+        lp.frequency.setValueAtTime(980, now);
+        lp.frequency.exponentialRampToValueAtTime(Math.min(7200, 3800 + hype * 2400), now + 0.028);
+        lp.frequency.exponentialRampToValueAtTime(1950 + hype * 900, now + 0.28);
+        bg.gain.setValueAtTime(0.005, now);
+        bg.gain.linearRampToValueAtTime(0.115 + hype * 0.035, now + 0.012);
+        bg.gain.exponentialRampToValueAtTime(0.001, now + 0.29);
+        brass.connect(lp);
+        lp.connect(bg);
+        bg.connect(c.destination);
+        brass.start(now);
+        brass.stop(now + 0.31);
+      });
+
+      // 3) 璀璨金石编钟泛音（纯五度 + 高八度闪耀金属余鸣）
+      [1.4983, 2.0, 2.9966].forEach((ratio, i) => {
+        if (i === 2 && rawIdx < 5) return;
+        const fBell = Math.min(7800, baseFreq * ratio);
+        const bell = c.createOscillator();
+        const gBell = c.createGain();
+        bell.type = i === 1 ? 'triangle' : 'sine';
+        const t0 = now + i * 0.012;
+        bell.frequency.setValueAtTime(fBell, t0);
+        gBell.gain.setValueAtTime((i === 0 ? 0.12 : i === 1 ? 0.10 : 0.065) * (0.85 + hype * 0.3), t0);
+        gBell.gain.exponentialRampToValueAtTime(0.001, t0 + 0.30);
+        bell.connect(gBell);
+        gBell.connect(c.destination);
+        bell.start(t0);
+        bell.stop(t0 + 0.32);
+      });
+
+      if (noiseBuf) {
+        const clink = c.createBufferSource();
+        const hp = c.createBiquadFilter();
+        const cg = c.createGain();
+        clink.buffer = noiseBuf;
+        hp.type = 'highpass';
+        hp.frequency.setValueAtTime(3800, now);
+        cg.gain.setValueAtTime(0.12 + hype * 0.04, now);
+        cg.gain.exponentialRampToValueAtTime(0.001, now + 0.036);
+        clink.connect(hp);
+        hp.connect(cg);
+        cg.connect(c.destination);
+        clink.start(now, Math.random() * 0.7, 0.04);
+      }
+
+      vibrate(14 + Math.round(hype * 12));
+    }
+  }
+
+  // 11.6 v7.0 兵书策论（类《小丑牌》行星牌）升级阵营羁绊等级华丽和弦升阶音
+  function scrollLevelUp(newLevel = 2) {
+    if (!enabled) return;
+    const c = ensureCtx();
+    if (!c) return;
+    const now = c.currentTime;
+    const lv = Math.max(2, Math.round(Number(newLevel) || 2));
+    const semiShift = Math.min(12, lv - 2);
+    const root = 261.63 * Math.pow(2, semiShift / 12); // C4 随等级逐级升调
+
+    // 阶段一 (0~100ms)：古竹简兵书刷啦铺展 + 金印落定
+    if (noiseBuf) {
+      const unroll = c.createBufferSource();
+      const bf = c.createBiquadFilter();
+      const ug = c.createGain();
+      unroll.buffer = noiseBuf;
+      bf.type = 'bandpass';
+      bf.Q.value = 1.8;
+      bf.frequency.setValueAtTime(1100, now);
+      bf.frequency.exponentialRampToValueAtTime(3400, now + 0.095);
+      ug.gain.setValueAtTime(0.01, now);
+      ug.gain.linearRampToValueAtTime(0.20, now + 0.035);
+      ug.gain.exponentialRampToValueAtTime(0.001, now + 0.115);
+      unroll.connect(bf);
+      bf.connect(ug);
+      ug.connect(c.destination);
+      unroll.start(now, Math.random() * 0.5, 0.125);
+    }
+
+    // 阶段二 (45~255ms)：清亮大调五声快速上行琶音 (1 -> 2 -> 3 -> 5 -> 6 -> 8)
+    const arpRatios = [2.0, 2.2449, 2.5198, 2.9966, 3.3636, 4.0];
+    arpRatios.forEach((r, idx) => {
+      const t0 = now + 0.045 + idx * 0.038;
+      const freq = Math.min(7200, root * r);
+      const osc = c.createOscillator();
+      const og = c.createGain();
+      osc.type = idx % 2 === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, t0);
+      og.gain.setValueAtTime(0.12 + idx * 0.008, t0);
+      og.gain.exponentialRampToValueAtTime(0.001, t0 + 0.22);
+      osc.connect(og);
+      og.connect(c.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.23);
+    });
+
+    // 阶段三 (250~920ms)：辉煌大调九和弦铜管+编钟绽放 (Root + 5th + Octave + Maj10th + 12th + Maj9th)
+    const tChord = now + 0.25;
+    const bass = c.createOscillator();
+    const bassG = c.createGain();
+    bass.type = 'sine';
+    bass.frequency.setValueAtTime(root * 0.5, tChord);
+    bassG.gain.setValueAtTime(0.32, tChord);
+    bassG.gain.exponentialRampToValueAtTime(0.001, tChord + 0.62);
+    bass.connect(bassG);
+    bassG.connect(c.destination);
+    bass.start(tChord);
+    bass.stop(tChord + 0.65);
+
+    const chordNotes = [
+      { r: 1.0,    type: 'triangle', vol: 0.14, dur: 0.64 },
+      { r: 1.4983, type: 'sawtooth', vol: 0.085, dur: 0.60 },
+      { r: 2.0,    type: 'triangle', vol: 0.13, dur: 0.64 },
+      { r: 2.5198, type: 'sawtooth', vol: 0.075, dur: 0.58 },
+      { r: 2.9966, type: 'sine',     vol: 0.11, dur: 0.62 },
+      { r: 4.4898, type: 'sine',     vol: 0.08, dur: 0.56 }
+    ];
+    chordNotes.forEach((n, i) => {
+      const t0 = tChord + i * 0.014;
+      const freq = Math.min(7600, root * n.r);
+      const osc = c.createOscillator();
+      const lp = c.createBiquadFilter();
+      const g = c.createGain();
+      osc.type = n.type;
+      osc.frequency.setValueAtTime(freq * 0.994, t0);
+      osc.frequency.exponentialRampToValueAtTime(freq, t0 + 0.045);
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(n.type === 'sawtooth' ? 3200 : 6200, t0);
+      g.gain.setValueAtTime(0.005, t0);
+      g.gain.linearRampToValueAtTime(n.vol, t0 + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + n.dur);
+      osc.connect(lp);
+      lp.connect(g);
+      g.connect(c.destination);
+      osc.start(t0);
+      osc.stop(t0 + n.dur + 0.02);
+    });
+
+    vibrate([18, 22, 34]);
+  }
+
   // 12. 首败浮动彩池碎裂音效（纯 WebAudio 兜底）
   function potShatter() {
     if (!enabled) return;
@@ -1608,6 +1854,8 @@
     hunterBeat,
     hunterWarnTick,
     relicPing,
+    bondStepPop,
+    scrollLevelUp,
     potShatter,
     vibrate
   };

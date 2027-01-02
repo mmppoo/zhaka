@@ -1133,7 +1133,7 @@
     const tExitStart = Math.round(635 * scaleT);
 
     const title = String(options.title || '炸穿全场!');
-    const sub = String(options.sub || 'ALL-OUT FLIP // 拍翻清桌');
+    const sub = String(options.sub || '一掌清台 · 拍翻全场');
     const heroImg = safeImgSrc(options.heroImg || 'assets/v5-hero-victory.webp');
     const heroFallback = safeImgSrc(options.heroFallbackImg || 'assets/hero-portrait.webp');
     const loserLine = String(options.loserLine || '').trim();
@@ -1523,7 +1523,7 @@
     const oldAtk = Number(options.oldAtk != null ? options.oldAtk : 20) || 0;
     const newAtk = Number(options.newAtk != null ? options.newAtk : 135) || 0;
     const deltaAtk = newAtk - oldAtk;
-    const tag = String(options.tag || (isSSR ? 'DESTINY SSR // 国运真神降世' : 'TRUE NAME // 真名破标显圣'));
+    const tag = String(options.tag || (isSSR ? '神佑大夏 · 国运真神降世' : '万古真名 · 破封显圣'));
 
     // 优先直接挂载外部绘制好的 Canvas（零 toDataURL 脏画布跨域风险！）
     const directCanvas = (options.cardCanvas && typeof options.cardCanvas.getContext === 'function')
@@ -1610,7 +1610,7 @@
               '<span class="p5-awaken-ghost-seal">无灵废画</span>' +
             '</div>' +
             '<div class="p5-awaken-ribbon r1" data-role="r1">' + escapeHtml(tag) + '</div>' +
-            '<div class="p5-awaken-ribbon r2" data-role="r2">' + escapeHtml(grade) + ' // ' + escapeHtml(newTitle) + '</div>' +
+            '<div class="p5-awaken-ribbon r2" data-role="r2">' + escapeHtml(grade) + ' · ' + escapeHtml(newTitle) + '</div>' +
             '<div class="p5-awaken-card-stage' + (isSSR ? ' is-ssr' : '') + '" data-role="card">' +
               (directCanvas ? '' : '<span class="p5-awaken-grade">' + escapeHtml(grade) + '</span>') +
               imgHtml +

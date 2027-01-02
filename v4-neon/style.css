@@ -1,4 +1,4 @@
-/* 《这卡我炸定了》v7.0.0 · 华夏羁绊 · 小丑连乘 · Persona 5 高反差黑红象牙白美学 × 5席兄弟+5槽信物双排连跳 HUD */
+/* 《这卡我炸定了》v8.0.0 · 万古真名 · 梧桐拟音 · Persona 5 高反差黑红象牙白美学 × 真实物理拟音质感 */
 :root {
   /* 60-30-8-2 P5 黄金色板 */
   --p5-black: #0B0B0F;
@@ -148,6 +148,7 @@ i, em { font-style: normal; }
 .round:active { transform: skewX(-10deg) translate(3px, 3px); box-shadow: 1px 1px 0 var(--p5-red); }
 .round.small { width: 36px; height: 36px; font-size: 16px; }
 .round.mini { width: 32px; height: 32px; font-size: 14.5px; box-shadow: 2.5px 2.5px 0 var(--p5-red), 4px 4px 0 var(--p5-black); }
+.round.is-muted { color: var(--p5-muted); border-color: rgba(250, 246, 238, 0.68); box-shadow: 2.5px 2.5px 0 #5b1820, 4px 4px 0 var(--p5-black); }
 
 .simple-btn {
   height: 44px; min-width: 92px; padding: 0 14px; gap: 6px;
@@ -291,12 +292,12 @@ i, em { font-style: normal; }
   text-align: center; padding: 0 20px;
 }
 .resume-label {
-  display: inline-block; font-size: 12px; font-weight: 1000; font-style: italic;
-  padding: 4px 14px 5px; transform: rotate(-1.5deg) skewX(-10deg);
+  display: inline-block; font-size: 11.8px; font-weight: 1000; font-style: italic;
+  padding: 5px 13px 6px; transform: rotate(-1.5deg) skewX(-10deg);
   background: var(--p5-black); border: 2px solid var(--p5-white);
   border-left: 5px solid var(--p5-red);
   box-shadow: 3px 3px 0 var(--p5-black); color: var(--p5-white);
-  letter-spacing: .6px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+  letter-spacing: .42px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
 }
 .action {
   height: 66px; width: 268px; isolation: isolate;
@@ -1043,8 +1044,12 @@ i, em { font-style: normal; }
   letter-spacing: 1.5px; font-size: 18px; font-weight: 1000; font-style: italic;
   color: var(--p5-white); text-shadow: 2.5px 2.5px 0 var(--p5-red); white-space: nowrap;
 }
-.shop-topbar h1 { left: 43%; font-size: 17px; }
-.shop-top-wallet { display: flex; align-items: center; gap: 5px; z-index: 2; margin-left: auto; }
+.shop-topbar { gap: 8px; }
+.shop-topbar h1 {
+  position: static; left: auto; translate: none;
+  margin-right: auto; font-size: 16.5px; letter-spacing: 1px;
+}
+.shop-top-wallet { display: flex; align-items: center; gap: 5px; z-index: 2; margin-left: auto; flex-shrink: 0; }
 .packs-6-pill {
   height: 28px; padding: 0 7px; font-size: 10px; font-weight: 1000;
   color: var(--p5-white); background: var(--p5-charcoal);
@@ -1543,8 +1548,8 @@ i, em { font-style: normal; }
 
 .comic-box {
   position: relative; z-index: 6;
-  display: flex; flex-direction: column; gap: 8px;
-  padding: 20px 15px 12px;
+  display: flex; flex-direction: column; gap: 9px;
+  padding: 21px 16px 13px;
   background: var(--p5-black); border: 3px solid var(--p5-white);
   box-shadow: inset 0 0 0 2px var(--p5-black), inset 0 0 0 4px var(--mood-c, var(--p5-red)), 6px 6px 0 var(--p5-black);
   animation: comicPop .15s ease-out both;
@@ -1554,6 +1559,11 @@ i, em { font-style: normal; }
   background: var(--halftone-dot) 0 0 / 6px 6px;
   mask-image: linear-gradient(315deg, #000 0%, rgba(0,0,0,0.4) 16%, transparent 34%);
   -webkit-mask-image: linear-gradient(315deg, #000 0%, rgba(0,0,0,0.4) 16%, transparent 34%);
+}
+.comic-box:after {
+  content: ''; position: absolute; right: 4px; bottom: 4px; width: 14px; height: 14px;
+  background: linear-gradient(135deg, transparent 50%, var(--mood-c, var(--p5-red)) 50%);
+  pointer-events: none; z-index: 0; opacity: .9;
 }
 .comic-box > :not(.comic-sfx-pop):not(.comic-nameplate) { position: relative; z-index: 1; }
 .comic-box.mood-shock, .comic-box.mood-angry { --mood-c: var(--p5-red); animation: comicShake .28s ease both; }
@@ -1566,15 +1576,15 @@ i, em { font-style: normal; }
   display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px 3px 10px;
   background: var(--p5-white); color: var(--p5-black);
   border: 2.5px solid var(--p5-black); border-left: 7px solid var(--mood-c, var(--p5-red));
-  box-shadow: 4px 4px 0 var(--p5-black); transform: rotate(-5deg) skewX(-8deg);
+  box-shadow: 4px 4px 0 var(--p5-black); transform: rotate(-4.5deg) skewX(-8deg);
 }
-.comic-speaker { font-size: 14.5px; font-weight: 1000; font-style: italic; color: var(--p5-black); }
+.comic-speaker { font-size: 14.5px; font-weight: 1000; font-style: italic; color: var(--p5-black); letter-spacing: .3px; }
 .comic-role-tag { font-size: 9.5px; font-weight: 1000; padding: 1px 6px; background: var(--p5-black); color: var(--p5-white); }
 .comic-role-tag.role-player { background: var(--p5-red); color: var(--p5-white); }
 .comic-role-tag.role-aunt { background: var(--p5-red); color: var(--p5-gold); }
 
-.comic-text { font-size: 15px; line-height: 1.46; color: var(--p5-white); font-weight: 900; }
-.comic-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 2px; font-size: 10.5px; color: var(--p5-muted); font-weight: 900; }
+.comic-text { font-size: 15px; line-height: 1.54; letter-spacing: .32px; color: var(--p5-white); font-weight: 900; text-wrap: pretty; }
+.comic-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 2px; font-size: 10.5px; color: var(--p5-muted); font-weight: 900; letter-spacing: .25px; }
 .comic-next { display: inline-flex; align-items: center; gap: 3px; color: var(--p5-gold); font-weight: 1000; font-style: italic; animation: nudge 1.4s ease-in-out infinite; }
 
 @keyframes comicPop { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
@@ -1586,10 +1596,10 @@ i, em { font-style: normal; }
   85% { transform: translateX(3px); }
 }
 
-/* ==================== #18 幕间烟火喘息剧场 & 里程碑加冕 ==================== */
+/* ==================== 幕间烟火小憩剧场 & 4-3 万古真名·荣归梧桐院终章加冕 ==================== */
 .chapter-showcase {
   position: absolute; inset: 0; z-index: 34; background: var(--p5-black);
-  display: flex; flex-direction: column; justify-content: center; padding: 18px 16px; gap: 13px;
+  display: flex; flex-direction: column; justify-content: safe center; padding: 18px 16px; gap: 13px;
   overflow-y: auto; animation: fade .16s ease both;
 }
 .chapter-showcase:before {
@@ -1599,49 +1609,116 @@ i, em { font-style: normal; }
 .chapter-showcase > * { position: relative; z-index: 1; }
 .chapter-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .chapter-badge {
-  padding: 4px 12px; font-size: 11px; font-weight: 1000; font-style: italic;
+  padding: 4px 12px; font-size: 11px; font-weight: 1000; font-style: italic; letter-spacing: .5px;
   color: var(--p5-white); background: var(--p5-red); border: 2px solid var(--p5-white);
   box-shadow: 3px 3px 0 var(--p5-black); transform: skewX(-10deg);
 }
-.chapter-head { text-align: center; padding: 6px 4px; }
-.chapter-head h1 { font-size: 23px; line-height: 1.25; margin-bottom: 7px; }
-.chapter-head small { display: block; font-size: 12px; color: var(--p5-gold); font-weight: 900; line-height: 1.38; }
+.chapter-head { text-align: center; padding: 5px 4px; }
+.chapter-head h1 { font-size: 23px; line-height: 1.25; margin-bottom: 6px; }
+.chapter-head small { display: block; font-size: 12px; color: var(--p5-gold); font-weight: 900; line-height: 1.42; letter-spacing: .3px; }
 .chapter-lines {
-  display: flex; flex-direction: column; gap: 10px; padding: 13px 14px;
+  position: relative;
+  display: flex; flex-direction: column; gap: 10px; padding: 14px 15px;
   background: var(--p5-charcoal); border: 2.5px solid var(--p5-white); border-left: 7px solid var(--p5-gold);
   box-shadow: 5px 5px 0 var(--p5-black);
 }
-.chapter-lines p { font-size: 13.5px; line-height: 1.54; color: var(--p5-white); font-weight: 850; }
+.chapter-lines:after {
+  content: ''; position: absolute; right: 0; bottom: 0; width: 14px; height: 14px;
+  background: linear-gradient(135deg, transparent 50%, var(--p5-gold) 50%); pointer-events: none;
+}
+.chapter-lines p { font-size: 13.5px; line-height: 1.58; letter-spacing: .28px; color: var(--p5-white); font-weight: 850; text-wrap: pretty; }
 
 .crown-showcase {
   position: absolute; inset: 0; z-index: 33; background: var(--p5-black);
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: 18px 16px; isolation: isolate; overflow: clip; animation: fade .16s ease both;
+  display: flex; flex-direction: column; align-items: center; justify-content: safe center;
+  padding: 14px 13px; isolation: isolate; overflow-y: auto; animation: fade .18s ease both;
+}
+.crown-showcase:before {
+  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 14%, rgba(255, 212, 59, 0.28), transparent 52%),
+    radial-gradient(circle at 50% 88%, rgba(255, 118, 38, 0.24), transparent 55%),
+    linear-gradient(135deg, rgba(230, 0, 18, 0.18) 0% 24%, transparent 24.5% 76%, rgba(255, 212, 59, 0.14) 76.5% 100%);
 }
 .crown-card {
-  position: relative; z-index: 2; width: 100%; max-width: 348px; padding: 18px 16px; text-align: center;
-  background: var(--p5-charcoal); border: 3px solid var(--p5-white); border-top: 7px solid var(--crown-c, var(--p5-red));
-  box-shadow: -4px -4px 0 var(--p5-gold), 6px 6px 0 var(--p5-red);
+  position: relative; z-index: 2; width: 100%; max-width: 358px; padding: 15px 14px 13px; text-align: center;
+  background: linear-gradient(180deg, #191620 0%, #111118 100%);
+  border: 3px solid var(--p5-white); border-top: 6px solid var(--crown-c, var(--p5-gold));
+  box-shadow: -4px -4px 0 var(--p5-red), 6px 6px 0 var(--p5-black);
   animation: arrive .22s ease-out both;
 }
-.crown-icon-ring {
-  width: 54px; height: 54px; margin: 0 auto 10px; display: grid; place-items: center;
-  background: var(--p5-red); color: var(--p5-gold); border: 3px solid var(--p5-white);
-  box-shadow: 4px 4px 0 var(--p5-black); transform: skewX(-10deg); font-size: 26px;
+.crown-card:after {
+  content: ''; position: absolute; right: 0; bottom: 0; width: 16px; height: 16px;
+  background: linear-gradient(135deg, transparent 50%, var(--p5-gold) 50%); pointer-events: none;
 }
+.crown-head-top {
+  display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 11px;
+}
+.crown-icon-ring {
+  width: 42px; height: 42px; flex-shrink: 0; display: grid; place-items: center;
+  background: var(--p5-red); color: var(--p5-gold); border: 2.5px solid var(--p5-white);
+  box-shadow: 3px 3px 0 var(--p5-black); transform: skewX(-10deg); font-size: 21px;
+}
+.crown-icon-ring svg { transform: skewX(10deg); }
 .crown-ribbon {
-  display: inline-block; padding: 3px 12px; margin-bottom: 8px;
-  font-size: 11px; font-weight: 1000; font-style: italic;
+  display: inline-block; padding: 3.5px 12px;
+  font-size: 11px; font-weight: 1000; font-style: italic; letter-spacing: .8px;
   color: var(--p5-black); background: var(--p5-gold); border: 2px solid var(--p5-black);
+  box-shadow: 2.5px 2.5px 0 var(--p5-red);
   transform: skewX(-10deg);
 }
-.crown-title { font-size: 24px; font-weight: 1000; font-style: italic; color: var(--p5-white); text-shadow: 3px 3px 0 var(--p5-red); margin-bottom: 8px; }
-.crown-sub { font-size: 12.5px; line-height: 1.46; color: var(--p5-white); font-weight: 850; margin-bottom: 10px; }
-.crown-unlock {
-  padding: 8px 10px; margin-bottom: 12px; background: var(--p5-black);
-  border: 2px solid var(--p5-gold); border-left: 6px solid var(--p5-red);
-  color: var(--p5-gold); font-size: 12px; font-weight: 950; line-height: 1.4;
+.crown-title { font-size: 24px; line-height: 1.15; font-weight: 1000; font-style: italic; color: var(--p5-white); text-shadow: 3px 3px 0 var(--p5-red); margin-bottom: 9px; }
+
+.crown-stats-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px;
 }
+.crown-stat-plaque {
+  padding: 6px 4px 5px; background: var(--p5-black);
+  border: 1.8px solid var(--p5-white); border-top: 3.5px solid var(--p5-gold);
+  box-shadow: 2.5px 2.5px 0 var(--p5-black); transform: skewX(-6deg);
+}
+.crown-stat-plaque:nth-child(2) { border-top-color: var(--p5-red); }
+.crown-stat-plaque:nth-child(3) { border-top-color: var(--p5-cyan); }
+.crown-stat-plaque b {
+  display: block; font-size: 17px; line-height: 1.08; font-weight: 1000; color: var(--p5-gold);
+  font-family: "Avenir Next Condensed", Impact, sans-serif; letter-spacing: .3px;
+}
+.crown-stat-plaque b small { font-size: 11px; color: var(--p5-muted); margin-left: 1px; }
+.crown-stat-plaque span {
+  display: block; margin-top: 2px; font-size: 9.5px; color: var(--p5-white); font-weight: 950; letter-spacing: .2px; white-space: nowrap;
+}
+
+.crown-epilogue-stack {
+  display: flex; flex-direction: column; gap: 8px; margin-bottom: 9px; text-align: left;
+}
+.crown-story-block {
+  position: relative; padding: 8px 10px 8px 11px;
+  background: var(--p5-black); border: 1.8px solid rgba(250, 246, 238, 0.78);
+  border-left: 6px solid var(--p5-gold);
+  box-shadow: 3px 3px 0 var(--p5-black);
+}
+.crown-story-block.is-home {
+  background: linear-gradient(95deg, #1d120a 0%, #0e0d13 100%);
+  border-color: #FFB84D; border-left-color: var(--p5-red);
+}
+.crown-story-tag {
+  display: inline-flex; align-items: center; gap: 5px; margin-bottom: 4px;
+  padding: 1px 7px; font-size: 10px; font-weight: 1000; font-style: italic; letter-spacing: .6px;
+  background: var(--p5-gold); color: var(--p5-black); transform: skewX(-8deg);
+}
+.crown-story-block.is-home .crown-story-tag {
+  background: var(--p5-red); color: var(--p5-white); border: 1px solid var(--p5-gold);
+}
+.crown-story-block p {
+  font-size: 12px; line-height: 1.5; letter-spacing: .25px; color: var(--p5-white); font-weight: 850; text-wrap: pretty;
+}
+
+.crown-unlock {
+  padding: 6.5px 9px; margin-bottom: 10px; background: rgba(11, 11, 15, 0.92);
+  border: 1.8px dashed var(--p5-gold);
+  color: var(--p5-gold); font-size: 11px; font-weight: 950; line-height: 1.38; letter-spacing: .2px;
+}
+.crown-card .simple-btn.wide { margin: 2px auto 0; height: 44px; font-size: 14px; }
 
 /* ==================== P5 动感 1 屏战后成绩结算剧场（.p5-victory-layer） ==================== */
 .p5-victory-layer {
@@ -2161,6 +2238,89 @@ i, em { font-style: normal; }
 
 .menu-list { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
 .menu-list .simple-btn { width: 100%; justify-content: space-between; padding: 0 14px; }
+.card-desc { text-align: center; font-size: 12.5px; color: var(--p5-white); line-height: 1.5; letter-spacing: .25px; margin-bottom: 10px; font-weight: 850; }
+
+/* ==================== P5 高级质感「声音与触感调音抽屉」（.sound-options） ==================== */
+.panel.sound-options {
+  width: 356px; padding: 15px 15px 14px;
+  border-top: 6px solid var(--p5-gold);
+  box-shadow: -3px -3px 0 var(--p5-red), 6px 6px 0 var(--p5-black);
+}
+.sound-sub {
+  text-align: center; font-size: 11px; color: var(--p5-muted);
+  margin: -3px 0 11px; font-weight: 900; letter-spacing: .35px;
+}
+.sound-vol-card {
+  padding: 10px 12px 12px; margin-bottom: 10px;
+  background: var(--p5-black); border: 2px solid var(--p5-white); border-left: 6px solid var(--p5-gold);
+  box-shadow: 3.5px 3.5px 0 var(--p5-black);
+}
+.sound-options label {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  font-size: 13px; font-weight: 1000; color: var(--p5-white); letter-spacing: .4px;
+  margin-bottom: 8px; cursor: pointer;
+}
+.sound-options label b {
+  font-size: 21px; line-height: 1; font-weight: 1000; font-style: italic;
+  color: var(--p5-gold); font-family: "Avenir Next Condensed", Impact, sans-serif;
+  text-shadow: 1.5px 1.5px 0 var(--p5-red);
+}
+.sound-options input[type="range"] {
+  -webkit-appearance: none; appearance: none;
+  display: block; width: 100%; height: 11px; margin: 4px 0 2px; cursor: pointer;
+  background: linear-gradient(90deg, var(--p5-red) 0%, var(--p5-gold) var(--vol-pct, 80%), #242430 var(--vol-pct, 80%), #242430 100%);
+  border: 1.8px solid var(--p5-white); outline: none;
+  transform: skewX(-8deg);
+}
+.sound-options input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none;
+  width: 18px; height: 23px; background: var(--p5-white);
+  border: 2.5px solid var(--p5-black);
+  box-shadow: 2.5px 2.5px 0 var(--p5-red);
+  cursor: pointer;
+}
+.sound-options input[type="range"]::-moz-range-thumb {
+  width: 18px; height: 23px; border-radius: 0; background: var(--p5-white);
+  border: 2.5px solid var(--p5-black);
+  box-shadow: 2.5px 2.5px 0 var(--p5-red);
+  cursor: pointer;
+}
+.sound-row {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 10px;
+}
+.sound-row button {
+  height: 42px; padding: 0 8px; gap: 6px;
+  font-size: 12.5px; font-weight: 1000; font-style: italic; letter-spacing: .35px;
+  color: var(--p5-muted); background: var(--p5-black);
+  border: 2px solid #48465a; box-shadow: 2.5px 2.5px 0 var(--p5-black);
+  transform: skewX(-8deg); white-space: nowrap;
+}
+.sound-row button:before {
+  content: ''; width: 7px; height: 7px; flex-shrink: 0;
+  background: #555368; border: 1px solid var(--p5-black);
+}
+.sound-row button[aria-pressed="true"] {
+  color: var(--p5-cyan);
+  background: linear-gradient(135deg, #132529 0%, #0B0B0F 100%);
+  border-color: var(--p5-cyan); border-left: 5px solid var(--p5-gold);
+  box-shadow: 3px 3px 0 var(--p5-black);
+}
+.sound-row button[aria-pressed="true"]:before {
+  background: var(--p5-gold); box-shadow: 0 0 6px var(--p5-gold);
+}
+.sound-test-btn {
+  margin-top: 4px; height: 46px; font-size: 13.5px; letter-spacing: .7px;
+}
+.sound-test-btn.is-testing {
+  border-color: var(--p5-gold);
+  box-shadow: 0 0 16px rgba(255, 212, 59, 0.72), -2.5px -2px 0 var(--p5-white), 4.5px 4.5px 0 var(--p5-black);
+  animation: soundTestPulse .48s ease-out;
+}
+@keyframes soundTestPulse {
+  0%, 100% { transform: skewX(-8deg) scale(1); }
+  28% { transform: skewX(-8deg) scale(1.03); }
+  62% { transform: skewX(-8deg) scale(0.99); }
+}
 
 /* ==================== 极限短屏自适应（390×660 严格 100% 零遮挡零重叠） ==================== */
 .short .battle { --tab-h: 26px; --hand-h: 78px; }
@@ -2215,7 +2375,26 @@ i, em { font-style: normal; }
 .short .pack-canvas-host { min-height: 168px; }
 .short .duel-portrait.side-left { width: 78px; height: 78px; }
 .short .duel-portrait.side-right.is-hero { width: 124px; height: 150px; }
-.short .comic-stage-portraits { min-height: 120px; }
+.short .comic-stage-portraits { min-height: 116px; }
+.short .comic-box { padding: 17px 14px 10px; gap: 6px; }
+.short .comic-text { font-size: 14px; line-height: 1.46; }
+.short .chapter-showcase { padding: 12px 14px; gap: 9px; }
+.short .chapter-head h1 { font-size: 20px; margin-bottom: 4px; }
+.short .chapter-lines { padding: 10px 12px; gap: 7px; }
+.short .chapter-lines p { font-size: 12.5px; line-height: 1.46; }
+.short .crown-showcase { padding: 8px 10px; }
+.short .crown-card { padding: 11px 12px 10px; }
+.short .crown-head-top { margin-bottom: 7px; gap: 8px; }
+.short .crown-icon-ring { width: 34px; height: 34px; font-size: 18px; }
+.short .crown-title { font-size: 21px; margin-bottom: 6px; }
+.short .crown-stats-grid { gap: 5px; margin-bottom: 7px; }
+.short .crown-stat-plaque { padding: 4px 3px; }
+.short .crown-stat-plaque b { font-size: 15px; }
+.short .crown-epilogue-stack { gap: 6px; margin-bottom: 7px; }
+.short .crown-story-block { padding: 6px 9px; }
+.short .crown-story-block p { font-size: 11.2px; line-height: 1.4; }
+.short .crown-unlock { padding: 5px 8px; margin-bottom: 7px; font-size: 10.2px; }
+.short .crown-card .simple-btn.wide { height: 39px; font-size: 13px; }
 .short .p5-vic-hero { width: 174px; top: 48px; }
 .short .p5-vic-stats { padding-left: 76px; gap: 4px; }
 .short .p5-grade-wrap { width: 80px; height: 80px; }

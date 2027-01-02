@@ -977,7 +977,6 @@
           wasPityGuaranteed: this.wasPityGuaranteed
         };
         if (this.callbacks.onComplete) this.callbacks.onComplete(this.cards, meta);
-        this.showShelfPreview(this.packType, { pityCount: this.nextPity });
       }
     }
 
@@ -1452,6 +1451,8 @@
         this._drawPackBag(g, now, this.phase === 'tear');
       } else if (this.phase === 'rub') {
         this._drawRubCard(g, now);
+      } else if (this.phase === 'done') {
+        this._drawDoneFan(g, now);
       }
 
       for (const p of this.particles) {
@@ -1515,6 +1516,58 @@
       } else {
         drawProceduralPackFace(g, this.packType, x0, y0, pw, ph, now);
       }
+    }
+
+    _drawDoneFan(g, now) {
+      const list = Array.isArray(this.cards) ? this.cards : [];
+      if (!list.length || !host.V4Cards) return;
+      const n = list.length;
+      const isDestiny = Boolean(this.packType?.isDestinyPack);
+      const cx = this.W * 0.5;
+      const cy = this.H * 0.52;
+
+      // 暖金/国运赤金背光舞台光盘
+      g.save();
+      const rg = g.createRadialGradient(cx, cy - 8, 12, cx, cy - 8, Math.min(this.W, this.H) * 0.48);
+      rg.addColorStop(0, isDestiny ? 'rgba(255, 72, 32, 0.34)' : 'rgba(255, 212, 75, 0.28)');
+      rg.addColorStop(0.6, isDestiny ? 'rgba(230, 0, 18, 0.12)' : 'rgba(255, 168, 46, 0.09)');
+      rg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = rg;
+      g.fillRect(0, 0, this.W, this.H);
+
+      const ch = Math.min(224, this.H * (n >= 5 ? 0.62 : 0.68));
+      const cw = ch * (5 / 7);
+      const spreadX = Math.min(this.W * 0.72, (n - 1) * (n >= 5 ? 48 : 66));
+      const maxAngle = n >= 5 ? 0.24 : 0.18;
+
+      for (let i = 0; i < n; i++) {
+        const item = list[i];
+        const card = item?.card;
+        if (!card) continue;
+        const u = n === 1 ? 0 : (i / (n - 1)) * 2 - 1; // -1 .. +1
+        const x = cx + u * spreadX * 0.5;
+        const archY = Math.abs(u) * Math.abs(u) * 18;
+        const floatY = Math.sin(now * 0.003 + i * 1.1) * 3.2;
+        const angle = u * maxAngle;
+        const isDis = Boolean(card.isDisguisedCard || card.isFake);
+
+        g.save();
+        g.translate(x, cy + archY + floatY - 6);
+        g.rotate(angle);
+        g.shadowColor = isDis
+          ? (isDestiny ? 'rgba(255, 68, 34, 0.85)' : 'rgba(255, 212, 59, 0.78)')
+          : 'rgba(0, 0, 0, 0.72)';
+        g.shadowBlur = isDis ? 20 : 14;
+        const tex = host.V4Cards.renderCardTexture(card, {
+          stars: 1,
+          peelStage: isDis ? 0 : 1,
+          awakened: !isDis,
+          showAnomaly: true
+        });
+        g.drawImage(tex, -cw * 0.5, -ch * 0.5, cw, ch);
+        g.restore();
+      }
+      g.restore();
     }
 
     _drawPackBag(g, now, tearingMode) {

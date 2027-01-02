@@ -1,15 +1,14 @@
-/* 《这卡我炸定了》v7.0.0 · 华夏羁绊 · 小丑连乘 · 全链路总控引擎
+/* 《这卡我炸定了》v8.0.0 · 万古真名 · 梧桐拟音 · 全链路总控引擎
  * 核心架构：
  * 1. 《小丑牌》式 5 卡上阵席 × 五大阵营/四大定位双维羁绊 × 顶栏实时牌型跳灯面板 & 「羁绊牌型与兵书等级一览表」
  * 2. 灵魂结算演出：每拍结算「Step1 牌型亮灯 ➔ Step2 底栏 5 兄弟挨个弹跳助阵 ➔ Step3 顶栏 5 信物挨个弹跳连乘 ➔ 红蓝合体砸扣大血条」
- * 3. 「兵书策论（类《小丑牌》行星牌）」永久升级仪式 + 战后 #5 三选一（信物+兵书+贴纸）+ 沈婆婆小卖部（智能阵营盲包+5槽竹盘+信物/兵书/贴纸）
- * 4. 全 18 张华夏蒙尘真灵（12 历史人杰 + 4 传世灵宝 + 4 国运真神）真名觉醒撕假标演出 & 45 秒快对话顺滑融入阵营羁绊引导
- * 5. 四幕 12 战真实放大世界地图 + 4-1【大夏国运神匣】唯一 ⑧SSR 神佑大夏百搭封神高潮 + 390×844 / 390×660 短屏 100% 零遮挡
+ * 3. P5 质感「声音与触感调音抽屉」+ 1:1 真实物理拟音精细挂接（tap / choose / page / stamp / slap / bondStepPop）
+ * 4. 全 18 张华夏蒙尘真灵真名觉醒撕假标演出 & 四幕 12 战烟火旅程 & 4-3「万古真名 · 荣归梧桐院」大结局终章
  */
 (function () {
   'use strict';
 
-  const VERSION = '7.0.0';
+  const VERSION = '8.0.0';
   const SFX = window.V4SFX;
   const Cine = window.V4Cine;
   const Cards = window.V4Cards;
@@ -35,6 +34,7 @@
   let lastVictoryReport = null;
   let activeVictoryCounters = [];
   let tallyPopTimers = [];
+  let soundTestTimers = [];
   let scrollBannerTimer = null;
   let lastBondSignature = '';
 
@@ -110,9 +110,29 @@
     return World.formatBigNumber(n);
   }
 
-  function playP5Click() {
-    if (SFX?.p5Click) SFX.p5Click();
+  function playTapSound() {
+    if (SFX?.tap) SFX.tap();
+    else if (SFX?.p5Click) SFX.p5Click();
     else if (SFX?.clack) SFX.clack(false, 0.35);
+  }
+
+  function playP5Click() {
+    playTapSound();
+  }
+
+  function playChooseSound() {
+    if (SFX?.choose) SFX.choose();
+    else playP5Click();
+  }
+
+  function playPageSound() {
+    if (SFX?.page) SFX.page();
+    else playP5Click();
+  }
+
+  function playStampSound() {
+    if (SFX?.stamp) SFX.stamp();
+    else if (SFX?.awaken) SFX.awaken();
   }
 
   function ransomHtml(text, accentIdx) {
@@ -395,26 +415,173 @@
     if (Cine?.resize) Cine.resize();
   }
 
-  /* ==================== 音效开关 ==================== */
+  /* ==================== P5 声音与触感调音抽屉 & 音效按钮同步 ==================== */
+  function clearSoundTestTimers() {
+    while (soundTestTimers.length) {
+      clearTimeout(soundTestTimers.pop());
+    }
+  }
+
+  function getAudioPrefsSafe() {
+    const raw = (typeof SFX?.settings === 'function' ? SFX.settings() : null) || state?.sound || {};
+    const enabled = typeof SFX?.isEnabled === 'function' ? Boolean(SFX.isEnabled()) : !raw.muted;
+    const volume = Number.isFinite(Number(raw.volume))
+      ? clamp(Math.round(Number(raw.volume)), 0, 100)
+      : (enabled ? 85 : 0);
+    const muted = raw.muted !== undefined ? Boolean(raw.muted) : !enabled;
+    const tactile = raw.tactile !== undefined ? Boolean(raw.tactile) : true;
+    return { volume, muted, tactile, enabled };
+  }
+
   function syncAudioButtons() {
-    const on = SFX.isEnabled();
+    const on = typeof SFX?.isEnabled === 'function' ? Boolean(SFX.isEnabled()) : true;
     const href = on ? '#sound' : '#sound-off';
     for (const id of ['homeAudioBtn', 'mapAudioBtn']) {
       const btn = $(id);
       if (!btn) continue;
       btn.innerHTML = `<svg><use href="${href}"></use></svg>`;
-      btn.setAttribute('aria-label', on ? '关闭音效' : '开启音效');
+      btn.setAttribute('aria-label', on ? '声音与触感设置' : '声音与触感设置（已静音）');
+      btn.classList.toggle('is-muted', !on);
     }
   }
 
-  function toggleAudio() {
-    SFX.setEnabled(!SFX.isEnabled());
-    syncAudioButtons();
-    if (SFX.isEnabled()) playP5Click();
-    toast(SFX.isEnabled() ? '音效已开启' : '已静音', 1300);
+  function openSoundSettingsOverlay() {
+    clearToast();
+    clearSoundTestTimers();
+    playTapSound();
+    const initPrefs = getAudioPrefsSafe();
+
+    $('overlay').innerHTML = `<div class="layer" id="soundSettingsLayer">
+      <section class="panel sound-options" aria-label="声音与触感设置">
+        <h1>声音与触感</h1>
+        <button type="button" class="dismiss" id="ovClose" aria-label="关闭"><svg><use href="#close"></use></svg></button>
+        <p class="sound-sub">梧桐老院实录纸卡、铸铁井盖与玻璃弹珠物理拟音</p>
+
+        <div class="sound-vol-card">
+          <label for="fxLevel">
+            <span>拟音总音量</span>
+            <b id="fxReadout">${initPrefs.volume}%</b>
+          </label>
+          <input id="fxLevel" type="range" min="0" max="100" value="${initPrefs.volume}" style="--vol-pct:${initPrefs.volume}%">
+        </div>
+
+        <div class="sound-row">
+          <button type="button" id="muteAudio" aria-pressed="${String(initPrefs.enabled)}">${initPrefs.enabled ? '音效已开' : '已静音'}</button>
+          <button type="button" id="togglePulse" aria-pressed="${String(initPrefs.tactile)}">${initPrefs.tactile ? '触感震动已开' : '触感震动已关'}</button>
+        </div>
+
+        <button type="button" class="simple-btn sun wide sound-test-btn" id="soundTest">
+          <svg><use href="#sound"></use></svg>
+          <span>试听：井盖拍卡 &amp; 弹珠连跳</span>
+        </button>
+      </section>
+    </div>`;
+
+    const persistSoundPrefs = () => {
+      if (state) {
+        state.sound = getAudioPrefsSafe();
+        World.saveState(state);
+      }
+    };
+
+    const refresh = () => {
+      const prefs = getAudioPrefsSafe();
+      const on = typeof SFX?.isEnabled === 'function' ? Boolean(SFX.isEnabled()) : (!prefs.muted && prefs.volume > 0);
+      const readoutEl = $('fxReadout');
+      const sliderEl = $('fxLevel');
+      const muteEl = $('muteAudio');
+      const pulseEl = $('togglePulse');
+      const testEl = $('soundTest');
+
+      if (readoutEl) readoutEl.textContent = `${prefs.volume}%`;
+      if (sliderEl) {
+        sliderEl.value = String(prefs.volume);
+        sliderEl.style.setProperty('--vol-pct', `${prefs.volume}%`);
+      }
+      if (muteEl) {
+        muteEl.textContent = on ? '音效已开' : '已静音';
+        muteEl.setAttribute('aria-pressed', String(on));
+      }
+      if (pulseEl) {
+        pulseEl.textContent = prefs.tactile ? '触感震动已开' : '触感震动已关';
+        pulseEl.setAttribute('aria-pressed', String(Boolean(prefs.tactile)));
+      }
+      if (testEl) {
+        testEl.disabled = !on;
+      }
+      syncAudioButtons();
+    };
+
+    $('fxLevel').addEventListener('input', (e) => {
+      const val = clamp(Math.round(Number(e.target.value) || 0), 0, 100);
+      if (val > 0 && getAudioPrefsSafe().muted) {
+        SFX?.setEnabled?.(true);
+      }
+      SFX?.setLevel?.(val);
+      refresh();
+    });
+
+    $('fxLevel').addEventListener('change', () => {
+      persistSoundPrefs();
+      SFX?.tap?.();
+    });
+
+    $('muteAudio').addEventListener('click', () => {
+      const curOn = typeof SFX?.isEnabled === 'function' ? Boolean(SFX.isEnabled()) : true;
+      const nextOn = !curOn;
+      if (nextOn && getAudioPrefsSafe().volume <= 0) {
+        SFX?.setLevel?.(80);
+      }
+      SFX?.setEnabled?.(nextOn);
+      refresh();
+      persistSoundPrefs();
+      if (nextOn) playTapSound();
+    });
+
+    $('togglePulse').addEventListener('click', () => {
+      const prefs = getAudioPrefsSafe();
+      const nextTactile = !prefs.tactile;
+      SFX?.setTactile?.(nextTactile);
+      refresh();
+      persistSoundPrefs();
+      playTapSound();
+      if (nextTactile) SFX?.vibrate?.(22);
+    });
+
+    $('soundTest').addEventListener('click', () => {
+      clearSoundTestTimers();
+      SFX?.unlock?.();
+      const btn = $('soundTest');
+      if (btn) {
+        btn.classList.remove('is-testing');
+        void btn.offsetWidth;
+        btn.classList.add('is-testing');
+      }
+      SFX?.slap?.('cup', 1.15, -35);
+      soundTestTimers.push(setTimeout(() => SFX?.flip?.(1, 15), 140));
+      soundTestTimers.push(setTimeout(() => SFX?.bondStepPop?.(1, false), 270));
+      soundTestTimers.push(setTimeout(() => SFX?.bondStepPop?.(3, false), 355));
+      soundTestTimers.push(setTimeout(() => SFX?.bondStepPop?.(5, true), 445));
+      soundTestTimers.push(setTimeout(() => btn?.classList.remove('is-testing'), 600));
+    });
+
+    $('ovClose').addEventListener('click', () => {
+      clearSoundTestTimers();
+      persistSoundPrefs();
+      playTapSound();
+      closeOverlay();
+    });
+
+    refresh();
   }
 
   /* ==================== 「兵书策论」行星牌式中央升级仪式特效横幅 ==================== */
+  function clearScrollBanner() {
+    clearTimeout(scrollBannerTimer);
+    const hostEl = $('scrollBannerHost');
+    if (hostEl) hostEl.innerHTML = '';
+  }
+
   function playScrollUpgradeBanner(scrollRes) {
     if (!scrollRes || !scrollRes.ok) return;
     if (SFX?.scrollLevelUp) {
@@ -533,7 +700,7 @@
 
   function openBondCodexOverlay() {
     clearToast();
-    playP5Click();
+    playPageSound();
     const bondInfo = World.evaluateCurrentBonds(state);
     const levels = World.sanitizeBondLevels(state?.bondLevels);
     const bondCol = getBondPrimaryColor(bondInfo);
@@ -617,7 +784,7 @@
 
     // 1. 封面
     const verPill = $('homeVerPill');
-    if (verPill) verPill.textContent = `v${VERSION} · 华夏羁绊 · 小丑连乘`;
+    if (verPill) verPill.textContent = `v${VERSION} · 梧桐拟音`;
     const titleHost = $('homeRansomTitle');
     if (titleHost && !titleHost.dataset.ransomReady) {
       titleHost.innerHTML = ransomHtml('这卡我炸定了', 3);
@@ -627,7 +794,7 @@
     $('homeStartText').textContent = prog ? '继续开拍!' : '开拍!';
     $('homeSubLabel').textContent = prog
       ? `${rep.title} · ${actMeta.name} · ${crowdStr}`
-      : '凑5席华夏阵营大羁绊 · 双排叮叮叮连乘轰穿神擂';
+      : '放学后的旧井盖与无字古画 · 唯你识得华夏真名';
     $('homeResetBtn').classList.toggle('hidden', !prog);
 
     // 2. 世界大地图顶栏与底坞
@@ -705,6 +872,7 @@
 
   function applyViewSwitch(v, opts = {}) {
     if (Date.now() - toastAt > 450) clearToast();
+    clearScrollBanner();
     if (ui.view === 'battle' && v !== 'battle') {
       clearBuzzerWindow();
       clearTallyPopTimers();
@@ -779,6 +947,7 @@
 
   function closeOverlay() {
     stopVictoryCounters(false);
+    clearSoundTestTimers();
     $('overlay').innerHTML = '';
     peelRitual = null;
     battle.cutsceneActive = false;
@@ -819,7 +988,24 @@
       const total = frames.length;
       const mood = ['smug', 'cool', 'shock', 'hype', 'angry'].includes(f.mood) ? f.mood : 'cool';
       const role = f.role || 'rival';
-      const roleLabel = role === 'player' ? '穿越者' : role === 'aunt' ? '小卖部' : '对手';
+      const speakerRoleMap = {
+        '阿满': '竹马发小',
+        '小豆豆': '老院小孩',
+        '石头': '三号楼',
+        '夏燃': '梧桐院大姐头',
+        '飞仔': '后巷混混',
+        '白砚': '老鉴卡师',
+        '陆峥': '少年宫馆主',
+        '周煌': '世家少爷',
+        '夜枭': '暗庄擂主',
+        '秦岳': '省队总队长',
+        '八岐神使': '东瀛神使',
+        '冥神祭司': '荒漠神官',
+        '雷霆主神使': '苍穹主神使'
+      };
+      const roleLabel = f.roleTag || speakerRoleMap[f.speaker] || (
+        role === 'player' ? '穿越少年' : role === 'aunt' ? '梧桐雨棚' : role === 'crowd' ? '街坊伙伴' : '劲敌'
+      );
 
       if (mood === 'shock' || mood === 'angry') {
         SFX.clack(true, 0.48);
@@ -827,18 +1013,17 @@
           SFX.vibrate(18);
         }
       } else {
-        playP5Click();
+        playPageSound();
       }
 
+      const leftSpeaking = role !== 'player' && role !== 'aunt';
+      const rightSpeaking = role === 'player' || role === 'aunt';
       const leftAv = (typeof f.avatarIdx === 'number' && f.avatarIdx >= 0)
         ? f.avatarIdx
         : (typeof scene.avatarIdx === 'number' && scene.avatarIdx >= 0 ? scene.avatarIdx : 0);
-      const leftName = (role === 'rival' && f.speaker) ? f.speaker : (scene.rival || '对手');
+      const leftName = (leftSpeaking && f.speaker) ? f.speaker : (scene.rival || '对手');
       const isRightAunt = role === 'aunt';
       const rightName = isRightAunt ? '沈婆婆' : '你';
-
-      const leftSpeaking = role === 'rival';
-      const rightSpeaking = role === 'player' || role === 'aunt';
       const emoSym = getEmoSymbolForMood(mood);
 
       const leftEmoHtml = leftSpeaking && emoSym
@@ -903,8 +1088,14 @@
 
       $('comicLayer').addEventListener('click', () => {
         idx += 1;
-        if (idx >= frames.length) finish();
-        else renderFrame();
+        if (idx >= frames.length) {
+          playPageSound();
+          finish();
+        } else {
+          const nextMood = frames[idx]?.mood;
+          if (nextMood === 'shock' || nextMood === 'angry') playPageSound();
+          renderFrame();
+        }
       });
     };
 
@@ -1002,7 +1193,8 @@
     const facRole = getCardFactionRoleMeta(def, true);
     const storyMeta = Story.getTrueNameMeta?.(cardId);
     const factionTag = storyMeta?.factionLabel || `${facRole.facName}${facRole.roleName ? ` · ${facRole.roleName}` : ''}`;
-    const assistText = facRole.assistDesc ? `在席助阵：${facRole.assistDesc}` : '已归入华夏阵营羁绊!';
+    const cleanAssist = String(facRole.assistDesc || '').replace(/^助阵[：:]\s*/, '').trim();
+    const assistText = cleanAssist ? `在席助阵：${cleanAssist}` : '已归入华夏阵营羁绊!';
 
     const finishAwaken = () => {
       syncGlobalUI();
@@ -1030,7 +1222,7 @@
         fakeGradeTag: res.fakeGradeTag,
         oldAtk: res.oldChips,
         newAtk: res.newChips,
-        trueCallQuote: res.trueCallQuote,
+        trueCallQuote: storyMeta?.trueCallQuote || res.trueCallQuote,
         factionTag,
         assistText,
         cardCanvas: cardCv,
@@ -1181,7 +1373,7 @@
     World.saveState(state);
 
     if (st.isShop) {
-      playP5Click();
+      playPageSound();
       ui.returnFromShop = 'map';
       switchView('shop');
       return;
@@ -1279,7 +1471,7 @@
 
           <div class="pre-boss-hp-banner">
             <span>对手总气血（清台自动补阵追击）</span>
-            <strong>${formatNum(cfg.bossMaxHp)} HP</strong>
+            <strong>${formatNum(cfg.bossMaxHp)}</strong>
           </div>
 
           ${cfg.enemyMove ? `<div class="intent-line">
@@ -1346,7 +1538,7 @@
         btn.addEventListener('click', () => {
           const idx = Number(btn.dataset.preSlot);
           swapSlotIdx = swapSlotIdx === idx ? -1 : idx;
-          playP5Click();
+          playChooseSound();
           renderModal();
         });
       });
@@ -1365,14 +1557,14 @@
             swapSlotIdx = -1;
             justSwapped = true;
             syncBondBadgeUI(null, { forceFlash: true });
-            SFX?.bondStepPop ? SFX.bondStepPop(2, false) : playP5Click();
+            playChooseSound();
             renderModal();
           }
         });
       });
 
       $('preOpenAlbumBtn').addEventListener('click', () => {
-        playP5Click();
+        playPageSound();
         closeOverlay();
         ui.returnFromAlbum = 'map';
         switchView('album');
@@ -1394,7 +1586,10 @@
     clearTimeout(inlineBubbleTimer);
     const box = $('battleInlineDlg');
     if (!box || !data) return;
-    $('inlAvatarImg').src = rivalPortraitUrl(data.avatarIdx ?? battle.config?.avatarIdx ?? 0);
+    const isPlayerSpeaker = data.role === 'player' || data.avatarIdx === -1 || data.speaker === '你';
+    $('inlAvatarImg').src = isPlayerSpeaker
+      ? 'assets/v5-hero-victory.webp'
+      : rivalPortraitUrl(data.avatarIdx ?? battle.config?.avatarIdx ?? 0);
     $('inlSpeaker').textContent = data.speaker || battle.config?.kid || '对手';
     $('inlStepTag').textContent = opts.stepTag || data.tag || '战况';
     $('inlText').textContent = data.text || '';
@@ -1510,6 +1705,7 @@
     const launchArena = () => {
       switchView('battle', { immediate: true });
       const isTut11 = nodeId === 'n1_aman' && !state.tutorialDone;
+      battle._holdBossForTutHunter = isTut11;
       if (isTut11) {
         setBattleTutorialStep(1);
       } else {
@@ -1524,7 +1720,7 @@
       Cine.battleCutIn({
         rivalName: cfg.kid,
         rivalIdx: cfg.avatarIdx,
-        rivalTag: cfg.isRisky ? `豪赌 ×${cfg.riskyMult}` : `${cfg.code} · ${formatNum(cfg.bossMaxHp)} HP`,
+        rivalTag: cfg.isRisky ? `豪赌 ×${cfg.riskyMult}` : `${cfg.code} · 守势 ${formatNum(cfg.bossMaxHp)}`,
         slogan: cfg.act >= 4 ? '神佑大夏!' : '这卡我炸定了!'
       }).then(launchArena);
     } else {
@@ -1610,7 +1806,7 @@
         if (sim?.simulating || battle.tallyAnimating || battle.ended || battle.cutsceneActive || sim?.isHunterActive?.()) return;
         const idx = Number(btn.dataset.slot) || 0;
         state.activeSlot = idx;
-        playP5Click();
+        playChooseSound();
         const cid = state.handIds[idx];
         // 点选未觉醒华夏蒙尘卡 -> 当场触发真名破屏撕假标 & 羁绊升级闪光！
         if (cid && World.isCardDisguised(cid) && !World.isCardAwakened(state, cid)) {
@@ -2021,7 +2217,7 @@
       shotsBox.classList.remove('comeback');
       $('shotsPrefix').textContent = '猎人';
       $('shotsLeftNum').textContent = (sim.hunter.remainSec || 0).toFixed(1);
-      $('shotsUnit').textContent = 's';
+      $('shotsUnit').textContent = '秒';
     } else {
       shotsBox.classList.remove('hunter-on');
       shotsBox.classList.toggle('comeback', isComebackActive());
@@ -2065,7 +2261,7 @@
       hunterBtn.disabled = false;
       hunterBtn.classList.remove('ready');
       hunterBtn.classList.add('active');
-      hunterBtn.querySelector('.hunter-main').textContent = `★ ${(sim.hunter.remainSec || 0).toFixed(1)}s 狂轰!`;
+      hunterBtn.querySelector('.hunter-main').textContent = `★ ${(sim.hunter.remainSec || 0).toFixed(1)}秒 狂轰!`;
       $('hunterSubText').textContent = `5卡轮转 · ${sim.hunter.combo || 1}连击`;
     } else {
       const canHunter = !battle.ended && battle.qi >= 6;
@@ -2403,12 +2599,28 @@
       battle.qi = clamp(Number((battle.qi + (stats.qiGain || 0)).toFixed(2)), 0, 6);
     }
 
-    // 计算目标剩余气血
+    // 计算目标剩余气血（1-1 首战未完成教学前分段保底锁血，确保玩家完整体验：1.翘边连跳 -> 2.当面唤出真名 -> 3.满气10秒猎人！）
     let nextHp = Math.max(0, battle.bossHp - shotDmg);
-    if (battle._holdBossForTutHunter && nextHp <= 0) {
-      nextHp = 55;
-      battle._holdBossForTutHunter = false;
-      battle.qi = 6;
+    if (battle._holdBossForTutHunter) {
+      const hasUnawakenedInHand = state.handIds.some((id) => World.isCardDisguised(id) && !World.isCardAwakened(state, id));
+      if (battle.tutorialStep === 1) {
+        const floorHp1 = Math.max(260, Math.round(battle.bossMaxHp * 0.46));
+        if (nextHp < floorHp1) nextHp = floorHp1;
+      } else if (battle.tutorialStep === 2) {
+        if (hasUnawakenedInHand) {
+          const floorHpWaitAwaken = Math.max(220, Math.round(battle.bossMaxHp * 0.32));
+          if (nextHp < floorHpWaitAwaken) nextHp = floorHpWaitAwaken;
+        } else {
+          const floorHpForHunter = Math.max(120, Math.min(220, Math.round(battle.bossMaxHp * 0.16)));
+          if (nextHp < floorHpForHunter) nextHp = floorHpForHunter;
+          battle._holdBossForTutHunter = false;
+          battle.qi = 6;
+        }
+      } else if (nextHp <= 0) {
+        nextHp = 95;
+        battle._holdBossForTutHunter = false;
+        battle.qi = 6;
+      }
       sim.setBossHp(nextHp, battle.bossMaxHp);
       sim._battleEnded = false;
     } else {
@@ -2462,15 +2674,20 @@
 
       // 3. 1-1 首战 3 步教学自动推进
       if (battle.nodeId === 'n1_aman' && !state.tutorialDone) {
+        const hasUnawakened = state.handIds.some((id) => World.isCardDisguised(id) && !World.isCardAwakened(state, id));
         if (battle.tutorialStep === 1) {
           setBattleTutorialStep(2);
-          const unawkIdx = state.handIds.findIndex((id) => World.isCardDisguised(id) && !World.isCardAwakened(state, id));
-          if (unawkIdx >= 0) {
-            toast('点底部古装人像手牌，当场唤出华夏真名！', 2400);
+          if (hasUnawakened) {
+            toast('点底部发烫的古装手牌，当场唤出华夏真名！', 2400);
           }
-        } else if (battle.tutorialStep === 2 && !state.handIds.some((id) => World.isCardDisguised(id) && !World.isCardAwakened(state, id))) {
-          battle.qi = 6;
-          setBattleTutorialStep(3);
+        } else if (battle.tutorialStep === 2) {
+          if (!hasUnawakened) {
+            battle.qi = 6;
+            battle._holdBossForTutHunter = false;
+            setBattleTutorialStep(3);
+          } else {
+            toast('先点一下手牌里那张《摇扇村夫》唤出真名！', 2200);
+          }
         }
       }
 
@@ -2555,7 +2772,7 @@
     if (Cine?.allOutFinish) {
       Cine.allOutFinish({
         title: cfg.act >= 4 ? '神擂轰穿!' : '炸穿全场!',
-        sub: `${cfg.code} ${cfg.kid} · ${formatNum(cfg.bossMaxHp)} HP 击破`,
+        sub: `${cfg.code} ${cfg.kid} · ${formatNum(cfg.bossMaxHp)} 守势攻克`,
         loserLine: cfg.winLine || ''
       }).then(showPostAndSummary);
     } else {
@@ -2585,7 +2802,7 @@
       <div class="p5-vic-content">
         <div class="p5-vic-header">
           <div class="p5-vic-banner">
-            <span class="p5-vic-kicker">VICTORY // ${escapeHtml(cfg.code)} 击破</span>
+            <span class="p5-vic-kicker">战局大捷 · ${escapeHtml(cfg.code)} 攻克</span>
             <div class="p5-vic-title-wrap">${ransomHtml(`${cfg.kid}败北!`, 0)}</div>
             <div class="p5-vic-sub">${escapeHtml(cfg.winLine || '一掌定乾坤！')}</div>
           </div>
@@ -2606,8 +2823,8 @@
             <span class="p5-stat-val-box"><b class="p5-stat-num gold" id="vicMaxDmg">0</b></span>
           </div>
           <div class="p5-stat-row">
-            <span class="p5-stat-lbl">总轰破气血 / 掀卡</span>
-            <span class="p5-stat-val-box"><b class="p5-stat-num cyan">${formatNum(cfg.bossMaxHp)} HP · ${battle.flipsTotal}翻</b></span>
+            <span class="p5-stat-lbl">总破敌守势 / 掀卡</span>
+            <span class="p5-stat-val-box"><b class="p5-stat-num cyan">${formatNum(cfg.bossMaxHp)} · 掀翻 ${battle.flipsTotal} 张</b></span>
           </div>
           <div class="p5-stat-row">
             <span class="p5-stat-lbl">现场热度飙升</span>
@@ -2708,6 +2925,7 @@
         btn.addEventListener('click', () => {
           const picked = choices[Number(btn.dataset.draftIdx)];
           if (!picked) return;
+          playChooseSound();
           const res = World.applyDraftChoice(state, picked);
           if (res.needReplace) {
             openRelicReplaceOverlay(picked.relicId, () => {
@@ -2722,7 +2940,6 @@
           if (res.type === 'scroll' && res.scrollResult) {
             playScrollUpgradeBanner(res.scrollResult);
           } else {
-            SFX.perfectHit();
             toast(res.summary || '战利品已入袋！', 2200);
           }
           if (typeof onDone === 'function') onDone();
@@ -2768,8 +2985,8 @@
     $('overlay').querySelectorAll('[data-rep-idx]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.repIdx);
+        playChooseSound();
         const res = World.addRelicToTray(state, newRelicId, idx);
-        SFX.perfectHit();
         toast(`已换上「${newR.name}」（旧件折现 +${formatMoney(res.refundMao || 4)}）！`, 2300);
         if (typeof onDone === 'function') onDone();
       });
@@ -2817,12 +3034,15 @@
   }
 
   function openInterludeOverlay(inter, onDone) {
-    SFX.mapZoom();
+    clearToast();
+    clearScrollBanner();
+    SFX?.mapZoom?.();
     const linesHtml = (inter.lines || []).map((ln) => `<p>${escapeHtml(ln)}</p>`).join('');
+    const cleanBadge = String(inter.badge || '幕间烟火小憩').replace(/^#\d+\s*/, '').trim() || '幕间烟火小憩';
 
     $('overlay').innerHTML = `<div class="chapter-showcase">
       <div class="chapter-top">
-        <span class="chapter-badge">${escapeHtml(inter.badge || '#18 幕间烟火喘息')}</span>
+        <span class="chapter-badge">${escapeHtml(cleanBadge)}</span>
         <button type="button" class="comic-skip" id="interSkipBtn">跳过 <svg><use href="#skip-fwd"></use></svg></button>
       </div>
       <div class="chapter-head">
@@ -2838,7 +3058,7 @@
         state.interludesSeen.push(inter.id);
         World.saveState(state);
       }
-      playP5Click();
+      playPageSound();
       closeOverlay();
       if (typeof onDone === 'function') onDone();
     };
@@ -2848,19 +3068,67 @@
   }
 
   function openFinaleCrownOverlay(onDone) {
-    SFX?.trueNameAwaken?.('SSR');
-    $('overlay').innerHTML = `<div class="crown-showcase">
-      <section class="crown-card" style="--crown-c:#FFD43B">
-        <div class="crown-icon-ring"><svg><use href="#crown"></use></svg></div>
-        <div class="crown-ribbon">GREAT XIA DESTINY // 国运封神终章</div>
-        <h1 class="crown-title">${ransomHtml('大夏护国神主!', 0)}</h1>
-        <p class="crown-sub">全球 6,200 万直播见证！你以神佑大夏 ⑧SSR 真神百搭统领华夏千古人杰，5 席双排连乘一掌轰穿 480 万苍穹至高神擂，定大夏百年国运无双！</p>
-        <div class="crown-unlock">全 4 幕 12 战自由挑战已开放：可继续研读兵书冲刺更高羁绊等级与千万级神掌纪录！</div>
-        <button type="button" class="simple-btn gold-blaze wide" id="finaleAcceptBtn">荣耀归院 · 自由挑战!</button>
+    clearToast();
+    clearScrollBanner();
+    playStampSound();
+    const ep = Story?.FINALE_EPILOGUE || {};
+    const kicker = ep.kicker || '万古真名 · 荣归梧桐院';
+    const title = ep.title || '大夏护国神主';
+    const skyLine = ep.skyLine || ep.skyText || ep.lines?.[0] ||
+      '九天云外，雷域散尽，全球六千两百万人记住了那些沉睡千年的华夏真名；自今日起百年之内，异域诸神无敢越雷池半步。';
+    const homeLine = ep.homeLine || ep.homeText || ep.lines?.[1] ||
+      '傍晚六点半，你背着那只磨白了边的书包推开梧桐老小区铁门。红白雨棚下沈婆婆给你留好了冰镇橘子汽水，阿满蹲在旧井盖边冲你使劲招手：「哥！路灯还没亮呢，再来拍一局？」';
+    const unlockNote = ep.unlockNote || ep.note ||
+      '全四幕十二战自由切磋已开放 · 可随时回老院拆阅卡册、研读兵书，刷新属于你的神掌传奇';
+    const ctaText = ep.ctaText || ep.cta || '喝口冰汽水 · 回老院自由切磋';
+
+    const awakenedHeroes = (state?.collection || []).filter(
+      (e) => World.isCardDisguised(e.cardId) && isEntryAwakened(e.cardId, e)
+    ).length;
+    const rec = World.getCareerRecords(state);
+    const bestShot = Math.max(Number(rec.bestShotDmg) || 0, Number(battle.maxShotDmg) || 0);
+
+    $('overlay').innerHTML = `<div class="crown-showcase" id="finaleCrownLayer">
+      <section class="crown-card" style="--crown-c:#FFD43B" aria-label="${escapeHtml(kicker)}">
+        <div class="crown-head-top">
+          <div class="crown-icon-ring"><svg><use href="#crown"></use></svg></div>
+          <div class="crown-ribbon">${escapeHtml(kicker)}</div>
+        </div>
+        <h1 class="crown-title">${ransomHtml(title, 0)}</h1>
+
+        <div class="crown-stats-grid">
+          <div class="crown-stat-plaque">
+            <b>${awakenedHeroes}<small>位</small></b>
+            <span>唤醒华夏真灵</span>
+          </div>
+          <div class="crown-stat-plaque">
+            <b>${formatNum(bestShot)}</b>
+            <span>最高单掌纪录</span>
+          </div>
+          <div class="crown-stat-plaque">
+            <b>6,200万</b>
+            <span>大夏苍穹见证</span>
+          </div>
+        </div>
+
+        <div class="crown-epilogue-stack">
+          <div class="crown-story-block is-sky">
+            <span class="crown-story-tag">苍穹定鼎</span>
+            <p>${escapeHtml(skyLine)}</p>
+          </div>
+          <div class="crown-story-block is-home">
+            <span class="crown-story-tag">傍晚归院</span>
+            <p>${escapeHtml(homeLine)}</p>
+          </div>
+        </div>
+
+        <div class="crown-unlock">${escapeHtml(unlockNote)}</div>
+        <button type="button" class="simple-btn gold-blaze wide" id="finaleAcceptBtn">${escapeHtml(ctaText)}</button>
       </section>
     </div>`;
+
     $('finaleAcceptBtn').addEventListener('click', () => {
-      SFX.perfectHit();
+      playTapSound();
       closeOverlay();
       if (typeof onDone === 'function') onDone();
     });
@@ -2909,7 +3177,7 @@
             <div class="soclose-fill" style="width:${conqueredPct}%"></div>
             <div class="soclose-best" style="left:${bestPct}%"><em>最佳 ${bestPct}%</em></div>
           </div>
-          <small style="color:var(--p5-muted);font-size:10.5px">剩余 ${formatNum(battle.bossHp)} / ${formatNum(battle.bossMaxHp)} HP · 凑齐同阵营 5 席 + 兵书升级可大幅翻倍！</small>
+          <small style="color:var(--p5-muted);font-size:10.5px">还差 ${formatNum(battle.bossHp)} / ${formatNum(battle.bossMaxHp)} 气血 · 凑齐同朝将相并研读古兵书可大幅翻番！</small>
         </div>
 
         <button type="button" class="simple-btn sun instant-retry-btn" id="lossInstantRetryBtn"><svg><use href="#bolt"></use></svg> 0.3秒再拍一把!</button>
@@ -2926,7 +3194,7 @@
       startBattle(battle.nodeId, battle.isRisky, { playIntro: false, playCutIn: false });
     });
     $('lossAlbumBtn').addEventListener('click', () => {
-      playP5Click();
+      playPageSound();
       closeOverlay();
       ui.returnFromAlbum = 'map';
       switchView('album');
@@ -2944,6 +3212,8 @@
     clearToast();
     playP5Click();
     const hasPot = (state.pot?.mao || 0) > 0;
+    const prefs = getAudioPrefsSafe();
+    const audioOn = typeof SFX?.isEnabled === 'function' ? Boolean(SFX.isEnabled()) : prefs.enabled;
 
     $('overlay').innerHTML = `<div class="layer">
       <section class="panel">
@@ -2954,13 +3224,16 @@
           <button type="button" class="simple-btn" id="bmBondsBtn"><span>华夏羁绊牌型 & 兵书等级表</span><svg><use href="#scroll"></use></svg></button>
           <button type="button" class="simple-btn" id="bmRetryBtn">
             <span>重新开拍本局</span>
-            <small style="color:${hasPot ? 'var(--p5-gold)' : 'var(--p5-cyan)'}">${hasPot ? `护彩池 ${formatMoney(state.pot.mao)}` : '0.3s 瞬重开'}</small>
+            <small style="color:${hasPot ? 'var(--p5-gold)' : 'var(--p5-cyan)'}">${hasPot ? `护彩池 ${formatMoney(state.pot.mao)}` : '即刻重摆'}</small>
           </button>
           <button type="button" class="simple-btn" id="bmGuideBtn"><span>4 手法 & 双排跳表指南</span><svg><use href="#help"></use></svg></button>
           <button type="button" class="simple-btn" id="bmIntelBtn"><span>5槽传世信物 & 典故共鸣</span><svg><use href="#book"></use></svg></button>
-          <button type="button" class="simple-btn" id="bmAudioBtn"><span>音效开关：${SFX.isEnabled() ? '已开启' : '已静音'}</span></button>
+          <button type="button" class="simple-btn" id="bmAudioBtn">
+            <span>声音与触感调音</span>
+            <small style="color:${audioOn ? 'var(--p5-cyan)' : 'var(--p5-muted)'}">${audioOn ? `${prefs.volume}% · 已开启` : '已静音'}</small>
+          </button>
           <button type="button" class="simple-btn" id="bmMapBtn"><span>撤回世界大地图</span><svg><use href="#home"></use></svg></button>
-          <button type="button" class="simple-btn danger" id="bmResetSaveBtn"><span>重置全部存档 (v7.0.0)</span></button>
+          <button type="button" class="simple-btn danger" id="bmResetSaveBtn"><span>清空进度 · 重新开局</span></button>
         </div>
       </section>
     </div>`;
@@ -2970,7 +3243,7 @@
     $('bmBondsBtn').addEventListener('click', openBondCodexOverlay);
     $('bmGuideBtn').addEventListener('click', openMoveGuideOverlay);
     $('bmIntelBtn').addEventListener('click', openBattleIntelOverlay);
-    $('bmAudioBtn').addEventListener('click', () => { toggleAudio(); openBattleMenuOverlay(); });
+    $('bmAudioBtn').addEventListener('click', openSoundSettingsOverlay);
     $('bmResetSaveBtn').addEventListener('click', openResetConfirmOverlay);
 
     $('bmRetryBtn').addEventListener('click', () => {
@@ -3005,7 +3278,7 @@
 
   function openMoveGuideOverlay() {
     clearToast();
-    playP5Click();
+    playPageSound();
     $('overlay').innerHTML = `<div class="layer">
       <section class="panel">
         <h1>井盖物理破防 × 双排连乘指南</h1>
@@ -3043,7 +3316,7 @@
 
   function openBattleIntelOverlay() {
     clearToast();
-    playP5Click();
+    playPageSound();
     const equippedHtml = (state.relics || []).length
       ? (state.relics || []).map((rid, idx) => {
           const r = World.getRelicById(rid);
@@ -3129,7 +3402,7 @@
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.traySlot);
         ui.selectedTrayIdx = ui.selectedTrayIdx === idx ? -1 : idx;
-        playP5Click();
+        playChooseSound();
         if (ui.view === 'shop') renderShopView();
         else if (ui.view === 'album') renderAlbum();
       });
@@ -3221,7 +3494,7 @@
       $('openYardLidBtn')?.addEventListener('click', () => {
         const res = World.openYardIronLid(state);
         if (res.ok) {
-          SFX.awaken();
+          playStampSound();
           syncGlobalUI();
           renderShopView();
           openSecretRewardModal(res.title, res.desc);
@@ -3230,7 +3503,7 @@
       $('openShopBoxBtn')?.addEventListener('click', () => {
         const res = World.openShopIronBox(state);
         if (res.ok) {
-          SFX.awaken();
+          playStampSound();
           syncGlobalUI();
           renderShopView();
           openSecretRewardModal(res.title, res.desc);
@@ -3392,6 +3665,7 @@
       $('packDoneStrip').querySelectorAll('[data-done-card]').forEach((el) => {
         el.addEventListener('click', () => {
           const cid = el.dataset.doneCard;
+          playChooseSound();
           if (!ui.specialPackFlow && cid && World.isCardDisguised(cid) && !World.isCardAwakened(state, cid)) {
             triggerTrueNameAwakening(cid);
           }
@@ -3544,7 +3818,7 @@
   }
 
   function openPacks6OverviewModal() {
-    playP5Click();
+    playPageSound();
     const allPacks = World.getPackList();
     const rowsHtml = allPacks.map((pk, i) => {
       const opened = World.isPackPurchased(state, pk.id);
@@ -3622,7 +3896,7 @@
       $('overlay').querySelectorAll('[data-tb-card]').forEach((btn) => {
         btn.addEventListener('click', () => {
           targetId = btn.dataset.tbCard;
-          playP5Click();
+          playChooseSound();
           renderBox();
         });
       });
@@ -3631,13 +3905,14 @@
         btn.addEventListener('click', () => {
           const mid = btn.dataset.tbMod;
           if (!(state.unlockedMods || []).includes(mid)) {
+            playTapSound();
             toast('在战后三选一或沈婆婆柜台即可入手该贴纸！', 1900);
             return;
           }
           const nextMod = targetEntry?.modId === mid ? null : mid;
           World.applyModToCard(state, targetId, nextMod);
           Cards.clearTextureCache?.();
-          SFX.perfectHit();
+          playChooseSound();
           renderBox();
         });
       });
@@ -3735,14 +4010,14 @@
             const targetSlot = ui.albumSwapSlot;
             ui.albumSwapSlot = -1;
             World.equipCardToHand(state, targetSlot, cid);
-            playStepSound(targetSlot + 1, false);
+            playChooseSound();
             syncBondBadgeUI(null, { forceFlash: true });
             renderAlbum();
             const { info } = getCardDisplay(cid);
             toast(`已换上「${info.title}」至上阵槽 ${targetSlot + 1}！`, 1700);
             return;
           }
-          playP5Click();
+          playChooseSound();
           openCardDetail(cid);
         });
       });
@@ -3763,7 +4038,7 @@
     crewEl.querySelectorAll('[data-crew-slot]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const slotIdx = Number(btn.dataset.crewSlot);
-        playP5Click();
+        playChooseSound();
         ui.albumSwapSlot = ui.albumSwapSlot === slotIdx ? -1 : slotIdx;
         renderAlbum();
       });
@@ -3794,8 +4069,9 @@
       </button>`;
     }).join('');
 
-    const assistLine = !needsAwaken && facRole.assistDesc
-      ? `在席助阵词条：${facRole.assistDesc}`
+    const cleanDetailAssist = String(facRole.assistDesc || '').replace(/^助阵[：:]\s*/, '').trim();
+    const assistLine = !needsAwaken && cleanDetailAssist
+      ? `在席助阵词条：${cleanDetailAssist}`
       : (needsAwaken ? '唤出真名后解封华夏阵营羁绊与在席助阵弹跳词条！' : `${facRole.facName}同袍 · 命中羁绊时在席弹跳助分`);
 
     $('overlay').innerHTML = `<div class="layer">
@@ -3865,7 +4141,7 @@
       btn.addEventListener('click', () => {
         const slot = Number(btn.dataset.equipSlot);
         World.equipCardToHand(state, slot, cardId);
-        playStepSound(slot + 1, false);
+        playChooseSound();
         syncBondBadgeUI(null, { forceFlash: true });
         if (ui.view === 'album') renderAlbum();
         else if (ui.view === 'battle') renderHand();
@@ -3876,7 +4152,8 @@
 
   /* ==================== 战绩档案与 12 战手下败将战利品黑墙 ==================== */
   function openReputationOverlay() {
-    playP5Click();
+    clearScrollBanner();
+    playPageSound();
     const rep = World.getReputationInfo(state.reputation);
     const rec = World.getCareerRecords(state);
     const summary = World.getTrophySummary(state);
@@ -3938,16 +4215,16 @@
       </div>
     </div>`;
 
-    $('dossierCloseBtn').addEventListener('click', () => { playP5Click(); closeOverlay(); });
+    $('dossierCloseBtn').addEventListener('click', () => { playPageSound(); closeOverlay(); });
   }
 
-  /* ==================== 重置存档二次确认（独立存档键 zk.v70.p5.save） ==================== */
+  /* ==================== 重置存档二次确认 ==================== */
   function openResetConfirmOverlay() {
-    SFX.telegraphWarn();
+    SFX?.telegraphWarn?.();
     $('overlay').innerHTML = `<div class="layer"><section class="panel">
-      <h1>重置 v7.0.0 存档？</h1>
-      <button type="button" class="dismiss" id="ovClose"><svg><use href="#close"></use></svg></button>
-      <p class="card-desc">将清空独立存档（<code>zk.v70.p5.save</code>）中的全部 30 卡收录、5 席阵营羁绊、兵书等级、5 槽传世信物与四幕进度，重新体验 45 秒穿越开局。</p>
+      <h1>重新回到刚放学的午后？</h1>
+      <button type="button" class="dismiss" id="ovClose" aria-label="关闭"><svg><use href="#close"></use></svg></button>
+      <p class="card-desc">确定要清空当前书包卡册里的全部藏卡、已读古兵书、竹盘传世信物与四幕闯关记录，从沈婆婆小卖部和阿满合拆第一包重新开始吗？</p>
       <div class="btn-row">
         <button type="button" class="simple-btn" id="cancelReset">保留进度</button>
         <button type="button" class="simple-btn danger" id="confirmReset">清空重开</button>
@@ -3956,7 +4233,7 @@
     $('ovClose').addEventListener('click', () => { playP5Click(); closeOverlay(); });
     $('cancelReset').addEventListener('click', () => { playP5Click(); closeOverlay(); });
     $('confirmReset').addEventListener('click', () => {
-      playP5Click();
+      playStampSound();
       clearBuzzerWindow();
       clearTallyPopTimers();
       state = World.resetSave();
@@ -3974,14 +4251,14 @@
       syncZoomTabs('act1');
       closeOverlay();
       switchView('home');
-      toast('存档已重置为全新 v7.0.0 初始状态！', 2000);
+      toast('已回到放学后的梧桐老院，随时和阿满重新开拍！', 2200);
     });
   }
 
   /* ==================== 全局事件绑定与 60fps 主循环 ==================== */
   function bindAllEvents() {
     // 1. 封面
-    $('homeAudioBtn').addEventListener('click', toggleAudio);
+    $('homeAudioBtn').addEventListener('click', openSoundSettingsOverlay);
     $('homeResetBtn').addEventListener('click', openResetConfirmOverlay);
     $('homeStartBtn').addEventListener('click', () => {
       playP5Click();
@@ -4000,15 +4277,15 @@
 
     // 2. 世界大地图
     $('mapRepBtn').addEventListener('click', openReputationOverlay);
-    $('mapAudioBtn').addEventListener('click', toggleAudio);
+    $('mapAudioBtn').addEventListener('click', openSoundSettingsOverlay);
     $('mapHomeBtn').addEventListener('click', () => { playP5Click(); switchView('home'); });
     $('mapShopBtn').addEventListener('click', () => {
-      playP5Click();
+      playPageSound();
       ui.returnFromShop = 'map';
       switchView('shop');
     });
     $('mapAlbumBtn').addEventListener('click', () => {
-      playP5Click();
+      playPageSound();
       ui.returnFromAlbum = 'map';
       switchView('album');
     });
@@ -4043,6 +4320,7 @@
     $('hunterBtn').addEventListener('click', activateHunterMode);
     $('inlSkipTutBtn').addEventListener('click', () => {
       playP5Click();
+      battle._holdBossForTutHunter = false;
       World.fastForwardOpening(state, true);
       Cards.clearTextureCache?.();
       setBattleTutorialStep(0);
@@ -4066,7 +4344,7 @@
         World.saveState(state);
         syncGlobalUI();
       }
-      playP5Click();
+      playPageSound();
       if (ui.shopMode !== 'browse') {
         ui.shopMode = 'browse';
         renderShopView();
@@ -4111,7 +4389,7 @@
 
     // 5. 书包卡册
     const leaveAlbum = () => {
-      playP5Click();
+      playPageSound();
       ui.albumSwapSlot = -1;
       switchView(ui.returnFromAlbum || 'map');
     };
@@ -4119,13 +4397,13 @@
     $('albumGoBackBtn').addEventListener('click', leaveAlbum);
     $('albumBondPreviewBtn').addEventListener('click', openBondCodexOverlay);
     $('albumShopBtn').addEventListener('click', () => {
-      playP5Click();
+      playPageSound();
       ui.returnFromShop = 'album';
       switchView('shop');
     });
     $('albumFilterBar').querySelectorAll('.flt-tab').forEach((btn) => {
       btn.addEventListener('click', () => {
-        playP5Click();
+        playPageSound();
         setAlbumFilter(btn.dataset.filter);
       });
     });
@@ -4165,7 +4443,8 @@
     await Cards.loadImages('../web/assets/');
     Cards.preloadCardArts?.();
     Packs.preloadPackArts?.();
-    SFX.load('../web/assets/');
+    await (SFX?.load?.() || Promise.resolve());
+    syncAudioButtons();
 
     sim = new Phys.TableSim($('field'), { onShotSettled: handleShotSettled });
     mapRenderer = new MapRendererCtor($('mapCanvas'), {
@@ -4255,7 +4534,9 @@
       openLossOverlay,
       openCardDetail,
       openBattleIntelOverlay,
-      openPacks6OverviewModal
+      openPacks6OverviewModal,
+      openSoundSettingsOverlay,
+      openFinaleCrownOverlay
     };
 
     switchView('home', { immediate: true });

@@ -1,12 +1,13 @@
-/* 《这卡我炸定了》v7.0.0 · 华夏羁绊 · 小丑连乘
+/* 《这卡我炸定了》v8.0.0 · 万古真名 · 梧桐拟音
  * 世界状态机、5 卡上阵席 × 阵营/定位双维羁绊、6 卷兵书策论等级成长、
  * 四幕 12 战真实缩放地图、6 包智能阵营倾向高珍惜盲包、18 张华夏蒙尘卡真名觉醒、
- * 5 槽左加右乘传世信物、#18 烟火喘息与 #19 开图彩蛋
+ * 5 槽左加右乘传世信物、幕间烟火小憩与老院隐藏秘宝
  * 挂载：window.V4World / globalThis.V4World
  */
 (function (host) {
   'use strict';
 
+  const VERSION = '8.0.0';
   const SAVE_KEY = 'zk.v70.p5.save';
   const SAVE_VERSION = 7;
 
@@ -37,10 +38,10 @@
   /* ==================== P5 战后评级体系 & 生涯纪录配置 ==================== */
   const GRADE_ORDER = ['B', 'A', 'S', 'S+'];
   const BATTLE_GRADES = {
-    'S+': { id: 'S+', rank: 4, label: '炸穿神掌', sub: 'ALL-OUT PERFECTION', color: '#ffd43b', accent: '#e60012' },
-    'S':  { id: 'S',  rank: 3, label: '绝杀破阵', sub: 'SHOWTIME CLEAR',     color: '#ff5533', accent: '#e60012' },
-    'A':  { id: 'A',  rank: 2, label: '名震四座', sub: 'CLEAN KNOCKOUT',     color: '#3ce8d5', accent: '#12151c' },
-    'B':  { id: 'B',  rank: 1, label: '稳健过关', sub: 'STAGE CLEARED',      color: '#cfd6e2', accent: '#232834' }
+    'S+': { id: 'S+', rank: 4, label: '炸穿神掌', sub: '神掌绝响 · 满堂喝彩', color: '#ffd43b', accent: '#e60012' },
+    'S':  { id: 'S',  rank: 3, label: '绝杀破阵', sub: '势如破竹 · 干净利落', color: '#ff5533', accent: '#e60012' },
+    'A':  { id: 'A',  rank: 2, label: '名震四座', sub: '掀翻全场 · 街坊叫好', color: '#3ce8d5', accent: '#12151c' },
+    'B':  { id: 'B',  rank: 1, label: '稳健过关', sub: '稳扎稳打 · 拿下此局', color: '#cfd6e2', accent: '#232834' }
   };
 
   const RECORD_LABELS = {
@@ -346,13 +347,13 @@
 
   /* ==================== 7 阶声望头衔与直播围观热度 ==================== */
   const REPUTATION_RANKS = [
-    { level: 0, min: 0,   title: '井盖穿越客', badge: '初识灵砂', crowdMin: 5,        crowdLabel: '院口5人围观',   desc: '刚穿来平行世界三天，全院只有你认得《摇扇村夫》是卧龙诸葛亮。' },
-    { level: 1, min: 18,  title: '老院破标手', badge: '名将初鸣', crowdMin: 18,       crowdLabel: '三号楼围满',    desc: '诸葛亮真名金光震傻阿满，三号楼石头带人堵井盖抢卡了！' },
-    { level: 2, min: 45,  title: '梧桐大当家', badge: '制霸老院', crowdMin: 120,      crowdLabel: '百人篮球场',    desc: '掀翻夏燃称霸梧桐老小区，拿着磁石扳手踏出北门！' },
-    { level: 3, min: 110, title: '青藤街区王', badge: '无双统帅', crowdMin: 450,      crowdLabel: '少年宫450看台', desc: '白砚鉴卡手抖、陆峥赠奇物匣，韩信项羽吕布威震整条老街！' },
-    { level: 4, min: 220, title: '江城省赛黑马', badge: '霸王碎镜', crowdMin: 8500,   crowdLabel: '全城8500热议',  desc: '一掌拍碎世家少爷周煌四头 PR 黄金战狮，杀入万人省体总决赛！' },
-    { level: 5, min: 360, title: '人间联赛总冠', badge: '国运主将', crowdMin: 28000,  crowdLabel: '省体2.8万欢呼', desc: '以千古人杰登顶人间天花板，接过秦岳手中的大夏国运出征旗！' },
-    { level: 6, min: 520, title: '大夏护国神主', badge: '万古真名', crowdMin: 62000000, crowdLabel: '6200万全球直播', desc: '开启大夏国运神匣唤出 ⑧SSR 华夏真神，一掌轰穿苍穹定百年国运！' }
+    { level: 0, min: 0,   title: '井盖穿越客', badge: '初识灵砂', crowdMin: 5,        crowdLabel: '院口5人围观',   desc: '刚来这方平行世界三天，整座梧桐院只有你认得那张《摇扇村夫》画的是卧龙诸葛亮。' },
+    { level: 1, min: 18,  title: '老院破标手', badge: '名将初鸣', crowdMin: 18,       crowdLabel: '三号楼围满',    desc: '旧井盖上一声卧龙真名震懵阿满，连三号楼石头都抱来厚字典堵在树荫下要见识！' },
+    { level: 2, min: 45,  title: '梧桐大当家', badge: '制霸老院', crowdMin: 120,      crowdLabel: '百人篮球场',    desc: '傍晚篮球场赢下大姐头夏燃，揣着她送的磁石扳手，昂首迈出梧桐老院北门！' },
+    { level: 3, min: 110, title: '青藤街区王', badge: '无双统帅', crowdMin: 450,      crowdLabel: '少年宫450看台', desc: '文具街白砚老先生手抖叹服、少年宫陆峥馆主赠匣相送，整条青藤街都在传你的古画名将！' },
+    { level: 4, min: 220, title: '江城省赛黑马', badge: '霸王碎镜', crowdMin: 8500,   crowdLabel: '全城8500热议',  desc: '一掌掀翻世家少爷周煌的四头黄金战狮，从江滩暗庄一路杀进万人省体总决赛！' },
+    { level: 5, min: 360, title: '人间联赛总冠', badge: '国运主将', crowdMin: 28000,  crowdLabel: '省体2.8万欢呼', desc: '凭历朝千古将相登顶省体总擂，从总队长秦岳手中郑重接过大夏出征战旗！' },
+    { level: 6, min: 520, title: '大夏护国神主', badge: '万古真名', crowdMin: 62000000, crowdLabel: '6200万全球直播', desc: '九天云擂之上唤出沉睡千年的华夏远古真神，定鼎百年国运，傍晚背着旧书包荣归梧桐院！' }
   ];
 
   function getReputationInfo(rep = 0) {
@@ -386,10 +387,10 @@
       place: '梧桐老小区 · 旧井盖',
       stageName: '翘边灌风 · 真名首秀',
       kid: '阿满',
-      kidTitle: '合拆盲包的竹马发小',
+      kidTitle: '蹲井盖的竹马发小',
       avatarIdx: 0,
       portrait: getRivalPortrait(0),
-      bossMaxHp: 260,
+      bossMaxHp: 1200,
       shots: 5,
       rewardMao: 8,
       rewardRep: 20,
@@ -399,10 +400,10 @@
       y: 0.83,
       defaultStyle: 'cup',
       requiresNodes: [],
-      unlockRewardText: '掌握翘边物理 × 真名破标 × 10秒猎人时刻',
-      intro: '阿满憋笑晃着《重甲铁熊》：「拿张 N 级摇扇村夫？我教你咋拍翘边！」',
-      clearedLine: '阿满：「哥，石头听说你 N 卡炸金光，带人堵三号楼了！」',
-      shortcutHint: '瞄准翘边灌风掀翻前排，点选诸葛亮唤出真名轰飞铁熊！'
+      unlockRewardText: '掌握翘边灌风 × 呼唤真名 × 猎人时刻连拍',
+      intro: '阿满憋着笑晃了晃手里的《重甲铁熊》：「攥张灰扑扑的摇扇村夫？蹲好喽，我手把手教你咋拍翘边！」',
+      clearedLine: '阿满揉着眼直咽口水：「哥，三号楼石头听说你旧画炸金光，抱着厚字典堵在树荫下啦！」',
+      shortcutHint: '按住下半屏拉线瞄准纸卡翘边灌风，点选古装书生唤出真名，一掌掀翻铁熊！'
     },
     {
       id: 'kiosk',
@@ -414,7 +415,7 @@
       name: '沈婆婆小卖部',
       shortName: '小卖部',
       place: '梧桐老小区 · 沈婆婆小卖部',
-      stageName: '限购珍藏包 · 5槽旧物盘',
+      stageName: '限购珍藏包 · 传世旧物盘',
       kid: '沈婆婆',
       kidTitle: '红白雨棚守店老人',
       avatarIdx: -1,
@@ -427,10 +428,10 @@
       x: 0.52,
       y: 0.80,
       requiresNodes: [],
-      unlockRewardText: '限购 1/1 高珍惜灵砂包 · 5 槽左加右乘压桌旧物竹盘',
-      intro: '沈婆婆擦着玻璃柜：「压箱底的珍藏盲包全院就一包，攒够零花钱再来撕！」',
-      clearedLine: '沈婆婆：「左摆加倍率旧物、右摆独立乘旧物，掌力翻几番！」',
-      shortcutHint: '每款珍藏卡包全档限购 1 包，张张不重复！'
+      unlockRewardText: '限购珍藏盲包 · 古兵书策论 · 传世信物竹盘',
+      intro: '沈婆婆拿绒布擦着玻璃柜台：「铁盒里压箱底的盲包全院独一份，攒够零花钱再来慢点撕！」',
+      clearedLine: '沈婆婆眯眼笑：「竹盘里的老物件讲先后，垫底劲的摆左边，压轴翻番的重器压右边！」',
+      shortcutHint: '每款珍藏盲包全流程限购 1 包，张张不重样，优先开出同路数老将！'
     },
     {
       id: 'n1_shitou',
@@ -444,10 +445,10 @@
       place: '梧桐老小区 · 三号楼树荫',
       stageName: '厚卡叠压阵',
       kid: '石头',
-      kidTitle: '三号楼厚甲恶霸',
+      kidTitle: '三号楼厚卡小霸王',
       avatarIdx: 1,
       portrait: getRivalPortrait(1),
-      bossMaxHp: 650,
+      bossMaxHp: 2200,
       shots: 5,
       rewardMao: 10,
       rewardRep: 24,
@@ -458,10 +459,10 @@
       defaultStyle: 'knuckle',
       requiresNodes: ['n1_aman'],
       lockHint: '先在 1-1 旧井盖赢下发小阿满',
-      unlockRewardText: '攒够 1元5毛 可回小卖部买【第2包·老院珍藏包】！',
-      intro: '石头堵住楼口：「听说你那张怪书生卡邪门得很？赢不了我厚龟叠阵就交出来！」',
-      clearedLine: '石头挠头让路：「夏燃姐在篮球场挂战帖点你名了！」',
-      shortcutHint: '先切「扣角」撬起厚卡大翘口，再用拱掌旋风一举掀翻！'
+      unlockRewardText: '攒够 1元5毛 可回小卖部买【老院珍藏包】！',
+      intro: '石头拿新华字典压平卡角堵在树荫下：「听说你那张书生画邪门？掀不动我双层厚龟阵就留下！」',
+      clearedLine: '石头挠着后脑勺让开道：「服了服了……篮球场夏燃姐刚拍完球，挂牌点名要会会你！」',
+      shortcutHint: '厚壳卡贴地沉，先切「扣角」砸出大翘口，再换「拱掌」灌风一锅端！'
     },
     {
       id: 'n1_xiaran',
@@ -476,10 +477,10 @@
       place: '梧桐老小区 · 傍晚篮球场',
       stageName: '老院头号牌手战',
       kid: '夏燃',
-      kidTitle: '老院大姐头 · Act 1 BOSS',
+      kidTitle: '梧桐院大姐头',
       avatarIdx: 2,
       portrait: getRivalPortrait(2),
-      bossMaxHp: 1800,
+      bossMaxHp: 3600,
       shots: 5,
       rewardMao: 18,
       rewardRep: 42,
@@ -493,13 +494,13 @@
       unlocksAct: 2,
       dropsTool: 'magnetWrench',
       interludeId: 'interlude_act1_soda',
-      unlockRewardText: '获【磁石扳手】(扣角+5°&撬老院铁井盖) · 放大解锁青藤老街区！',
-      intro: '夏燃踩着球场中圈：「全院小孩都看着！接住我狂飙风狼阵，老院老大归你！」',
-      clearedLine: '夏燃潇洒挥手：「北门替你推开啦，拿磁石扳手去撬院里重铁井盖看看！」',
-      shortcutHint: '提前掀翻红框蓄力阵眼破招(+2倍率&+1.5气)，满6格开10秒猎人轰穿！'
+      unlockRewardText: '获【磁石扳手】(扣角撬边更猛 & 可撬老院重铁井盖) · 解锁青藤老街区！',
+      intro: '夏燃单脚踩着篮球场中圈：「全院小孩都趴铁丝网看着呢！接住我这阵风狼，梧桐院头把交椅归你！」',
+      clearedLine: '夏燃爽快抛来磁石扳手：「老院北门替你推开啦，去撬院里那口生锈重铁井盖试试，里头有老辈留的宝贝！」',
+      shortcutHint: '盯紧红框蓄力阵眼卡，提前掀翻它破招涨气，攒满气势开猎人时刻一口气清场！'
     },
 
-    // ---------- Act 2 · 青藤老街区 (2km 视野) ----------
+    // ---------- 第二幕 · 青藤老街区 (2km 视野) ----------
     {
       id: 'n2_feizai',
       act: 2,
@@ -512,10 +513,10 @@
       place: '青藤老街区 · 实验小学后巷',
       stageName: '跨街护短 · 四角散阵',
       kid: '飞仔',
-      kidTitle: '跨街抢卡混混',
+      kidTitle: '后巷截道混混',
       avatarIdx: 4,
       portrait: getRivalPortrait(4),
-      bossMaxHp: 4500,
+      bossMaxHp: 5600,
       shots: 5,
       rewardMao: 22,
       rewardRep: 38,
@@ -525,11 +526,11 @@
       y: 0.53,
       defaultStyle: 'throw',
       requiresNodes: ['n1_xiaran'],
-      lockHint: '先在 1-3 篮球场击败夏燃踏出老小区',
-      unlockRewardText: '夺回小豆豆被抢的卡 · 小卖部解锁【第3包·街区火漆包(3元)】',
-      intro: '飞仔晃着抢来的卡袋冷笑：「老小区土老大还敢替小鬼出头？破我后巷散阵再说！」',
-      clearedLine: '飞仔老实鞠躬：「卡全还小豆豆了！文具街白砚大师刚给您发了火漆函！」',
-      shortcutHint: '用「飞卡·留场」甩桩上桌，下一拍扫过触发二段连弹与油火爆破！'
+      lockHint: '先在 1-3 篮球场赢下夏燃踏出老小区',
+      unlockRewardText: '夺回小豆豆被抢的卡 · 小卖部上架【街区火漆包(3元)】',
+      intro: '飞仔掂着抢来的卡袋歪嘴笑：「梧桐院来的土包子也敢替小孩出头？四角隔这么远，看你咋一掌拍两张！」',
+      clearedLine: '飞仔双手把卡袋奉还小豆豆：「大哥手劲太猛了！文具街白砚老先生刚托人给您递了火漆帖！」',
+      shortcutHint: '四角散阵够不着？切「飞卡」甩张卡留在场上当跳板，下一掌擦着跳板连弹带炸！'
     },
     {
       id: 'n2_baiyan',
@@ -543,7 +544,7 @@
       place: '青藤老街区 · 文具街鉴卡铺',
       stageName: '火漆验画 · 双水池膜阵',
       kid: '白砚',
-      kidTitle: '青藤首席鉴卡师',
+      kidTitle: '青藤街老鉴卡师',
       avatarIdx: 5,
       portrait: getRivalPortrait(5),
       bossMaxHp: 11000,
@@ -557,10 +558,10 @@
       defaultStyle: 'slice',
       requiresNodes: ['n2_feizai'],
       lockHint: '先在 2-1 实验小学后巷替小豆豆教训飞仔',
-      unlockRewardText: '震服首席鉴卡师 · 引出少年宫馆主决战请柬',
-      intro: '白砚推正放大镜：「无字古装人像岂能胜过白银紫电龙？过我双水池覆膜阵验真伪！」',
-      clearedLine: '白砚手抖叹服：「这古画英魂气吞山河，老夫看走眼三十年啊！」',
-      shortcutHint: '覆膜卡在水洼吸地极紧，用「斜切」铲底或雷系卡导电一串全掀！'
+      unlockRewardText: '折服老街鉴卡师 · 引出少年宫馆主决战请柬',
+      intro: '白砚扶正铜框放大镜：「无字旧画也敢上台面？老夫两汪水洼吸死亮膜卡，蛮力拱掌连边都吹不起！」',
+      clearedLine: '白砚镜片起了一层白雾，声音发颤：「同朝将相气脉相连……原来是一整部失传古谱被拆散当废画卖了！」',
+      shortcutHint: '亮膜卡沾水吸地极紧，切「斜切」贴地铲底，或派雷系名将入水通电一串全掀！'
     },
     {
       id: 'n2_luzheng',
@@ -575,7 +576,7 @@
       place: '青藤老街区 · 少年宫圆顶擂',
       stageName: '老街区代表决胜战',
       kid: '陆峥',
-      kidTitle: '少年宫馆主 · Act 2 BOSS',
+      kidTitle: '少年宫馆主',
       avatarIdx: 8,
       portrait: getRivalPortrait(8),
       bossMaxHp: 26000,
@@ -593,13 +594,13 @@
       dropsTool: 'voltCutter',
       giftsPack: 'pack4_curio',
       interludeId: 'interlude_act2_bbq',
-      unlockRewardText: '首通获赠【第4包·馆主奇物匣】+【紫电裁卡刀】· 跨江进军省赛馆！',
-      intro: '陆峥立于四百看台中央：「赢下我这玄铁水油双阵眼，青藤省赛席位与古董奇物匣归你！」',
-      clearedLine: '陆峥抱拳相送：「名将配神驹灵宝，去江城省赛狠狠打那些世家的脸吧！」',
-      shortcutHint: '左加右乘排好压桌旧物，攒满6格气开10秒猎人轰破 26,000 HP！'
+      unlockRewardText: '首通获赠【馆主奇物匣】+【紫电裁卡刀】· 跨江进军省赛馆！',
+      intro: '陆峥站在少年宫圆顶擂台中央：「左水右油玄铁巨犀镇阵，赢下这一局，青藤街代表席位与馆藏奇物匣归你！」',
+      clearedLine: '陆峥双手奉上奇物木匣：「好一派千古将相风骨！跨过江城大桥，替老街去省赛挫挫那些世家的锐气！」',
+      shortcutHint: '竹盘老物件按先垫底、后翻番摆顺，凑齐同朝将相借劲，开猎人时刻一举破擂！'
     },
 
-    // ---------- Act 3 · 江城省市赛馆 (30km 视野) ----------
+    // ---------- 第三幕 · 江城省市赛馆 (30km 视野) ----------
     {
       id: 'n3_zhouhuang',
       act: 3,
@@ -612,7 +613,7 @@
       place: '江城省市赛馆 · 省城世家卡盟',
       stageName: '四金狮看脸门面阵',
       kid: '周煌',
-      kidTitle: '豪门世家少爷',
+      kidTitle: '省城世家少爷',
       avatarIdx: 6,
       portrait: getRivalPortrait(6),
       bossMaxHp: 75000,
@@ -625,11 +626,11 @@
       y: 0.36,
       defaultStyle: 'knuckle',
       requiresNodes: ['n2_luzheng'],
-      lockHint: '先在 2-3 少年宫击败馆主陆峥晋级省赛',
-      unlockRewardText: '一掌拍碎世家看脸傲慢 · 小卖部解锁【第5包·省赛黑金包(6元)】',
-      intro: '周煌甩出支票冷笑：「五百块买你那张重瞳伤卒当垫脚石！不卖？四头 PR 黄金战狮碾碎你！」',
-      clearedLine: '周煌捂着碎裂的金丝眼镜发抖：「那、那到底是什么千古霸王？！」',
-      shortcutHint: '项羽无视厚卡叠压 + 赤兔/吕布或诸葛亮+芭蕉扇典故共鸣(×2.2)一掌碎金狮！'
+      lockHint: '先在 2-3 少年宫赢下馆主陆峥晋级省赛',
+      unlockRewardText: '一掌震碎世家傲慢 · 小卖部上架【省赛黑金包(6元)】',
+      intro: '周煌夹着支票轻蔑冷笑：「五百块买你那张重瞳旧画当垫脚石！不卖？四头黄金战狮直接把你碾出省城！」',
+      clearedLine: '周煌捂着裂开一道缝的金丝眼镜倒退半步：「不可能……区区无字旧画，哪来这等盖世霸王？！」',
+      shortcutHint: '猛将重掌专破四狮厚甲，名将配齐专属神驹灵宝更能激发出惊天动地的典故威势！'
     },
     {
       id: 'n3_yexiao',
@@ -641,9 +642,9 @@
       name: '地下黑金改装擂',
       shortName: '3-2 夜枭',
       place: '江城省市赛馆 · 地下黑金改装擂',
-      stageName: '省决赛前夜赌局',
+      stageName: '省决赛前夜暗庄局',
       kid: '夜枭',
-      kidTitle: '地下黑金擂主',
+      kidTitle: '江滩暗庄擂主',
       avatarIdx: 3,
       portrait: getRivalPortrait(3),
       bossMaxHp: 180000,
@@ -657,10 +658,10 @@
       defaultStyle: 'slice',
       requiresNodes: ['n3_zhouhuang'],
       lockHint: '先在 3-1 击溃省城世家少爷周煌',
-      unlockRewardText: '赢取丰厚黑金赏金 · 买齐【第5包·省赛黑金包】与5槽旧物！',
-      intro: '夜枭把黑金筹码推上井盖：「决赛前夜敢来地下擂？破不了我裂空火雷阵，彩池全留下！」',
-      clearedLine: '夜枭摘帽致敬：「名将配仙家灵宝……明天万人省体总冠军非你莫属！」',
-      shortcutHint: '右排挂上独立乘区旧物（粉笔/磁铁/爆竹/护腕），单拍轻松飙上十万伤！'
+      unlockRewardText: '赢取丰厚赏金 · 备齐【省赛黑金包】与满盘传世信物！',
+      intro: '夜枭压低帽檐将黑金筹码推上井盖：「省决赛前夜敢闯江滩暗庄？水雷火油双杀阵，输了连胜彩池全留下！」',
+      clearedLine: '夜枭摘下礼帽将满盘筹码推向你：「将星满堂、灵宝护身……明天的万人省体总冠军，我押你赢！」',
+      shortcutHint: '竹盘右边摆上翻番重器（东风令、背水印、破阵鼓或玉玺角），引爆油火电弧单掌破十万！'
     },
     {
       id: 'n3_qinyue',
@@ -675,7 +676,7 @@
       place: '江城省市赛馆 · 万人省体总擂',
       stageName: '人间赛场总冠军战',
       kid: '秦岳',
-      kidTitle: '省队总队长 · Act 3 BOSS',
+      kidTitle: '大夏省队总队长',
       avatarIdx: 7,
       portrait: getRivalPortrait(7),
       bossMaxHp: 380000,
@@ -691,13 +692,13 @@
       lockHint: '先闯过 3-2 地下黑金改装擂夜枭',
       unlocksAct: 4,
       interludeId: 'interlude_act3_tangyuan',
-      unlockRewardText: '登顶人间总冠军 · 接过大夏国运出征旗 · 冲上【云端国运天擂】！',
-      intro: '秦岳手擎国运战旗：「两万八千观众见证！用你的华夏人杰击败我，扛起大夏国运大旗！」',
-      clearedLine: '秦岳郑重交旗：「人间赛场已无敌手——去云端天擂迎战外域诸神吧！」',
-      shortcutHint: '配齐5槽左加右乘旧物 + 名将灵宝共鸣 + 10秒猎人轰穿 38万 HP！'
+      unlockRewardText: '登顶人间总冠军 · 接过大夏出征战旗 · 踏上【云端国运天擂】！',
+      intro: '秦岳手擎大夏出征战旗立于万人看台前：「两万八千人看着！用你的华夏名将堂堂正正赢下我，接过这面国运大旗！」',
+      clearedLine: '秦岳双手郑重将战旗交到你掌心：「人间赛场已无敌手——去九天云端，让外域诸神听听华夏的名字！」',
+      shortcutHint: '读透古兵书厚植阵营底气，排好竹盘重器与同朝满编将相，猎人时刻十秒轰穿总擂！'
     },
 
-    // ---------- Act 4 · 云端国运天擂 (苍穹视野 · 6,200万全球直播) ----------
+    // ---------- 第四幕 · 云端国运天擂 (苍穹视野 · 6,200万全球直播) ----------
     {
       id: 'n4_yamata',
       act: 4,
@@ -710,7 +711,7 @@
       place: '云端国运天擂 · 东瀛黑潮神擂',
       stageName: '神匣解封 · 真神首战',
       kid: '八岐神使',
-      kidTitle: '东瀛妖神代行人',
+      kidTitle: '东瀛黑潮神使',
       avatarIdx: 9,
       portrait: getRivalPortrait(9),
       bossMaxHp: 850000,
@@ -725,10 +726,10 @@
       requiresNodes: ['n3_qinyue'],
       lockHint: '先在 3-3 万人省体总擂夺冠接过国运战旗',
       triggersDestinyBox: true,
-      unlockRewardText: '现场开启【第6包·大夏国运神匣】· 全游唯一 ⑧SSR 华夏真神降世！',
-      intro: '八岐神使狂笑：「大夏只有凡人古装武将，毫无远古真神底蕴！跪在八岐黑潮下吧！」',
-      clearedLine: '八岐神使瘫跪神擂：「齐天大圣……哪吒……大夏竟藏着如此恐怖的远古真神？！」',
-      shortcutHint: '⑧SSR 真神底劲 650 + 芭蕉扇/八卦炉/风火轮共鸣(×2.4~×2.5)，一掌几十万！'
+      unlockRewardText: '当场开启【大夏国运神匣】· 四位华夏远古真神齐聚降世！',
+      intro: '八岐神使立于黑云之上狂笑：「大夏只有凡人古将，哪来远古真神？在八首黑潮里连同国运一起沉没吧！」',
+      clearedLine: '八岐神使瘫跪在崩裂的云擂边：「齐天大圣……三坛海会大神……大夏神明竟一直藏在那些无字古画里？！」',
+      shortcutHint: '华夏远古真神降世自动统领场上同朝将士，人神合阵配仙家灵宝，一掌横扫黑潮！'
     },
     {
       id: 'n4_anubis',
@@ -742,7 +743,7 @@
       place: '云端国运天擂 · 沙漠方尖神擂',
       stageName: '黄金方尖三叠神阵',
       kid: '冥神祭司',
-      kidTitle: '沙漠冥域神官',
+      kidTitle: '荒漠冥域神官',
       avatarIdx: 9,
       portrait: getRivalPortrait(9),
       bossMaxHp: 2100000,
@@ -756,10 +757,10 @@
       defaultStyle: 'knuckle',
       requiresNodes: ['n4_yamata'],
       lockHint: '先在 4-1 东瀛黑潮神擂镇压八岐神使',
-      unlockRewardText: '轰碎沙漠冥神方尖阵 · 挺进苍穹至高决胜擂！',
-      intro: '冥神祭司高举权杖：「黄金方尖三叠神阵重逾万钧，看你的东方神明如何撼动！」',
-      clearedLine: '冥神祭司权杖崩裂：「法天象地、三昧真火……东方神系不可力敌！」',
-      shortcutHint: '大圣/刑天无视神明重力叠压，配合右排乘区旧物一拍破百万！'
+      unlockRewardText: '轰碎荒漠黄金方尖阵 · 挺进苍穹至高决胜擂！',
+      intro: '冥神祭司高举黄金权杖：「三层黄金方尖神阵重若泰山，凭你们东方神明也想一掌掀动？」',
+      clearedLine: '冥神祭司手中权杖寸寸碎裂：「法天象地、战意冲霄……东方古老神系竟不可力敌！」',
+      shortcutHint: '真神重掌无惧三层叠压，先用扣角震松黄金方尖塔，再携满堂将神一击荡平！'
     },
     {
       id: 'n4_thor',
@@ -775,7 +776,7 @@
       place: '云端国运天擂 · 苍穹至高神擂',
       stageName: '大夏百年国运终局战',
       kid: '雷霆主神使',
-      kidTitle: '外域至高神座 · 终局 BOSS',
+      kidTitle: '苍穹至高主神使',
       avatarIdx: 9,
       portrait: getRivalPortrait(9),
       bossMaxHp: 4800000,
@@ -789,10 +790,10 @@
       defaultStyle: 'cup',
       requiresNodes: ['n4_anubis'],
       lockHint: '先在 4-2 沙漠方尖神擂击溃冥神祭司',
-      unlockRewardText: '轰出 500万~1000万+ 终局神掌 · 定大夏百年国运无双！',
-      intro: '雷霆主神使俯瞰苍穹：「六千两百万生灵瞩目！接下万神雷霆终阵，定大夏百年国运！」',
-      clearedLine: '苍穹裂隙金光万丈——华夏真名响彻寰宇，大夏国运鼎盛百年！',
-      shortcutHint: '5席配齐 ⑧SSR 真神百搭统领华夏名将 + 5槽左加右乘传世信物，10秒猎人轰穿 480万 HP！'
+      unlockRewardText: '一掌轰穿漫天雷域 · 定鼎大夏百年国运，傍晚荣归梧桐院！',
+      intro: '雷霆主神使俯瞰万丈云海：「全球六千两百万人屏息见证！接下这漫天雷域终阵，定你大夏百年兴衰！」',
+      clearedLine: '漫天黑云被金红掌风一扫而空——沉睡千年的华夏真名响彻寰宇，大夏百年国运自此稳如磐石！',
+      shortcutHint: '人神合阵集齐同朝名将与华夏真神，竹盘传世重器火力全开，轰出定鼎苍穹的终局一掌！'
     }
   ];
 
@@ -832,10 +833,10 @@
       puddles: [],
       oilSpots: [],
       enemyMove: null,
-      introSafe: '阿满：「看我前排卡翘边没？按住下半屏拉线瞄翘边灌风！」',
-      introRisky: '阿满：「豪赌少 1 拍多押一头铁熊？赢了赏金翻 2.5 倍！」',
-      winSafe: '阿满目瞪口呆看着满天金光：「N 级村夫真炸出历史名将了？！」',
-      winRisky: '豪赌少一拍照样清台轰穿，阿满彻底跪服！',
+      introSafe: '阿满：「看见前排卡翘起来的角没？按住下半屏拉线瞄着翘边灌风！」',
+      introRisky: '阿满：「豪赌少 1 拍多押一头铁熊？赢了赏金翻倍归你！」',
+      winSafe: '阿满蹲在井盖边目瞪口呆：「灰扑扑的摇扇村夫，真让你喊出千古名将啦？！」',
+      winRisky: '豪赌少一拍照样清台掀穿，阿满蹲在井盖边彻底服气！',
       cards: [
         { cardId: 'b01_sparrow', x: -64, y: -26, angle: -0.16, curls: [6, 24, 6, 4], mat: 'thin' },
         { cardId: 'b04_bear',    x: 58,  y: -18, angle: 0.20,  curls: [4, 6, 8, 22], mat: 'thick' },
@@ -975,9 +976,9 @@
       puddles: [],
       oilSpots: [{ x: 0, y: 0, rx: 88, ry: 58, rot: -0.12 }],
       enemyMove: { move: 'armor', turns: 2, name: '金狮狂吼', desc: '2 拍后四金狮重甲加固！' },
-      introSafe: '周煌：「睁大狗眼看清楚——整整四张『④PR 黄金战狮』豪门满配阵！」',
-      introRisky: '周煌：「还敢豪赌少 1 拍？输了把你所有古画卡全跪着献上来！」',
-      winSafe: '霸王神威一掌轰飞四头黄金战狮，周煌金丝眼镜当场震碎！',
+      introSafe: '周煌冷笑拍桌：「睁大眼看清楚——整整四头黄金战狮，世家满配重阵！」',
+      introRisky: '周煌：「还敢豪赌少 1 拍？输了把你手里所有古画卡全留下！」',
+      winSafe: '霸王神威一掌掀飞四头黄金战狮，周煌的金丝眼镜当场裂开一道缝！',
       winRisky: '豪赌狂赚 13元7毛，周煌在省城卡盟门口丢尽脸面！',
       cards: [
         { cardId: 'b12_goldlion', x: -54, y: -38, angle: -0.14, curls: [4, 14, 4, 4], oil: true, mat: 'thick' },
@@ -1054,9 +1055,9 @@
       ],
       oilSpots: [{ x: 0, y: 0, rx: 64, ry: 48, rot: 0 }],
       enemyMove: { move: 'wet', turns: 2, name: '八岐黑潮', desc: '2 拍后黑潮锁死全场卡面！' },
-      introSafe: '八岐神使：「区区刚拆匣的东方野神，破得了我八首黑潮大阵吗？！」',
-      introRisky: '八岐神使：「国运神擂还敢豪赌少 1 拍？狂妄至极！」',
-      winSafe: '⑧SSR 华夏真神红金神威贯破黑潮，6,200 万全球直播间彻底炸锅！',
+      introSafe: '八岐神使：「区区刚拆匣的东方古神，破得了我八首黑潮大阵吗？！」',
+      introRisky: '八岐神使：「云端神擂还敢豪赌少 1 拍？狂妄至极！」',
+      winSafe: '华夏远古真神金红神威贯破黑潮，全球六千两百万观众彻底沸腾！',
       winRisky: '豪赌神掌秒碎八岐黑潮，外域直播间满屏问号与惊惧！',
       cards: [
         { cardId: 'b09_wyvern',   x: -68, y: -46, angle: 0.25,  curls: [4, 14, 4, 4], wet: true, mat: 'film',
@@ -1085,8 +1086,8 @@
       enemyMove: { move: 'armor', turns: 2, name: '冥金方尖壁', desc: '2 拍后大幅压重三叠神阵！' },
       introSafe: '冥神祭司：「黄金方尖三叠重阵，纵是神明也休想一掌掀翻！」',
       introRisky: '冥神祭司：「赌上国运少 1 拍？黄金冥域将埋葬你的狂傲！」',
-      winSafe: '齐天大圣/哪吒/刑天神威轰塌黄金方尖塔，210 万血条瞬间蒸发！',
-      winRisky: '豪赌轰穿冥神三叠阵，单拍百万神伤震撼全球！',
+      winSafe: '华夏真神携历朝将士一掌轰塌黄金方尖阵，荒漠神域当场崩解！',
+      winRisky: '豪赌轰穿冥神三叠重阵，千古真名震撼寰宇！',
       cards: [
         { cardId: 'b10_rhino',    x: -10, y: -12, angle: -0.12, stackZ: 0, curls: [3, 3, 3, 3], oil: true, mat: 'thick' },
         { cardId: 'b12_goldlion', x: 2,   y: 0,   angle: 0.16,  stackZ: 1, curls: [4, 12, 4, 4], oil: true, mat: 'thick' },
@@ -1109,10 +1110,10 @@
       puddles: [{ x: -60, y: 18, rx: 74, ry: 56, rot: 0.16 }],
       oilSpots: [{ x: 60, y: -14, rx: 74, ry: 56, rot: -0.18 }],
       enemyMove: { move: 'press', turns: 2, name: '诸神黄昏雷压', desc: '双神座交替雷压与锁膜！' },
-      introSafe: '雷霆主神使：「480 万苍穹神躯！让我看看华夏真神究竟有几分斤两！」',
-      introRisky: '雷霆主神使：「终局国运战竟敢选 3 倍豪赌？！接我诸神黄昏！」',
-      winSafe: '一掌轰穿 480 万苍穹神擂！华夏真名震烁万古，定大夏百年国运！',
-      winRisky: '豪赌终局千万级核爆清穿诸神黄昏，全球六千两百万人起立膜拜！',
+      introSafe: '雷霆主神使：「万神雷域已成！让我看看东方古老真神究竟有几分斤两！」',
+      introRisky: '雷霆主神使：「终局之战竟敢选三倍豪赌？！接我漫天雷域！」',
+      winSafe: '一掌荡平漫天雷域！沉睡千年的华夏真名响彻苍穹，护佑大夏百年国运！',
+      winRisky: '豪赌终局神掌荡平诸神雷域，全球六千两百万人起立见证大夏封神！',
       cards: [
         { cardId: 'b12_goldlion', x: 0,   y: -6,  angle: 0.08,  stackZ: 1, curls: [5, 16, 5, 5], oil: true, mat: 'thick',
           intent: { move: 'press', turns: 2, name: '诸神黄昏雷压', desc: '归零压平全场翘角' } },
@@ -1329,7 +1330,8 @@
 
   function sanitizeState(raw) {
     const base = createInitialState();
-    if (!raw || typeof raw !== 'object' || Number(raw.version) !== SAVE_VERSION) {
+    const rawVer = Number(raw?.version);
+    if (!raw || typeof raw !== 'object' || (rawVer !== SAVE_VERSION && rawVer !== 8)) {
       return base;
     }
 
@@ -2865,6 +2867,7 @@
   }
 
   host.V4World = {
+    VERSION,
     SAVE_KEY,
     SAVE_VERSION,
     POT_MULTIPLIERS,
